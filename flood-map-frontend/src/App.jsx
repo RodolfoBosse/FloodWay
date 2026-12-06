@@ -61,8 +61,8 @@ function App() {
 	const [dadosClimaBacia, setDadosClimaBacia] = useState(null);
 
 	// Estados de Simulação
-	const [cotaReal, setCotaReal] = useState(12.86);
-	const [cotaSimulada, setCotaSimulada] = useState(12.86);
+	const [cotaReal, setCotaReal] = useState(null);
+	const [cotaSimulada, setCotaSimulada] = useState(null);
 	const [modoTesteAtivo, setModoTesteAtivo] = useState(() => {
 		if (typeof window !== "undefined") {
 			const path = window.location.pathname.toLowerCase();
@@ -411,7 +411,7 @@ function App() {
 
 			{/* Painel Inferior Deslizante */}
 			<MetricsBottomSheet
-				cotaReal={cotaAtual?.nivel || 13.24}
+				cotaReal={cotaAtual?.nivel ?? null}
 				cotaAtual={cotaAtual}
 				velocidade_cm_h={cotaAtual?.velocidade_cm_h}
 				velocidade_formatada={cotaAtual?.velocidade_formatada}
@@ -512,7 +512,7 @@ function App() {
 				onLogout={() => setUsuario(null)}
 				onUsuarioAtualizado={(atualizado) => setUsuario(atualizado)}
 				onAbrirConfigCasa={() => setModalCasaAberto(true)}
-				cotaAtual={cotaAtual?.nivel || cotaReal || 13.24}
+				cotaAtual={cotaAtual?.nivel ?? cotaReal ?? null}
 				onAbrirPolitica={() => irParaPagina("politica")}
 				onAbrirSobre={() => irParaPagina("sobre")}
 				onAbrirTermos={() => irParaPagina("termos")}
@@ -523,7 +523,7 @@ function App() {
 			/>
 
 			{/* Alerta Discreto de Simulação Ativa no Mapa */}
-			{Math.abs(cotaSimulada - cotaReal) > 0.05 && (
+			{cotaReal !== null && cotaSimulada !== null && Math.abs(cotaSimulada - cotaReal) > 0.05 && (
 				<AlertaSimulacaoAtiva
 					cotaSimulada={cotaSimulada}
 					cotaReal={cotaReal}

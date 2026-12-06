@@ -26,14 +26,14 @@ export default function PortalEditorialPage({
   onAbrirAnalytics,
   onAbrirAlertas
 }) {
-  const nivelRio = cotaAtual?.nivel || 13.23;
-  const statusRio = statusCota(nivelRio);
+  const nivelRio = cotaAtual?.nivel ?? null;
+  const statusRio = nivelRio === null ? "Carregando" : statusCota(nivelRio);
   const classeStatusRio =
     statusRio === "Inundação" ? "bg-red-100 text-red-700"
     : statusRio === "Alerta" ? "bg-orange-100 text-orange-700"
     : statusRio === "Atenção" ? "bg-yellow-100 text-yellow-700"
     : "bg-emerald-100 text-emerald-700";
-  const tendenciStatus = cotaAtual?.velocidade_formatada || "Estável";
+  const tendenciStatus = cotaAtual?.velocidade_formatada || "aguardando leitura oficial";
 
   return (
     <div className="w-full min-h-screen bg-gray-50 text-gray-900 flex flex-col items-center selection:bg-blue-600 selection:text-white" style={{ touchAction: 'auto' }}>
@@ -73,7 +73,7 @@ export default function PortalEditorialPage({
               </span>
               <div className="flex items-baseline gap-2">
                 <span className="text-4xl sm:text-5xl font-black text-gray-900 tracking-tight">
-                  {Number(nivelRio).toFixed(2)}m
+                  {nivelRio === null ? "—" : `${Number(nivelRio).toFixed(2)}m`}
                 </span>
               </div>
             </div>
@@ -94,7 +94,8 @@ export default function PortalEditorialPage({
               <div
                 className="absolute top-1/2 -translate-y-1/2 w-4 h-4 bg-white border-2 border-gray-900 rounded-full shadow-md transition-all"
                 style={{
-                  left: `${Math.min(Math.max(((Number(nivelRio) - 10) / 30) * 100, 0), 100)}%`,
+                  left: `${nivelRio === null ? 0 : Math.min(Math.max(((Number(nivelRio) - 10) / 30) * 100, 0), 100)}%`,
+                  opacity: nivelRio === null ? 0 : 1,
                   marginLeft: "-8px",
                 }}
               />

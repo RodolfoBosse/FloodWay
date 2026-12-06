@@ -8,7 +8,7 @@ import { dispararAlertaLocal, solicitarPermissaoNotificacao, registrarWebPushSer
 import { LIMIARES_COTA, statusCota, textoFonteHorario } from "../../services/cotas";
 
 const MetricsBottomSheet = ({
-	cotaReal = 13.84,
+	cotaReal = null,
 	cotaInundacao = LIMIARES_COTA.inundacao,
 	cotaAlerta = LIMIARES_COTA.alerta,
 	suaCota = 26.0,
@@ -583,7 +583,7 @@ const MetricsBottomSheet = ({
 											Nível do Rio Taquari
 										</span>
 										<p className="text-[34px] font-extrabold text-slate-900 leading-none tracking-tight tabular-nums">
-											{cotaReal ? Number(cotaReal).toFixed(2) : "13.84"} <span className="text-xl font-bold text-slate-500">m</span>
+											{cotaReal !== null && cotaReal !== undefined ? Number(cotaReal).toFixed(2) : "—"} <span className="text-xl font-bold text-slate-500">m</span>
 										</p>
 									</div>
 									<div
@@ -597,7 +597,7 @@ const MetricsBottomSheet = ({
 												: "bg-emerald-50 border-emerald-200 text-emerald-700"
 										}`}
 									>
-										{statusCota(cotaReal) === "Normal" ? "Nível Normal" : `Cota de ${statusCota(cotaReal)}`}
+										{cotaReal === null || cotaReal === undefined ? "Carregando" : statusCota(cotaReal) === "Normal" ? "Nível Normal" : `Cota de ${statusCota(cotaReal)}`}
 									</div>
 								</div>
 
@@ -958,7 +958,7 @@ const MetricsBottomSheet = ({
 														? "bg-slate-900 text-white border-slate-900 shadow-xs"
 														: "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
 												}`}>
-												Ao Vivo ({Number(cotaReal).toFixed(1)}m)
+												Ao Vivo ({cotaReal !== null && cotaReal !== undefined ? `${Number(cotaReal).toFixed(1)}m` : "—"})
 											</button>
 											<button
 												onClick={() => {

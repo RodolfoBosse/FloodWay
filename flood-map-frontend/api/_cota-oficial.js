@@ -94,11 +94,24 @@ export async function buscarCotaOficial() {
   // Janela de 3 dias: garante leitura recente + base de tendência mesmo
   // após virada de dia ou atraso de transmissão da estação.
   const url = `${URL_ANA}?codEstacao=${CODIGO_ESTACAO}&dataInicio=${dataSP(-2)}&dataFim=${dataSP(0)}`;
-  const resp = await fetchWithTimeout(url);
-  if (!resp.ok) {
-    throw new Error(`ANA respondeu HTTP ${resp.status}`);
+  // Serviço antigo da ANA é lento/intermitente: uma retentativa antes de
+  // declarar indisponibilidade (sem recorrer a nenhuma outra fonte).
+  let leituras = [];
+  let ultimoErro = null;
+  for (let tentativa = 0; tentativa < 2 && leituras.length === 0; tentativa++) {
+    try {
+      const resp = await fetchWithTimeout(url, 8000);
+      if (!resp.ok) throw new Error(`ANA respondeu HTTP ${resp.status}`);
+      leituras = parseLeiturasAna(await resp.text());
+      if (leituras.length === 0) ultimoErro = new Error('ANA não retornou leituras para a estação 86879300');
+    } catch (err) {
+      ultimoErro = err;
+    }
   }
-  const leituras = parseLeiturasAna(await resp.text());
+  if (leituras.length === 0 && ultimoErro) {
+    // mantém a mensagem de ausência de leituras abaixo quando aplicável
+    if (!/não retornou leituras/.test(ultimoErro.message)) throw ultimoErro;
+  }
   if (leituras.length === 0) {
     throw new Error('ANA não retornou leituras para a estação 86879300');
   }

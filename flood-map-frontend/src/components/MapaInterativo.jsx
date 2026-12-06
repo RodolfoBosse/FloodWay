@@ -401,23 +401,25 @@ const MapaInterativo = ({
 		);
 	};
 
-	const cotaReal = cotaAtual?.nivel || 13.39;
+	const cotaReal = cotaAtual?.nivel ?? null;
 	const velocidadeCmH =
 		cotaAtual?.velocidade_cm_h !== undefined
 			? Number(cotaAtual.velocidade_cm_h)
 			: 0;
 	const velocidadeFormatada =
-		cotaAtual?.velocidade_formatada || "⏸ Estável";
+		cotaAtual?.velocidade_formatada || "aguardando leitura oficial";
 	const isSubindo = velocidadeCmH > 0;
 
 	// const [cotaSimulada, setCotaSimulada] = useState(cotaReal);
 	const [animando, setAnimando] = useState(false);
 	const animRef = useRef(null);
 
-	const cotaRealCalculada = cotaAtual?.nivel || cotaReal || 13.39;
-	const nivelAtivo = (cotaSimulada && Math.abs(cotaSimulada - cotaRealCalculada) > 0.05)
+	const cotaRealCalculada = cotaAtual?.nivel ?? cotaReal ?? null;
+	// Leitura oficial é a única fonte fora da simulação; sem leitura ainda,
+	// nivelAtivo fica null (carregando) em vez de um número inventado.
+	const nivelAtivo = isSimulando && cotaSimulada !== null && cotaSimulada !== undefined
 		? cotaSimulada
-		: (isSimulando ? cotaSimulada : cotaRealCalculada);
+		: cotaRealCalculada;
 
 	const limparRotaAtual = () => {
 		setDadosRota(null);

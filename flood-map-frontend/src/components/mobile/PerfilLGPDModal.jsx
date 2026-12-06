@@ -11,7 +11,7 @@ export default function PerfilLGPDModal({
   onLogout,
   onUsuarioAtualizado,
   onAbrirConfigCasa,
-  cotaAtual = 13.24,
+  cotaAtual = null,
   onAbrirPolitica,
   onAbrirSobre,
   onAbrirTermos,

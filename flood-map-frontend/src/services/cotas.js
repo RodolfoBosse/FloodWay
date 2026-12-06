@@ -32,9 +32,11 @@ export function descricaoFonte(cotaAtual) {
 
 function parseDataLeitura(valor) {
 	if (!valor) return null;
-	// Formatos aceitos: ISO ("2026-12-06T13:42:00-03:00") e "YYYY-MM-DD HH:mm"
 	const texto = String(valor).trim();
-	const iso = texto.includes("T") ? texto : texto.replace(" ", "T") + ":00-03:00";
+	// Formato da API/ANA: "YYYY-MM-DD HH:mm:ss" (horário local da estação, UTC-3).
+	// Também aceita "YYYY-MM-DD HH:mm" e ISO completo com fuso.
+	const m = texto.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})(?::\d{2})?$/);
+	const iso = m ? `${m[1]}T${m[2]}:00-03:00` : texto;
 	const data = new Date(iso);
 	return Number.isNaN(data.getTime()) ? null : data;
 }
