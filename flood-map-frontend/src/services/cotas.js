@@ -24,8 +24,9 @@ export function statusCota(nivel) {
 export function descricaoFonte(cotaAtual) {
 	const fonte = String(cotaAtual?.fonte || "");
 	if (!fonte) return "medição oficial";
-	if (fonte.includes("contingencia")) return "fonte indisponível (contingência)";
-	if (fonte.includes("ana.gov.br")) return "ANA telemetria (estação 86879300)";
+	if (fonte.includes("86879300") || fonte.includes("ana.gov.br")) {
+		return "ANA/SGB — estação Porto de Estrela (86879300)";
+	}
 	return fonte;
 }
 
@@ -40,7 +41,7 @@ function parseDataLeitura(valor) {
 
 /**
  * Linha de confiança exibida junto ao nível: fonte + horário da leitura.
- * Ex.: "Fonte: nivelguaiba.com.br/lajeado • leitura às 13:42"
+ * Ex.: "Fonte: ANA/SGB — estação Porto de Estrela (86879300) • leitura às 13:42"
  */
 export function textoFonteHorario(cotaAtual) {
 	if (!cotaAtual) return "Fonte: medição oficial • aguardando leitura";
@@ -70,9 +71,9 @@ function formatarVelocidade(velCmH) {
 /**
  * Garante coerência entre o nível exibido e a tendência.
  *
- * A API alterna entre fontes (scraping, ANA, JSON histórico) e cada uma pode
- * reportar nível/tendência de janelas diferentes; sem esta guarda, o nível
- * pode cair entre duas leituras enquanto o selo diz "subindo".
+ * Leituras consecutivas podem vir de janelas diferentes (ex.: atraso de
+ * transmissão da estação); sem esta guarda, o nível pode cair entre duas
+ * leituras enquanto o selo diz "subindo".
  *
  * Regras:
  * - Se o texto formatado contradiz o sinal da velocidade numérica, o texto é

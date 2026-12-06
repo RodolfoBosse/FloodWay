@@ -130,31 +130,22 @@ function App() {
 	};
 
 	const carregarCota = async () => {
+		// Fonte única: /api/cota lê direto da telemetria oficial ANA/SGB
+		// (estação Porto de Estrela 86879300). Sem fallback para agregadores:
+		// se a fonte oficial falhar, mantém a última leitura aceita e a
+		// interface mostra a indisponibilidade.
 		try {
-			// Prioriza /api/cota (serverless com scraping em tempo real de nivelguaiba.com.br/lajeado)
-			let resp = await fetch('/api/cota');
-			if (!resp.ok) {
-				resp = await fetch(`${API_BASE}/api/v1/cota/atual-sync/`);
+			const resp = await fetch('/api/cota');
+			const data = await resp.json().catch(() => null);
+			if (resp.ok && aplicarCota(data)) {
+				return;
 			}
-			if (resp.ok) {
-				const data = await resp.json();
-				if (aplicarCota(data)) {
-					return;
-				}
+			console.warn("Leitura oficial indisponível no momento:", data?.mensagem || resp.status);
+			if (data && !ultimaLeituraRef.current) {
+				setCotaAtual(data);
 			}
 		} catch (e) {
-			console.warn("Erro ao sincronizar cota via /api/cota, tentando backend Django:", e);
-		}
-
-		// Fallback secundário
-		try {
-			const fbResp = await fetch(`${API_BASE}/api/v1/cota/atual-sync/`);
-			if (fbResp.ok) {
-				const fbData = await fbResp.json();
-				aplicarCota(fbData);
-			}
-		} catch (err) {
-			console.error("Falha ao obter cota de todas as fontes:", err);
+			console.warn("Erro ao sincronizar cota via /api/cota:", e);
 		}
 	};
 
