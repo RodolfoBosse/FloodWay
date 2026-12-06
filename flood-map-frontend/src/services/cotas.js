@@ -10,6 +10,64 @@ export const LIMIARES_COTA = {
 	maio24: 29.8, // Pico histórico de maio/2024
 };
 
+/**
+ * Datum vertical — conversão DEM → régua.
+ *
+ * As cotas das ruas na base (ruas_calibradas.json) são elevação absoluta de
+ * DEM (Copernicus/Open-Meteo, metros acima do geoide), NÃO cota da régua.
+ * A altitude (normal) do zero da régua da estação Estrela/Porto de Estrela
+ * (86879300) é -0,541 m, segundo Marcuzzo & Silva (SGB, 2026), "Nota
+ * Técnica: Altitude Ortométrica dos Zeros das Réguas das Estações
+ * Fluviométricas Operadas pelo SGB em RS e SC", 3ª versão (mar/2026),
+ * Tabela 2 (linha 43) e nota 1 — levantamento estático de 12/05/2025,
+ * modelo hgeoHNOR_IMBITUBA (altura normal, não ortométrica MAPGEO2015).
+ * Fonte: https://rigeo.sgb.gov.br/items/3d48c003-e253-4a6f-9349-b026e9477d10
+ *
+ * Portanto: cota_equivalente_na_regua = elevacao_DEM - ZERO_REGUA
+ *                                     = elevacao_DEM + 0,541
+ * e a altitude da água = ZERO_REGUA + leitura_da_regua.
+ * Atenção: a correção é pequena (+0,54 m) e NÃO explica sozinha a
+ * subestimação da mancha; o erro dominante é o DEM (~90 m, superfície).
+ */
+export const ZERO_REGUA_86879300_M = -0.541;
+
+/** Incerteza adotada para cota derivada de DEM (m). Faixa, não décimo exato. */
+export const INCERTEZA_COTA_DEM_M = 1.0;
+
+/** Converte elevação absoluta de DEM para cota equivalente na régua ANA. */
+export function converterElevacaoDemParaRegua(elevacaoDem) {
+	const e = Number(elevacaoDem);
+	if (!Number.isFinite(e)) return null;
+	return e - ZERO_REGUA_86879300_M;
+}
+
+/**
+ * Margem (cota convertida - nível) com faixa de incerteza do DEM.
+ * Retorna null quando não há cota — sem dado, sem número inventado.
+ */
+export function margemComIncerteza(cotaRegua, nivel) {
+	const c = Number(cotaRegua);
+	const n = Number(nivel);
+	if (!Number.isFinite(c) || !Number.isFinite(n)) return null;
+	const margem = c - n;
+	return {
+		margem,
+		min: margem - INCERTEZA_COTA_DEM_M,
+		max: margem + INCERTEZA_COTA_DEM_M,
+	};
+}
+
+function fmtM(v) {
+	return `${v >= 0 ? "+" : ""}${v.toFixed(1).replace(".", ",")}`;
+}
+
+/** Texto de margem como faixa estimada, ex.: "+1,0 a +3,0 m (estimativa)". */
+export function formatarMargemFaixa(cotaRegua, nivel) {
+	const m = margemComIncerteza(cotaRegua, nivel);
+	if (!m) return "sem dado de cota";
+	return `${fmtM(m.min)} a ${fmtM(m.max)} m (estimativa)`;
+}
+
 /** Status textual do nível segundo os limiares oficiais. */
 export function statusCota(nivel) {
 	const n = Number(nivel);

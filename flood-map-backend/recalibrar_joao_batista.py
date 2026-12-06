@@ -1,5 +1,6 @@
 # recalibrar_joao_batista.py
 import os
+import statistics
 import django
 import json
 import urllib.request
@@ -55,7 +56,7 @@ def recalibrar_ruas():
         novos_trechos = []
         for i in range(len(todos_pontos) - 1):
             p1, p2 = todos_pontos[i], todos_pontos[i+1]
-            cota = round(min(elevs[i], elevs[i+1]), 1)
+            cota = round(statistics.median([elevs[i], elevs[i+1]]), 1)
             novos_trechos.append({
                 'cota': cota,
                 'coords': [p1, p2],

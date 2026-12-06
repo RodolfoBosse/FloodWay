@@ -1,4 +1,5 @@
 import os
+import statistics
 import django
 import json
 import math
@@ -134,7 +135,7 @@ def recalibrar():
                 e1 = elevacoes[idx1] if elevacoes[idx1] is not None else r.cota_bloqueio
                 e2 = elevacoes[idx2] if elevacoes[idx2] is not None else r.cota_bloqueio
 
-                cota = round(float(min(e1, e2)), 1)
+                cota = round(float(statistics.median([e1, e2])), 1)
                 todas_cotas.append(cota)
                 novos_trechos.append({
                     'cota': cota,

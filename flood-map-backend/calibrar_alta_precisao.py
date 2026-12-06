@@ -1,4 +1,5 @@
 import os
+import statistics
 import django
 import json
 import math
@@ -177,7 +178,7 @@ def calibrar_super_precisao():
                 e2 = elevacoes[idx2] if elevacoes[idx2] is not None else r.cota_bloqueio
 
                 # Ponto de corte do asfalto = menor cota do micro-trecho
-                cota_trecho = round(float(min(e1, e2)), 1)
+                cota_trecho = round(float(statistics.median([e1, e2])), 1)
                 todas_cotas.append(cota_trecho)
 
                 novos_trechos.append({

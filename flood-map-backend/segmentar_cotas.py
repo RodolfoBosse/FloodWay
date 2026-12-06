@@ -23,7 +23,7 @@ def obter_elevacoes_em_lote(pontos):
             return res.json().get('elevation', [])
     except Exception as e:
         print(f"Erro elevação: {e}")
-    return [18.0] * len(pontos)
+    return [None] * len(pontos)  # sem dado: nao fabricar elevacao
 
 def segmentar_altimetria():
     ruas = RuaAltimetria.objects.filter(coordenadas_json__isnull=False)
@@ -63,7 +63,9 @@ def segmentar_altimetria():
         novos_segmentos = []
         todas_altitudes = []
         for i, q in enumerate(lista_quarteiroes):
-            alt = elevacoes[i] if i < len(elevacoes) else rua.cota_bloqueio
+            alt = elevacoes[i] if i < len(elevacoes) else None
+            if alt is None:
+                continue  # sem elevacao: nao fabricar cota do trecho
             alt = round(float(alt), 1)
             todas_altitudes.append(alt)
             novos_segmentos.append({

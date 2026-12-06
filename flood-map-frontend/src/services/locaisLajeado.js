@@ -1,3 +1,4 @@
+import { converterElevacaoDemParaRegua } from "./cotas";
 /**
  * MOTOR DE BUSCA GEOGRÁFICA INTELIGENTE DE LAJEADO E VALE DO TAQUARI
  * Modelo híbrido estilo Google Maps:
@@ -293,7 +294,7 @@ export function calcularDistanciaMetros(lat1, lon1, lat2, lon2) {
  * @returns {number} Cota estimada em metros
  */
 export function estimarCotaTerreno(lat, lon, nomeRua = "", listaRuas = []) {
-	if (!lat || !lon) return 24.0;
+	if (!lat || !lon) return null; // sem dado: não inventar cota
 
 	// Se não recebeu lista de ruas explicitamente, utiliza o cache em memória das 784 vias
 	const ruasEfetivas = Array.isArray(listaRuas) && listaRuas.length > 0 
@@ -335,7 +336,7 @@ export function estimarCotaTerreno(lat, lon, nomeRua = "", listaRuas = []) {
 		}
 
 		if (melhorCotaRua !== null && melhorDistRua < 300) {
-			return Number(Number(melhorCotaRua).toFixed(1));
+			return converterElevacaoDemParaRegua(melhorCotaRua);
 		}
 	}
 
@@ -365,7 +366,7 @@ export function estimarCotaTerreno(lat, lon, nomeRua = "", listaRuas = []) {
 		}
 
 		if (melhorCota !== null && melhorDist < 1000) {
-			return Number(Number(melhorCota).toFixed(1));
+			return converterElevacaoDemParaRegua(melhorCota);
 		}
 	}
 
@@ -382,10 +383,10 @@ export function estimarCotaTerreno(lat, lon, nomeRua = "", listaRuas = []) {
 		}
 	}
 	if (cotaOficial !== null && melhorDistOficial < 500) {
-		return Number(Number(cotaOficial).toFixed(1));
+		return converterElevacaoDemParaRegua(cotaOficial);
 	}
 
-	return 24.0;
+	return null; // sem dado de cota nesta posição
 }
 
 /**
@@ -588,7 +589,7 @@ function estimarCoordenadaECotaPorNumero(rua, numero) {
 		const pt = [rua.latitude_inicio, rua.longitude_inicio].filter(Boolean);
 		return {
 			coords: pt.length === 2 ? pt : [-29.4668, -51.9614],
-			cota: rua.cota_bloqueio || rua.altitude_min || 30.0,
+			cota: converterElevacaoDemParaRegua(rua.cota_bloqueio || rua.altitude_min),
 		};
 	}
 
@@ -608,10 +609,10 @@ function estimarCoordenadaECotaPorNumero(rua, numero) {
 	// Para pontos de interesse ou residências, a cota mais segura e realista
 	// contra inundações é a menor cota (cota_bloqueio / altitude_min) do logradouro.
 	if (!numero || pontosUnicos.length === 1) {
-		const cotaMaisCritica = rua.cota_bloqueio || rua.altitude_min || pontosUnicos[0].cota || 24.0;
+		const cotaMaisCritica = rua.cota_bloqueio || rua.altitude_min || pontosUnicos[0].cota || null;
 		return {
 			coords: pontosUnicos[0].coord,
-			cota: Number(cotaMaisCritica),
+			cota: converterElevacaoDemParaRegua(cotaMaisCritica),
 		};
 	}
 
@@ -646,7 +647,7 @@ function estimarCoordenadaECotaPorNumero(rua, numero) {
 	// Interpola a coordenada exata ao longo da polilinha
 	let acc = 0;
 	let resCoord = pontosUnicos[pontosUnicos.length - 1].coord;
-	let resCota = pontosUnicos[pontosUnicos.length - 1].cota || rua.cota_bloqueio || 30.0;
+	let resCota = pontosUnicos[pontosUnicos.length - 1].cota || rua.cota_bloqueio || null;
 
 	for (let i = 0; i < segDists.length; i++) {
 		const d = segDists[i];
@@ -654,13 +655,13 @@ function estimarCoordenadaECotaPorNumero(rua, numero) {
 			const frac = d > 0 ? (targetDist - acc) / d : 0;
 			const p1 = pontosUnicos[i].coord;
 			const p2 = pontosUnicos[i + 1].coord;
-			const c1 = pontosUnicos[i].cota || rua.cota_bloqueio || 30.0;
+			const c1 = pontosUnicos[i].cota || rua.cota_bloqueio || null;
 			const c2 = pontosUnicos[i + 1].cota || c1;
 			resCoord = [
 				p1[0] + (p2[0] - p1[0]) * frac,
 				p1[1] + (p2[1] - p1[1]) * frac,
 			];
-			resCota = c1 + (c2 - c1) * frac;
+			resCota = c1 !== null && c2 ? c1 + (c2 - c1) * frac : c1;
 			break;
 		}
 		acc += d;
@@ -668,7 +669,7 @@ function estimarCoordenadaECotaPorNumero(rua, numero) {
 
 	return {
 		coords: resCoord,
-		cota: resCota,
+		cota: converterElevacaoDemParaRegua(resCota),
 	};
 }
 
@@ -723,7 +724,7 @@ export async function buscarDestinosCalibrados(termo, listaRuas = []) {
 					tipo: loc.tipo || "local",
 					detalhe: loc.detalhe,
 					coords: loc.coords,
-					cota: loc.cota || null,
+					cota: converterElevacaoDemParaRegua(loc.cota),
 					prioridade: matchAlias ? 1 : 2,
 				});
 			}
@@ -754,7 +755,7 @@ export async function buscarDestinosCalibrados(termo, listaRuas = []) {
 						tipo: est.tipo || "comercio",
 						detalhe: `${est.detalhe} • ${est.categoria || "Lajeado"}`,
 						coords: est.coords,
-						cota: est.cota || null,
+						cota: converterElevacaoDemParaRegua(est.cota),
 						prioridade: eNomeNorm.startsWith(tNorm) ? 2 : 3,
 					});
 				}
@@ -800,7 +801,7 @@ export async function buscarDestinosCalibrados(termo, listaRuas = []) {
 						tipo: "rua",
 						detalhe: rua.bairro ? `Bairro ${rua.bairro}` : "Lajeado - RS",
 						coords: coords,
-						cota: cota || rua.cota_bloqueio || rua.altitude_min || null,
+						cota: cota ?? converterElevacaoDemParaRegua(rua.cota_bloqueio || rua.altitude_min),
 						prioridade: matchExato ? 0.8 : matchDireto ? 1.2 : 4,
 					});
 				}
