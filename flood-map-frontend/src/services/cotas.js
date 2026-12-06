@@ -14,7 +14,13 @@ export const LIMIARES_COTA = {
  * Datum vertical — conversão DEM → régua.
  *
  * As cotas das ruas na base (ruas_calibradas.json) são elevação absoluta de
- * DEM (Copernicus/Open-Meteo, metros acima do geoide), NÃO cota da régua.
+ * DEM, NÃO cota da régua. Fonte atual: ANADEM v1 (IPH/UFRGS + ANA, MDT
+ * 30 m derivado do Copernicus GLO-30 com remoção do viés de vegetação,
+ * CC BY 4.0), mediana das amostras do segmento — ver
+ * flood-map-backend/recalibrar_anadem.py. Validação 06/12/2026: segmento
+ * mais baixo da Av. Décio Martins Costa convertido = 20,51 m vs limiar
+ * conhecido de alagamento 19,8 m (resíduo +0,71 m, dentro da faixa de
+ * incerteza); sem correção empírica adicional aplicada.
  * A altitude (normal) do zero da régua da estação Estrela/Porto de Estrela
  * (86879300) é -0,541 m, segundo Marcuzzo & Silva (SGB, 2026), "Nota
  * Técnica: Altitude Ortométrica dos Zeros das Réguas das Estações
