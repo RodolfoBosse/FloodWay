@@ -533,16 +533,15 @@ const MapaInterativo = ({
 						if (data.logradouro) setCasaEndereco(data.logradouro);
 						if (data.bairro) setCasaBairro(data.bairro);
 
-						// Busca coordenadas da rua localizada pelo CEP
-						const lista = Array.isArray(ruas) ? ruas : [];
-						const nomeBusca = data.logradouro;
-						const matchRua = lista.find((r) =>
-							(r.nome || "").toLowerCase().includes(nomeBusca.toLowerCase()) ||
-							nomeBusca.toLowerCase().includes((r.nome || "").toLowerCase())
-						);
-						if (matchRua) {
-							const c = matchRua.coords || (matchRua.pontos && matchRua.pontos[0]);
-							if (c) setCasaCoords(c);
+						// ViaCEP só traz nome/bairro/cidade; a coordenada vem da
+						// busca calibrada (geocodificador externo + base local),
+						// desambiguada por bairro e cidade — nunca de match solto.
+						const termoCep = [data.logradouro, data.bairro, data.localidade]
+							.filter(Boolean)
+							.join(", ");
+						const resultadosCep = await buscarDestinosCalibrados(termoCep, listaRuas);
+						if (resultadosCep.length > 0 && resultadosCep[0].coords) {
+							setCasaCoords(resultadosCep[0].coords);
 						}
 					}
 				}
@@ -604,8 +603,10 @@ const MapaInterativo = ({
 							.includes(termoNorm),
 					);
 					if (matchRua) {
-						coordsFinais = matchRua.coords ||
-							(matchRua.pontos && matchRua.pontos[0]) || [-29.4668, -51.9614];
+						coordsFinais =
+							matchRua.latitude_inicio && matchRua.longitude_inicio
+								? [matchRua.latitude_inicio, matchRua.longitude_inicio]
+								: null;
 					}
 				}
 			}
@@ -629,19 +630,17 @@ const MapaInterativo = ({
 			});
 
 			if (ruaEncontrada) {
-				if (ruaEncontrada.coords) coordsFinais = ruaEncontrada.coords;
-				else if (ruaEncontrada.lat && ruaEncontrada.lng)
-					coordsFinais = [ruaEncontrada.lat, ruaEncontrada.lng];
-				else if (ruaEncontrada.bounds) {
-					coordsFinais = [
-						(ruaEncontrada.bounds.minlat + ruaEncontrada.bounds.maxlat) / 2,
-						(ruaEncontrada.bounds.minlon + ruaEncontrada.bounds.maxlon) / 2,
-					];
+				if (ruaEncontrada.latitude_inicio && ruaEncontrada.longitude_inicio) {
+					coordsFinais = [ruaEncontrada.latitude_inicio, ruaEncontrada.longitude_inicio];
 				}
 			}
 
 			if (!coordsFinais) {
-				coordsFinais = [-29.46738, -51.96263];
+				// Sem coordenada confiável, não salvar a casa no centro da cidade
+				// como se fosse o endereço: pedir conferência ao usuário.
+				alert("Não foi possível localizar esse endereço com precisão. Confira rua, número e cidade e tente de novo.");
+				setSalvandoCasa(false);
+				return;
 			}
 		}
 

@@ -15,7 +15,7 @@ export const LOCAIS_OFICIAIS_LAJEADO = [
 		nome: "Universidade Univates (Campus Lajeado)",
 		tipo: "faculdade",
 		detalhe: "Av. Avelino Talini, 171 - Universitário",
-		coords: [-29.4442, -51.9568],
+		coords: [-29.4439944, -51.9554481], // OSM node 1561102682 (UNIVATES, Av. Avelino Talini)
 		aliases: ["univates", "universidade univates", "campus univates", "universidade do vale do taquari", "faculdade univates", "centro cultural univates", "teatro univates", "estadio univates"],
 		cota: 58.0,
 	},
@@ -31,7 +31,7 @@ export const LOCAIS_OFICIAIS_LAJEADO = [
 		nome: "Colégio Madre Bárbara",
 		tipo: "escola",
 		detalhe: "Rua Cel. Júlio May, 340 - Centro",
-		coords: [-29.4675, -51.9653],
+		coords: [-29.467071, -51.964518], // Rede ICM (mantenedora), R. Júlio May, 340
 		aliases: ["madre barbara", "colegio madre barbara", "escola madre barbara", "madre"],
 		cota: 32.8,
 	},
@@ -365,7 +365,7 @@ export function estimarCotaTerreno(lat, lon, nomeRua = "", listaRuas = []) {
 			} catch (_) {}
 		}
 
-		if (melhorCota !== null && melhorDist < 1000) {
+		if (melhorCota !== null && melhorDist < 300) {
 			return converterElevacaoDemParaRegua(melhorCota);
 		}
 	}
@@ -405,89 +405,90 @@ export function normalizarTexto(txt = "") {
 /**
  * Extrai número predial (se houver) no termo digitado
  */
-function extrairNumeroPredial(termo = "") {
-	const match = termo.match(/\b(\d{1,5})\b/);
-	return match ? parseInt(match[1], 10) : null;
+export function extrairNumeroPredial(termo = "") {
+	const t = String(termo).trim();
+	// "Rua 7 de Setembro, 500" -> 500 (número após a vírgula, não o do nome da rua)
+	const aposVirgula = t.match(/,\s*(\d{1,5})\b/);
+	if (aposVirgula) return parseInt(aposVirgula[1], 10);
+	// "Av. Pasqualini 1874 - São Cristóvão" / "Rua X 500" -> número no fim ou antes do bairro.
+	// Não casa "Rua 7 de Setembro" (número seguido de "de ...") nem "Rua 20 de Setembro".
+	const noFim = t.match(/\b(\d{1,5})\s*(?:[-–]\s*[^\d]+)?$/);
+	if (noFim && !/^\s*de\s/i.test(t.slice(noFim.index + noFim[1].length))) {
+		const antes = t.slice(0, noFim.index).trim();
+		if (antes && !/(rua|avenida|av\.?|travessa|alameda|estrada)$/i.test(antes)) {
+			return parseInt(noFim[1], 10);
+		}
+	}
+	return null;
 }
 
-/**
- * Interpolação de coordenadas com base no número predial na extensão da rua
- */
-function estimarCoordenadaPorNumero(rua, numero) {
-	let coordsArray = [];
-	try {
-		const j = JSON.parse(rua.coordenadas_json);
-		if (Array.isArray(j)) {
-			j.forEach((seg) => {
-				if (seg.coords) coordsArray.push(...seg.coords);
-			});
-		}
-	} catch (e) {}
-
-	if (coordsArray.length === 0) {
-		coordsArray = [
-			[rua.latitude_inicio, rua.longitude_inicio],
-			[rua.latitude_fim, rua.longitude_fim],
-		].filter((p) => p[0] && p[1]);
-	}
-
-	if (coordsArray.length <= 1) {
-		return coordsArray[0] || [rua.latitude_inicio, rua.longitude_inicio];
-	}
-
-	if (!numero) return coordsArray[0];
-
-	// Estima posição na extensão da via com base na numeração predial aproximada
-	const maxNum = 2000;
-	const fator = Math.min(Math.max(numero / maxNum, 0.05), 0.95);
-	const idx = Math.floor(fator * (coordsArray.length - 1));
-	return coordsArray[idx];
+/** Remove só o número predial do termo, preservando números do nome da rua ("7 de Setembro"). */
+function removerNumeroPredial(termo = "", numero = null) {
+	if (!numero) return termo;
+	return String(termo)
+		.replace(new RegExp(`,\\s*${numero}\\b`), "")
+		.replace(new RegExp(`\\b${numero}\\s*(?=[-–]|$)`), "")
+		.trim();
 }
 
 /**
  * Busca online em tempo real no Photon Geocoder (Komoot / OpenStreetMap)
  * com restrição geográfica no Vale do Taquari (Lajeado, Estrela, Arroio do Meio)
  */
-async function buscarPhoton(termo) {
+async function buscarPhoton(termo, { cidadeDetectada = null, numPredial = null, tokens = [] } = {}) {
 	try {
+		const cidadeConsulta = cidadeDetectada || "Lajeado";
+		const consulta = normalizarTexto(termo).includes(normalizarTexto(cidadeConsulta))
+			? termo
+			: `${termo}, ${cidadeConsulta}, RS`;
+		// bbox do Vale do Taquari (Lajeado/Estrela e entorno): minLon,minLat,maxLon,maxLat
 		const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(
-			termo
-		)}&lat=-29.4669&lon=-51.9611&limit=8`;
+			consulta
+		)}&bbox=-52.05,-29.55,-51.85,-29.38&lat=-29.4669&lon=-51.9611&limit=10`;
 		const resp = await fetch(url);
 		if (!resp.ok) return [];
 
 		const json = await resp.json();
 		const features = json.features || [];
+		const cidadesAceitas = ["lajeado", "estrela", "arroio do meio", "cruzeiro do sul", "bom retiro do sul", "colinas", "imigrante", "venancio aires"];
+		const tokensRelevantes = tokens.filter(
+			(t) => !["rua", "avenida", "av", "travessa", "alameda", "estrada", "lajeado", "estrela", "rs", "de", "da", "do", "das", "dos"].includes(t)
+		);
 
 		return features
 			.filter((f) => {
 				const lat = f.geometry?.coordinates?.[1];
 				const lon = f.geometry?.coordinates?.[0];
 				if (!lat || !lon) return false;
-
-				// Limite espacial da região do Vale do Taquari (raio de 30km)
-				const isInRegion =
-					lat >= -29.65 && lat <= -29.35 && lon >= -52.20 && lon <= -51.80;
-				const c = (
-					f.properties?.city ||
-					f.properties?.county ||
-					f.properties?.state ||
-					""
-				).toLowerCase();
-				return (
-					isInRegion ||
-					c.includes("lajeado") ||
-					c.includes("estrela") ||
-					c.includes("arroio do meio")
-				);
+				const props = f.properties || {};
+				if (props.countrycode && props.countrycode !== "BR") return false;
+				const cidade = normalizarTexto(props.city || "");
+				// Cidade explícita na busca manda: endereço de Estrela não casa com Lajeado e vice-versa.
+				if (cidadeDetectada && cidade !== normalizarTexto(cidadeDetectada)) return false;
+				if (!cidadeDetectada && cidade && !cidadesAceitas.includes(cidade)) return false;
+				// Relevância textual: a maioria dos termos precisa estar no resultado.
+				if (tokensRelevantes.length > 0) {
+					const textoResultado = normalizarTexto(
+						[props.name, props.street, props.district, props.city].filter(Boolean).join(" ")
+					);
+					const presentes = tokensRelevantes.filter((t) => textoResultado.includes(t)).length;
+					if (presentes < Math.ceil(tokensRelevantes.length / 2)) return false;
+					// "7 de Setembro" não pode casar com "20 de Setembro".
+					const tokensNumericos = tokensRelevantes.filter((t) => /^\d+$/.test(t));
+					if (!tokensNumericos.every((t) => new RegExp(`\\b${t}\\b`).test(textoResultado))) return false;
+				}
+				return true;
 			})
 			.map((f) => {
 				const props = f.properties || {};
-				const nome = props.name || props.street || "Ponto de Interesse";
+				const nome = props.name ||
+					(props.street ? `${props.street}${props.housenumber ? `, ${props.housenumber}` : numPredial ? `, ${numPredial}` : ""}` : "Ponto de Interesse");
 				const detalhePartes = [
-					props.street ? `${props.street}${props.housenumber ? `, ${props.housenumber}` : ""}` : "",
-					props.district || props.city || "Lajeado",
+					props.street && props.name ? `${props.street}${props.housenumber ? `, ${props.housenumber}` : ""}` : "",
+					props.district || "",
+					props.city ? `${props.city} - RS` : "Lajeado - RS",
 				].filter(Boolean);
+				const numeroConfere = numPredial && String(props.housenumber || "") === String(numPredial);
 
 				return {
 					nome,
@@ -495,11 +496,12 @@ async function buscarPhoton(termo) {
 						? "escola"
 						: props.osm_value === "hospital" || props.osm_value === "pharmacy"
 							? "hospital"
-							: "estabelecimento",
-					detalhe: detalhePartes.join(" - ") || props.city || "Lajeado - RS",
+							: props.type === "street" ? "rua" : "estabelecimento",
+					detalhe: detalhePartes.join(" - "),
 					coords: [f.geometry.coordinates[1], f.geometry.coordinates[0]],
-					cota: null,
-					prioridade: 2,
+					cota: null, // preenchida pela base local de cotas em buscarDestinosCalibrados
+					prioridade: numeroConfere ? 0.4 : props.type === "street" || (numPredial && props.housenumber) ? 1.05 : 0.6,
+					fonte: "photon-osm",
 				};
 			});
 	} catch (e) {
@@ -616,15 +618,41 @@ function estimarCoordenadaECotaPorNumero(rua, numero) {
 		};
 	}
 
-	// Calcula as distâncias métricas reais de cada segmento da rua (aproximação Haversine plana)
+	// A base funde trechos desconectados da mesma rua pelo nome (saltos de
+	// centenas de metros/km entre pontos consecutivos). Separar os trechos e
+	// interpolar SOMENTE dentro de um trecho contínuo — nunca atravessar o salto.
+	const SALTO_MAX_M = 150;
+	const trechos = [[pontosUnicos[0]]];
+	for (let i = 1; i < pontosUnicos.length; i++) {
+		const anterior = pontosUnicos[i - 1].coord;
+		const atual = pontosUnicos[i].coord;
+		const salto = calcularDistanciaMetros(anterior[0], anterior[1], atual[0], atual[1]);
+		if (salto > SALTO_MAX_M) trechos.push([]);
+		trechos[trechos.length - 1].push(pontosUnicos[i]);
+	}
+	const comprimentoTrecho = (trecho) => {
+		let total = 0;
+		for (let i = 0; i < trecho.length - 1; i++) {
+			total += calcularDistanciaMetros(
+				trecho[i].coord[0], trecho[i].coord[1],
+				trecho[i + 1].coord[0], trecho[i + 1].coord[1]
+			);
+		}
+		return total;
+	};
+	// Trecho contínuo mais longo é a melhor aposta local; o geocodificador
+	// externo é a fonte primária quando há número predial (ver busca).
+	const pontosTrecho = trechos.reduce((a, b) =>
+		comprimentoTrecho(b) > comprimentoTrecho(a) ? b : a
+	);
+
 	const segDists = [];
 	let comprimentoTotalMetros = 0;
-	for (let i = 0; i < pontosUnicos.length - 1; i++) {
-		const p1 = pontosUnicos[i].coord;
-		const p2 = pontosUnicos[i + 1].coord;
-		const dLat = (p2[0] - p1[0]) * 111320;
-		const dLon = (p2[1] - p1[1]) * 96000;
-		const distMeters = Math.sqrt(dLat * dLat + dLon * dLon);
+	for (let i = 0; i < pontosTrecho.length - 1; i++) {
+		const distMeters = calcularDistanciaMetros(
+			pontosTrecho[i].coord[0], pontosTrecho[i].coord[1],
+			pontosTrecho[i + 1].coord[0], pontosTrecho[i + 1].coord[1]
+		);
 		segDists.push(distMeters);
 		comprimentoTotalMetros += distMeters;
 	}
@@ -646,17 +674,17 @@ function estimarCoordenadaECotaPorNumero(rua, numero) {
 
 	// Interpola a coordenada exata ao longo da polilinha
 	let acc = 0;
-	let resCoord = pontosUnicos[pontosUnicos.length - 1].coord;
-	let resCota = pontosUnicos[pontosUnicos.length - 1].cota || rua.cota_bloqueio || null;
+	let resCoord = pontosTrecho[pontosTrecho.length - 1].coord;
+	let resCota = pontosTrecho[pontosTrecho.length - 1].cota || rua.cota_bloqueio || null;
 
 	for (let i = 0; i < segDists.length; i++) {
 		const d = segDists[i];
 		if (acc + d >= targetDist) {
 			const frac = d > 0 ? (targetDist - acc) / d : 0;
-			const p1 = pontosUnicos[i].coord;
-			const p2 = pontosUnicos[i + 1].coord;
-			const c1 = pontosUnicos[i].cota || rua.cota_bloqueio || null;
-			const c2 = pontosUnicos[i + 1].cota || c1;
+			const p1 = pontosTrecho[i].coord;
+			const p2 = pontosTrecho[i + 1].coord;
+			const c1 = pontosTrecho[i].cota || rua.cota_bloqueio || null;
+			const c2 = pontosTrecho[i + 1].cota || c1;
 			resCoord = [
 				p1[0] + (p2[0] - p1[0]) * frac,
 				p1[1] + (p2[1] - p1[1]) * frac,
@@ -687,8 +715,16 @@ export async function buscarDestinosCalibrados(termo, listaRuas = []) {
 
 	const tNorm = normalizarTexto(termo);
 	const numPredial = extrairNumeroPredial(termo);
-	const tSemNumero = normalizarTexto(termo.replace(/,\s*\d+.*$/, "").replace(/\d+/g, ""));
-	const tokens = tSemNumero.split(" ").filter((t) => t.length >= 2);
+	// Preserva números do nome da rua ("7 de Setembro"); remove só o predial.
+	const tSemNumero = normalizarTexto(removerNumeroPredial(termo, numPredial)).replace(/\b(lajeado|estrela|rs)\b/g, "").replace(/\s+/g, " ").trim();
+	const cidadeDetectada = /\bEstrela\b/i.test(termo)
+		? "Estrela"
+		: /\bLajeado\b/i.test(termo)
+			? "Lajeado"
+			: null;
+	const tokens = tSemNumero
+		.split(" ")
+		.filter((t) => (t.length >= 2 || /^\d+$/.test(t)) && !["lajeado", "estrela", "rs"].includes(t));
 	const resultados = [];
 	const idsVistos = new Set();
 
@@ -702,7 +738,7 @@ export async function buscarDestinosCalibrados(termo, listaRuas = []) {
 		const aliasesNorm = (loc.aliases || []).map(normalizarTexto);
 
 		const matchAlias = aliasesNorm.some(
-			(a) => a === tNorm || a.includes(tNorm) || tNorm.includes(a)
+			(a) => a === tNorm || new RegExp(`\\b${a.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(tNorm)
 		);
 		const matchNome = nNorm.includes(tNorm) || tNorm.includes(nNorm);
 		const matchDetalhe = dNorm.includes(tNorm);
@@ -799,7 +835,7 @@ export async function buscarDestinosCalibrados(termo, listaRuas = []) {
 					resultados.push({
 						nome: numPredial ? `${rua.nome}, ${numPredial}` : rua.nome,
 						tipo: "rua",
-						detalhe: rua.bairro ? `Bairro ${rua.bairro}` : "Lajeado - RS",
+						detalhe: [rua.bairro ? `Bairro ${rua.bairro}` : null, `${rua.cidade === "estrela" ? "Estrela" : "Lajeado"} - RS`].filter(Boolean).join(" - "),
 						coords: coords,
 						cota: cota ?? converterElevacaoDemParaRegua(rua.cota_bloqueio || rua.altitude_min),
 						prioridade: matchExato ? 0.8 : matchDireto ? 1.2 : 4,
@@ -809,28 +845,48 @@ export async function buscarDestinosCalibrados(termo, listaRuas = []) {
 		}
 	}
 
-	// Se já encontrou resultados locais calibrados (Univates, CEAT, Estabelecimentos, Ruas), retorna imediatamente
-	if (resultados.length >= 3) {
-		resultados.sort((a, b) => (a.prioridade || 99) - (b.prioridade || 99));
-		return resultados.slice(0, 8);
+	// 4. Geocodificador externo (Photon/OSM): fonte PRIMÁRIA de coordenada
+	// quando há número predial, cidade explícita (ex.: Estrela, fora da base
+	// local) ou local conhecido; a base local complementa com a cota.
+	// Sem número nem local conhecido, só complementa se a base local falhar.
+	const temLocalConhecido = resultados.some((r) => (r.prioridade || 99) <= 1);
+	const usarPhotonPrimario = Boolean(numPredial || cidadeDetectada || temLocalConhecido);
+	if (usarPhotonPrimario || resultados.length < 3) {
+		try {
+			const photonPromise = buscarPhoton(termo, { cidadeDetectada, numPredial, tokens });
+			const timeoutPromise = new Promise((resolve) => setTimeout(() => resolve([]), 2500));
+			const photonResultados = await Promise.race([photonPromise, timeoutPromise]);
+			for (const p of photonResultados) {
+				// Dedupe por proximidade: mesmo lugar do resultado local não duplica.
+				const duplicado = resultados.some(
+					(r) => calcularDistanciaMetros(r.coords[0], r.coords[1], p.coords[0], p.coords[1]) < 80
+				);
+				if (!duplicado) {
+					p.cota = cidadeDetectada === "Estrela"
+						? null
+						: estimarCotaTerreno(p.coords[0], p.coords[1], p.nome, ruasParaBuscar);
+					resultados.push(p);
+				}
+			}
+		} catch (_) {}
 	}
 
-	// 4. Busca online em tempo real no Photon (apenas se poucos resultados locais)
-	try {
-		const photonPromise = buscarPhoton(termo);
-		const timeoutPromise = new Promise((resolve) => setTimeout(() => resolve([]), 1200));
-		const photonResultados = await Promise.race([photonPromise, timeoutPromise]);
-		for (const p of photonResultados) {
-			const idKey = `${p.coords[0].toFixed(4)},${p.coords[1].toFixed(4)}`;
-			if (!idsVistos.has(idKey)) {
-				idsVistos.add(idKey);
-				resultados.push(p);
-			}
-		}
-	} catch (_) {}
+	// Rua local interpolada longe de todo resultado externo da mesma busca é
+	// trecho desconectado/homônimo errado da base fundida: descartar.
+	const externos = resultados.filter((r) => r.fonte === "photon-osm");
+	const filtrados = externos.length === 0
+		? resultados
+		: resultados.filter(
+				(r) =>
+					r.tipo !== "rua" ||
+					r.fonte === "photon-osm" ||
+					externos.some(
+						(e) => calcularDistanciaMetros(r.coords[0], r.coords[1], e.coords[0], e.coords[1]) < 600
+					)
+			);
 
 	// Ordena por prioridade
-	resultados.sort((a, b) => (a.prioridade || 99) - (b.prioridade || 99));
+	filtrados.sort((a, b) => (a.prioridade || 99) - (b.prioridade || 99));
 
-	return resultados.slice(0, 8);
+	return filtrados.slice(0, 8);
 }
