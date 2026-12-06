@@ -683,7 +683,7 @@ const MetricsBottomSheet = ({
 												<span>10m</span>
 												<span className="text-yellow-600/80">{LIMIARES_COTA.atencao}m (Atenção)</span>
 												<span className="text-orange-600/80">{LIMIARES_COTA.alerta}m (Alerta)</span>
-												<span className="text-red-600/80">29,8m (Maio/24)</span>
+												<span className="text-red-600/80">33,67m (Maio/24)</span>
 												<span>40m</span>
 											</div>
 										</div>
@@ -848,7 +848,7 @@ const MetricsBottomSheet = ({
 											const casaCota = usuario?.residencia?.cota ? Number(usuario.residencia.cota) : null;
 											const pctCasa = casaCota ? calcPct(casaCota) : null;
 											const pctInundacao = calcPct(LIMIARES_COTA.inundacao);
-											const pctHistorico = calcPct(29.8);
+											const pctHistorico = calcPct(LIMIARES_COTA.maio24);
 
 											return (
 												<>
@@ -863,13 +863,13 @@ const MetricsBottomSheet = ({
 														<div className="w-0.5 h-2 bg-amber-400" />
 													</div>
 
-													{/* Pin de Maio/24 29.8m */}
+													{/* Pin de Maio/24 33,67m */}
 													<div 
 														className="absolute -top-3.5 -translate-x-1/2 flex flex-col items-center pointer-events-none z-10"
 														style={{ left: `${pctHistorico}%` }}
 													>
 														<span className="text-[9px] font-black text-rose-700 bg-rose-50 px-1 py-0.2 rounded border border-rose-200 shadow-xs">
-															29.8m
+															33,67m
 														</span>
 														<div className="w-0.5 h-2 bg-rose-500" />
 													</div>
@@ -990,14 +990,14 @@ const MetricsBottomSheet = ({
 												onClick={() => {
 													triggerHaptic();
 													if (isTocandoAnimacao) setIsTocandoAnimacao(false);
-													handleSliderChange(29.8, true);
+													handleSliderChange(LIMIARES_COTA.maio24, true);
 												}}
 												className={`px-2 py-1.5 rounded-lg text-[11px] font-bold border transition active:scale-95 ${
-													Math.abs((cotaLocalSlider || cotaSimulada) - 29.8) < 0.2
+													Math.abs((cotaLocalSlider || cotaSimulada) - LIMIARES_COTA.maio24) < 0.2
 														? "bg-rose-600 text-white border-rose-700 shadow-xs"
 														: "bg-white text-rose-700 border-rose-200 hover:bg-rose-50"
 												}`}>
-												Mai/24 (29.8m)
+												Mai/24 (33,67m)
 											</button>
 										</div>
 

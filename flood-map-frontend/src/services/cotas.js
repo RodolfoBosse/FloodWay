@@ -7,7 +7,7 @@ export const LIMIARES_COTA = {
 	atencao: 17.0, // Cota de Atenção: equipes monitoram as cabeceiras
 	alerta: 19.0, // Cota de Alerta: moradores ribeirinhos iniciam preparativos
 	inundacao: 19.8, // Início do alagamento de ruas (Décio Martins Costa)
-	maio24: 29.8, // Pico histórico de maio/2024
+	maio24: 33.67, // Pico histórico de maio/2024 (registro oficial SGB/ANA, estação 86879300)
 };
 
 /**
