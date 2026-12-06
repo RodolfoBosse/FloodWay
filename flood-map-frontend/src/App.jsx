@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import MapaInterativo from "./components/MapaInterativo";
 import { API_BASE } from "./services/config";
 import TopSearchBar from "./components/mobile/TopSearchBar";
@@ -18,6 +18,7 @@ import TermosUsoPage from "./components/pages/TermosUsoPage";
 import PortalEditorialPage from "./components/pages/PortalEditorialPage";
 import { estimarCotaTerreno } from "./services/locaisLajeado";
 import { trackPageView, trackSimulacao } from "./services/telemetryTracker";
+import { normalizarTendencia } from "./services/cotas";
 
 function App() {
 	const [cotaAtual, setCotaAtual] = useState(null);
@@ -52,6 +53,7 @@ function App() {
 		}
 	});
 	const [modalAuthAberto, setModalAuthAberto] = useState(false);
+	const [motivoAuth, setMotivoAuth] = useState(null); // "alertas" quando o cadastro é ofertado pelo alerta push
 	const [modalPerfilAberto, setModalPerfilAberto] = useState(false);
 	const [modalCasaAberto, setModalCasaAberto] = useState(false);
 	const [modalClimaAberto, setModalClimaAberto] = useState(false);
@@ -111,6 +113,22 @@ function App() {
 		}
 	};
 
+	// Última leitura aceita, para a guarda de coerência nível x tendência
+	const ultimaLeituraRef = useRef(null);
+
+	const aplicarCota = (data) => {
+		if (!data || !data.nivel) return false;
+		const normalizada = normalizarTendencia(
+			{ ...data, _recebidoEm: Date.now() },
+			ultimaLeituraRef.current
+		);
+		ultimaLeituraRef.current = normalizada;
+		setCotaAtual(normalizada);
+		setCotaReal(normalizada.nivel);
+		setCotaSimulada(normalizada.nivel);
+		return true;
+	};
+
 	const carregarCota = async () => {
 		try {
 			// Prioriza /api/cota (serverless com scraping em tempo real de nivelguaiba.com.br/lajeado)
@@ -120,10 +138,7 @@ function App() {
 			}
 			if (resp.ok) {
 				const data = await resp.json();
-				if (data && data.nivel) {
-					setCotaAtual(data);
-					setCotaReal(data.nivel);
-					setCotaSimulada(data.nivel);
+				if (aplicarCota(data)) {
 					return;
 				}
 			}
@@ -136,11 +151,7 @@ function App() {
 			const fbResp = await fetch(`${API_BASE}/api/v1/cota/atual-sync/`);
 			if (fbResp.ok) {
 				const fbData = await fbResp.json();
-				setCotaAtual(fbData);
-				if (fbData.nivel) {
-					setCotaReal(fbData.nivel);
-					setCotaSimulada(fbData.nivel);
-				}
+				aplicarCota(fbData);
 			}
 		} catch (err) {
 			console.error("Falha ao obter cota de todas as fontes:", err);
@@ -306,6 +317,11 @@ function App() {
 					onAbrirPolitica={() => irParaPagina("politica")}
 					onAbrirTermos={() => irParaPagina("termos")}
 					onAbrirAnalytics={() => irParaPagina("analytics")}
+					onAbrirAlertas={() => {
+						setMotivoAuth("alertas");
+						irParaPagina(null);
+						setModalAuthAberto(true);
+					}}
 				/>
 				<CookieConsentBanner onAbrirPolitica={() => irParaPagina("politica")} />
 			</>
@@ -381,10 +397,7 @@ function App() {
 					);
 				}}
 				onBuscarClick={() => {
-					if (!usuario) {
-						setModalAuthAberto(true);
-						return;
-					}
+					// Consulta de endereço e rota são livres, sem cadastro
 					setPainelRotaAberto(true);
 					setIsSimulando(false);
 				}}
@@ -397,6 +410,7 @@ function App() {
 				}}
 				onNotifClick={() => {
 					if (!usuario) {
+						setMotivoAuth("alertas");
 						setModalAuthAberto(true);
 					} else {
 						setModalPerfilAberto(true);
@@ -416,7 +430,7 @@ function App() {
 				setIsSimulando={setIsSimulando}
 				temperatura={dadosClima?.current?.temperature_2m !== undefined ? `${Math.round(dadosClima.current.temperature_2m)}°` : "20°"}
 				onAbrirClima={() => setModalClimaAberto(true)}
-				onAbrirAuth={() => setModalAuthAberto(true)}
+				onAbrirAuth={() => { setMotivoAuth("alertas"); setModalAuthAberto(true); }}
 				usuario={usuario}
 				// Props de Rotas
 				textoOrigem={textoOrigem}
@@ -470,10 +484,7 @@ function App() {
 					setPaginaAtiva(null);
 				}}
 				onRotasClick={() => {
-					if (!usuario) {
-						setModalAuthAberto(true);
-						return;
-					}
+					// Rota segura é livre, sem cadastro; conta só para salvar/alertas
 					// Não desliga a simulação se ela estiver ativa! A rota respeita a cota simulada
 					setPaginaAtiva(null);
 					setPainelRotaAberto(true);
@@ -493,6 +504,7 @@ function App() {
 			{/* Modais Globais de Autenticação e Perfil LGPD */}
 			<AuthLGPDModal
 				isOpen={modalAuthAberto}
+				motivo={motivoAuth}
 				onClose={() => setModalAuthAberto(false)}
 				onLoginSucesso={(novoUser) => {
 					setUsuario(novoUser);
@@ -531,7 +543,6 @@ function App() {
 						setIsSimulando(false);
 					}}
 					onAbrirRotas={() => {
-						setAbaAtiva("rotas");
 						setPainelRotaAberto(true);
 					}}
 				/>

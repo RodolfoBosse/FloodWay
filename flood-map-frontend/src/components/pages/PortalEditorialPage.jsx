@@ -16,16 +16,23 @@ import {
   Map as MapIcon
 } from "lucide-react";
 import GoogleAdSenseBlock from "../common/GoogleAdSenseBlock";
+import { LIMIARES_COTA, statusCota, textoFonteHorario } from "../../services/cotas";
 
 export default function PortalEditorialPage({ 
   cotaAtual, 
   onIniciarNavegacao, 
   onAbrirPolitica, 
   onAbrirTermos,
-  onAbrirAnalytics
+  onAbrirAnalytics,
+  onAbrirAlertas
 }) {
   const nivelRio = cotaAtual?.nivel || 13.23;
-  const statusRio = cotaAtual?.status || "Normal";
+  const statusRio = statusCota(nivelRio);
+  const classeStatusRio =
+    statusRio === "Inundação" ? "bg-red-100 text-red-700"
+    : statusRio === "Alerta" ? "bg-orange-100 text-orange-700"
+    : statusRio === "Atenção" ? "bg-yellow-100 text-yellow-700"
+    : "bg-emerald-100 text-emerald-700";
   const tendenciStatus = cotaAtual?.velocidade_formatada || "Estável";
 
   return (
@@ -72,7 +79,7 @@ export default function PortalEditorialPage({
             </div>
 
             <div className="flex flex-col items-end gap-1.5">
-              <span className="px-3.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">
+              <span className={`px-3.5 py-1 rounded-full text-xs font-bold ${classeStatusRio}`}>
                 {statusRio}
               </span>
               <span className="text-[11px] text-gray-500 font-medium">
@@ -94,11 +101,14 @@ export default function PortalEditorialPage({
             </div>
             <div className="flex justify-between text-[10px] font-bold text-gray-400 mt-2">
               <span>10m</span>
-              <span className="text-yellow-600">19m (Atenção)</span>
-              <span className="text-orange-600">24m</span>
-              <span className="text-red-600">29.8m (Maio/24)</span>
+              <span className="text-yellow-600">{LIMIARES_COTA.atencao}m (Atenção)</span>
+              <span className="text-orange-600">{LIMIARES_COTA.alerta}m (Alerta)</span>
+              <span className="text-red-600">29,8m (Maio/24)</span>
               <span>40m</span>
             </div>
+            <p className="text-[11px] text-gray-500 font-medium mt-2">
+              {textoFonteHorario(cotaAtual)}
+            </p>
           </div>
 
           {/* BOTÃO PRINCIPAL DE ACESSO AO MAPA */}
@@ -112,6 +122,36 @@ export default function PortalEditorialPage({
             </button>
           </div>
         </section>
+
+        {/* TELEFONES DE EMERGÊNCIA COMPACTOS (VISÍVEIS SEM ROLAR) */}
+        <section aria-label="Telefones de emergência" className="grid grid-cols-4 gap-2 text-center">
+          {[
+            { numero: "199", rotulo: "Defesa Civil", cor: "text-red-600" },
+            { numero: "193", rotulo: "Bombeiros", cor: "text-red-600" },
+            { numero: "190", rotulo: "Brigada", cor: "text-blue-600" },
+            { numero: "192", rotulo: "SAMU", cor: "text-emerald-600" },
+          ].map((tel) => (
+            <a
+              key={tel.numero}
+              href={`tel:${tel.numero}`}
+              className="p-2.5 bg-white rounded-2xl border border-gray-100 shadow-[0_4px_24px_rgba(0,0,0,0.04)] active:scale-95 transition"
+            >
+              <span className={`text-base font-black block ${tel.cor}`}>{tel.numero}</span>
+              <span className="text-[10px] text-gray-500 font-semibold">{tel.rotulo}</span>
+            </a>
+          ))}
+        </section>
+
+        {/* CADASTRO PELO ALERTA PUSH (CONSULTA E ROTA SÃO LIVRES) */}
+        {onAbrirAlertas && (
+          <button
+            onClick={onAbrirAlertas}
+            className="w-full bg-amber-50 hover:bg-amber-100 active:scale-[0.98] border border-amber-200 text-amber-900 font-bold text-sm py-3 px-4 rounded-2xl shadow-sm transition flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <span>Receber alertas no celular quando o rio subir</span>
+            <ArrowRight size={16} />
+          </button>
+        )}
 
         {/* ARTIGO EDITORIAL 1: O QUE É O FLOODWAY */}
         <section className="bg-white rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-gray-100 space-y-3">
@@ -188,32 +228,6 @@ export default function PortalEditorialPage({
                 <span className="text-[11px] text-red-700">Primeiras águas atingem a Décio Martins Costa.</span>
               </div>
               <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-800">Inundação</span>
-            </div>
-          </div>
-        </section>
-
-        {/* CONTATOS DE EMERGÊNCIA */}
-        <section className="bg-white rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-gray-100 space-y-3">
-          <div className="flex items-center gap-2 text-gray-900 font-extrabold text-sm">
-            <PhoneCall size={18} className="text-red-500" />
-            <span>Telefones Úteis de Emergência</span>
-          </div>
-          <div className="grid grid-cols-4 gap-2 text-center pt-1">
-            <div className="p-2.5 bg-gray-50 rounded-xl border border-gray-100">
-              <span className="text-base font-black text-red-600 block">199</span>
-              <span className="text-[10px] text-gray-500 font-semibold">Defesa Civil</span>
-            </div>
-            <div className="p-2.5 bg-gray-50 rounded-xl border border-gray-100">
-              <span className="text-base font-black text-red-600 block">193</span>
-              <span className="text-[10px] text-gray-500 font-semibold">Bombeiros</span>
-            </div>
-            <div className="p-2.5 bg-gray-50 rounded-xl border border-gray-100">
-              <span className="text-base font-black text-blue-600 block">190</span>
-              <span className="text-[10px] text-gray-500 font-semibold">Brigada</span>
-            </div>
-            <div className="p-2.5 bg-gray-50 rounded-xl border border-gray-100">
-              <span className="text-base font-black text-emerald-600 block">192</span>
-              <span className="text-[10px] text-gray-500 font-semibold">SAMU</span>
             </div>
           </div>
         </section>

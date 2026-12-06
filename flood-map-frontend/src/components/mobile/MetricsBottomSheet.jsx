@@ -5,11 +5,12 @@ import GoogleAdBlock from "./GoogleAdBlock";
 import { buscarDestinosCalibrados, estimarCotaTerreno } from "../../services/locaisLajeado";
 import { API_BASE } from "../../services/config";
 import { dispararAlertaLocal, solicitarPermissaoNotificacao, registrarWebPushServerSide } from "../../services/notificationService";
+import { LIMIARES_COTA, statusCota, textoFonteHorario } from "../../services/cotas";
 
 const MetricsBottomSheet = ({
 	cotaReal = 13.84,
-	cotaInundacao = 19.0,
-	cotaAlerta = 23.0,
+	cotaInundacao = LIMIARES_COTA.inundacao,
+	cotaAlerta = LIMIARES_COTA.alerta,
 	suaCota = 26.0,
 	dadosRota = null,
 	temperatura = "13°",
@@ -266,7 +267,12 @@ const MetricsBottomSheet = ({
 	}, [dadosRota, textoOrigem, textoDestino, rotasSalvas]);
 
 	const handleSalvarRotaFavorita = () => {
-		if (!usuario || !pontoOrigem || !pontoDestino || !dadosRota) return;
+		if (!usuario) {
+			// Rota é livre; conta serve para salvar e receber alertas push
+			if (onAbrirAuth) onAbrirAuth();
+			return;
+		}
+		if (!pontoOrigem || !pontoDestino || !dadosRota) return;
 		const nomeSugerido = `${textoOrigem.split(',')[0].trim()} ➔ ${textoDestino.split(',')[0].trim()}`;
 		setNomeNovaRota(nomeSugerido);
 		setModalSalvarRotaAberto(true);
@@ -582,14 +588,16 @@ const MetricsBottomSheet = ({
 									</div>
 									<div
 										className={`px-3 py-1 rounded-xl text-xs font-semibold border ${
-											cotaReal >= cotaInundacao 
-												? "bg-rose-50 border-rose-200 text-rose-700" 
-												: cotaReal >= 19.0
+											cotaReal >= LIMIARES_COTA.inundacao
+												? "bg-rose-50 border-rose-200 text-rose-700"
+												: cotaReal >= LIMIARES_COTA.alerta
+												? "bg-orange-50 border-orange-200 text-orange-700"
+												: cotaReal >= LIMIARES_COTA.atencao
 												? "bg-amber-50 border-amber-200 text-amber-700"
 												: "bg-emerald-50 border-emerald-200 text-emerald-700"
 										}`}
 									>
-										{cotaReal >= cotaInundacao ? "Cota de Inundação" : cotaReal >= 19.0 ? "Atenção" : "Nível Normal"}
+										{statusCota(cotaReal) === "Normal" ? "Nível Normal" : `Cota de ${statusCota(cotaReal)}`}
 									</div>
 								</div>
 
@@ -673,9 +681,9 @@ const MetricsBottomSheet = ({
 											{/* MARCAS DE REFERÊNCIA INFERIORES */}
 											<div className="relative w-full text-[10px] font-bold text-gray-400 mt-1 flex justify-between">
 												<span>10m</span>
-												<span className="text-yellow-600/80">19m (Atenção)</span>
-												<span className="text-orange-600/80">24m</span>
-												<span className="text-red-600/80">29.8m (Maio/24)</span>
+												<span className="text-yellow-600/80">{LIMIARES_COTA.atencao}m (Atenção)</span>
+												<span className="text-orange-600/80">{LIMIARES_COTA.alerta}m (Alerta)</span>
+												<span className="text-red-600/80">29,8m (Maio/24)</span>
 												<span>40m</span>
 											</div>
 										</div>
@@ -744,6 +752,9 @@ const MetricsBottomSheet = ({
 													</span>
 												</div>
 											</div>
+											<p className="text-[10px] text-gray-500 font-medium">
+												{textoFonteHorario(cotaAtual)}
+											</p>
 											{(isOffline || isVelocidadeAnomala) && (
 												<div className="text-[10px] text-amber-700 bg-amber-50/80 rounded-md px-2 py-0.5 border border-amber-200/60 flex items-center gap-1">
 													<span>ℹ️</span>
@@ -789,12 +800,16 @@ const MetricsBottomSheet = ({
 												)}
 											</div>
 											<p className="text-[11px] text-slate-500 font-medium">
-												{cotaLocalSlider >= 29.8 
+												{cotaLocalSlider >= LIMIARES_COTA.maio24
 													? "🌊 Calamidade (Acima de Mai/24)"
 													: cotaLocalSlider >= 24.0
 													? "🚨 Cheia Severa (Bairros Atingidos)"
-													: cotaLocalSlider >= 19.0
-													? "⚠️ Cota de Inundação (Atenção)"
+													: cotaLocalSlider >= LIMIARES_COTA.inundacao
+													? "🌊 Cota de Inundação (ruas alagando)"
+													: cotaLocalSlider >= LIMIARES_COTA.alerta
+													? "⚠️ Cota de Alerta"
+													: cotaLocalSlider >= LIMIARES_COTA.atencao
+													? "⚠️ Cota de Atenção"
 													: "✅ Nível de Calha / Normal"}
 											</p>
 										</div>
@@ -802,11 +817,11 @@ const MetricsBottomSheet = ({
 
 									<div className="text-right">
 										<span className={`text-lg font-black px-3 py-1 rounded-xl border shadow-xs tabular-nums transition-colors ${
-											cotaLocalSlider >= 29.8
+											cotaLocalSlider >= LIMIARES_COTA.maio24
 												? "bg-purple-50 text-purple-900 border-purple-200"
 												: cotaLocalSlider >= 24.0
 												? "bg-rose-50 text-rose-900 border-rose-200"
-												: cotaLocalSlider >= 19.0
+												: cotaLocalSlider >= LIMIARES_COTA.atencao
 												? "bg-amber-50 text-amber-900 border-amber-200"
 												: "bg-white text-slate-900 border-slate-200"
 										}`}>
@@ -832,18 +847,18 @@ const MetricsBottomSheet = ({
 
 											const casaCota = usuario?.residencia?.cota ? Number(usuario.residencia.cota) : null;
 											const pctCasa = casaCota ? calcPct(casaCota) : null;
-											const pctInundacao = calcPct(19.0);
+											const pctInundacao = calcPct(LIMIARES_COTA.inundacao);
 											const pctHistorico = calcPct(29.8);
 
 											return (
 												<>
-													{/* Pin da Cota de Inundação 19m */}
+													{/* Pin da Cota de Inundação 19,8m */}
 													<div 
 														className="absolute -top-3.5 -translate-x-1/2 flex flex-col items-center pointer-events-none z-10"
 														style={{ left: `${pctInundacao}%` }}
 													>
 														<span className="text-[9px] font-black text-amber-600 bg-amber-50 px-1 py-0.2 rounded border border-amber-200 shadow-xs">
-															19m
+															19,8m
 														</span>
 														<div className="w-0.5 h-2 bg-amber-400" />
 													</div>
@@ -949,10 +964,23 @@ const MetricsBottomSheet = ({
 												onClick={() => {
 													triggerHaptic();
 													if (isTocandoAnimacao) setIsTocandoAnimacao(false);
-													handleSliderChange(19.0, true);
+													handleSliderChange(LIMIARES_COTA.atencao, true);
 												}}
 												className={`px-2 py-1.5 rounded-lg text-[11px] font-bold border transition active:scale-95 ${
-													Math.abs((cotaLocalSlider || cotaSimulada) - 19.0) < 0.2
+													Math.abs((cotaLocalSlider || cotaSimulada) - LIMIARES_COTA.atencao) < 0.2
+														? "bg-yellow-500 text-white border-yellow-600 shadow-xs"
+														: "bg-white text-yellow-700 border-yellow-200 hover:bg-yellow-50"
+												}`}>
+												Atenção (17m)
+											</button>
+											<button
+												onClick={() => {
+													triggerHaptic();
+													if (isTocandoAnimacao) setIsTocandoAnimacao(false);
+													handleSliderChange(LIMIARES_COTA.alerta, true);
+												}}
+												className={`px-2 py-1.5 rounded-lg text-[11px] font-bold border transition active:scale-95 ${
+													Math.abs((cotaLocalSlider || cotaSimulada) - LIMIARES_COTA.alerta) < 0.2
 														? "bg-amber-500 text-white border-amber-600 shadow-xs"
 														: "bg-white text-amber-700 border-amber-200 hover:bg-amber-50"
 												}`}>
@@ -994,8 +1022,17 @@ const MetricsBottomSheet = ({
 								{(() => {
 									if (locaisMonitorados.length === 0) {
 										return (
-											<div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs text-slate-500 text-center">
-												Cadastre sua casa ou pontos de interesse para monitorar alertas de cheia ao vivo no slider.
+											<div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs text-slate-500 text-center space-y-2">
+												<p>Cadastre sua casa ou pontos de interesse para monitorar alertas de cheia ao vivo no slider.</p>
+												{!usuario && onAbrirAuth && (
+													<button
+														type="button"
+														onClick={onAbrirAuth}
+														className="bg-slate-900 hover:bg-slate-800 text-white font-semibold py-1.5 px-3 rounded-lg text-[11px] transition active:scale-95"
+													>
+														Criar conta para alertas no celular
+													</button>
+												)}
 											</div>
 										);
 									}
@@ -1069,6 +1106,11 @@ const MetricsBottomSheet = ({
 									<button
 										type="button"
 										onClick={async () => {
+											if (!usuario) {
+												// Alerta push é o benefício do cadastro
+												if (onAbrirAuth) onAbrirAuth();
+												return;
+											}
 											const perm = await solicitarPermissaoNotificacao();
 											if (perm === "granted") {
 												// Registra a assinatura no servidor para o celular receber alertas com app fechado
@@ -1100,25 +1142,6 @@ const MetricsBottomSheet = ({
 
 						{/* VISTA 3: ROTAS (Aba Rotas) */}
 						{abaAtiva === "rotas" && (
-							!usuario ? (
-								<div className="flex flex-col items-center justify-center py-8 px-4 text-center animate-in fade-in duration-300">
-									<div className="w-12 h-12 bg-slate-100 text-slate-700 rounded-2xl flex items-center justify-center mb-3">
-										<Bookmark size={22} className="text-slate-600" />
-									</div>
-									<h3 className="font-semibold text-slate-900 text-base mb-1">
-										Acesse sua conta para traçar rotas
-									</h3>
-									<p className="text-xs text-slate-500 max-w-xs mb-5">
-										Navegação inteligente com desvio automático de vias alagadas em tempo real.
-									</p>
-									<button
-										onClick={onAbrirAuth}
-										className="w-full max-w-xs bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-semibold py-2.5 px-6 rounded-xl text-xs transition shadow-sm flex items-center justify-center gap-2"
-									>
-										<span>Entrar ou Criar Conta</span>
-									</button>
-								</div>
-							) : (
 							<div className="flex flex-col gap-y-3 animate-in fade-in duration-300 pb-16">
 								<div className="flex items-center justify-between">
 									<h3 className="font-semibold text-slate-900 text-sm">
@@ -1126,6 +1149,16 @@ const MetricsBottomSheet = ({
 									</h3>
 									<span className="text-[11px] text-slate-400">Desvios automáticos</span>
 								</div>
+
+								{!usuario && (
+									<button
+										type="button"
+										onClick={onAbrirAuth}
+										className="w-full text-left bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 rounded-xl px-3 py-2 text-[11px] font-medium transition active:scale-[0.99]"
+									>
+										Consulta e rota são livres. Crie uma conta para salvar endereços e receber alertas no celular quando o rio subir.
+									</button>
+								)}
 
 								{/* ATALHOS RÁPIDOS: MINHA CASA */}
 								{usuario?.residencia && (
@@ -1446,14 +1479,13 @@ const MetricsBottomSheet = ({
 											) : (
 												<>
 													<Star size={14} className="text-amber-500 fill-amber-500" />
-													<span>Salvar como Rota Frequente</span>
+													<span>{usuario ? "Salvar como Rota Frequente" : "Criar conta para salvar e receber alertas"}</span>
 												</>
 											)}
 										</button>
 									</div>
 								)}
 							</div>
-							)
 						)}
 					</div>
 				)}

@@ -16,6 +16,7 @@ import { ptBR } from "date-fns/locale";
 import AuthLGPDModal from "./mobile/AuthLGPDModal";
 
 import { buscarDestinosCalibrados, estimarCotaTerreno, LOCAIS_OFICIAIS_LAJEADO } from "../services/locaisLajeado";
+import { LIMIARES_COTA } from "../services/cotas";
 
 const ESTILOS_RUA = {
 	alagada: { color: "#dc2626", weight: 5.5, opacity: 1.0, dashArray: "8,4" },
@@ -404,9 +405,9 @@ const MapaInterativo = ({
 	const velocidadeCmH =
 		cotaAtual?.velocidade_cm_h !== undefined
 			? Number(cotaAtual.velocidade_cm_h)
-			: -5.3;
+			: 0;
 	const velocidadeFormatada =
-		cotaAtual?.velocidade_formatada || "▼ Descendo a 5,3 cm/h";
+		cotaAtual?.velocidade_formatada || "⏸ Estável";
 	const isSubindo = velocidadeCmH > 0;
 
 	// const [cotaSimulada, setCotaSimulada] = useState(cotaReal);
@@ -828,11 +829,8 @@ const MapaInterativo = ({
 	};
 
 	const tentarAbrirRotas = () => {
-		if (!usuario) {
-			setModalAuthAberto(true);
-		} else {
-			setPainelRotaAberto(!painelRotaAberto);
-		}
+		// Rota segura é livre, sem cadastro
+		setPainelRotaAberto(!painelRotaAberto);
 	};
 
 	useEffect(() => {
@@ -853,9 +851,11 @@ const MapaInterativo = ({
 	}, [animando]);
 
 	const getStatusCor = (nivel) => {
+		// Limiares oficiais únicos: 17m Atenção, 19m Alerta, 19,8m Inundação
 		if (nivel >= 21.0) return { bg: "bg-red-700", text: "INUNDAÇÃO SEVERA" };
-		if (nivel >= 19.0) return { bg: "bg-red-500", text: "COTA DE INUNDAÇÃO" };
-		if (nivel >= 17.0) return { bg: "bg-amber-500", text: "COTA DE ALERTA" };
+		if (nivel >= LIMIARES_COTA.inundacao) return { bg: "bg-red-500", text: "COTA DE INUNDAÇÃO" };
+		if (nivel >= LIMIARES_COTA.alerta) return { bg: "bg-orange-500", text: "COTA DE ALERTA" };
+		if (nivel >= LIMIARES_COTA.atencao) return { bg: "bg-amber-500", text: "COTA DE ATENÇÃO" };
 		return { bg: "bg-green-600", text: "NORMAL" };
 	};
 
