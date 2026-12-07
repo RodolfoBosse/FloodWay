@@ -48,8 +48,10 @@ export const INCERTEZA_COTA_DEM_M = 1.0;
 
 /**
  * Converte elevação absoluta de DEM para cota equivalente na régua ANA.
- * Sem cota (null/undefined/"") → null: segmento de ponte ou sem dado não
- * ganha número inventado (Number(null) === 0 viraria 0,54 m na régua).
+ * Sem cota (null/undefined/"") → null: segmento sem dado não ganha número
+ * inventado (Number(null) === 0 viraria 0,54 m na régua). Ponte carrega
+ * cota estimada do tabuleiro pelas cabeceiras, incerteza de ±3 m
+ * (flood-map-backend/gerar_rodovias_tabuleiros.py).
  */
 export function converterElevacaoDemParaRegua(elevacaoDem) {
 	if (elevacaoDem === null || elevacaoDem === undefined || elevacaoDem === "") return null;

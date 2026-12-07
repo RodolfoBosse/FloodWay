@@ -4,9 +4,10 @@
 Problema: sobre uma ponte, o ANADEM (MDT 30 m) le o terreno/agua SOB o
 tabuleiro — ex.: ponte da BR-386 sobre o Taquari com cota de ~14-15 m,
 bloqueando na simulacao a 15 m, embora o tabuleiro esteja muito acima.
-Segmento de ponte nao tem cota de DEM defensavel: fica com cota null e
-ponte=true ("sem cota — ponte"), e o frontend o trata como transitavel
-(nunca bloqueia por cota; as cabeceiras seguem com a cota delas).
+Segmento de ponte nao tem cota de DEM defensavel: nasce com cota null e
+ponte=true; a cota estimada do tabuleiro (+-3 m, pelas cabeceiras) e
+aplicada depois por gerar_rodovias_tabuleiros.py — sem ela a ponte nunca
+bloquearia, nem submersa como a BR-386 em maio/2024.
 
 Fonte: OpenStreetMap via Overpass, vias com tag bridge != "no" nos tipos
 de via da base, na bbox Lajeado/Estrela e entorno. Cache bruto em

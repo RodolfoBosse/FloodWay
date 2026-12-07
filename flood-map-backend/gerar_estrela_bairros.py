@@ -11,10 +11,11 @@ Fontes (todas oficiais/abertas, sem dado inventado):
   para a regua ANA 86879300 (+0,541 m, datum SGB -0,541 m) e a incerteza
   de +-1,0 m sao aplicadas no frontend (src/services/cotas.js).
   Segmento sem amostra ANADEM fica com cota null ("sem dado").
-  Segmento de ponte/viaduto (tag bridge do OSM) tambem fica sem cota:
-  sobre o tabuleiro o DEM le o terreno/agua debaixo (ex.: BR-386 sobre
-  o Taquari ~14-15 m), nao a pista — marcado ponte=true, cota null, e o
-  frontend trata como transitavel. Ver marcar_pontes.py (Lajeado).
+  Segmento de ponte/viaduto (tag bridge do OSM) nasce sem cota: sobre o
+  tabuleiro o DEM le o terreno/agua debaixo (ex.: BR-386 sobre o Taquari
+  ~14-15 m), nao a pista. A cota estimada do tabuleiro (+-3 m, pelas
+  cabeceiras) e aplicada depois por gerar_rodovias_tabuleiros.py.
+  Ver marcar_pontes.py (Lajeado).
 - Bairro: Malha de Bairros do Censo Demografico 2022 (IBGE), servida pelo
   I-EDE/SEPLAG-RS (FeatureServer, GeoJSON), filtrada por cd_mun
   4311403 (Lajeado) e 4307807 (Estrela). Point-in-polygon no ponto medio

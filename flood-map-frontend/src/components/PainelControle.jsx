@@ -144,7 +144,7 @@ const PainelControle = ({ cotaAtual, ruasAfetadas, onAbrirGoogleMaps, onAbrirWaz
                   <p className="text-xs text-red-600 font-semibold">
                     {rua.cota_bloqueio != null
                       ? `Bloqueio em ${rua.cota_bloqueio.toFixed(2)}m`
-                      : 'Sem cota — ponte/sem dado'}
+                      : 'Sem cota — sem dado'}
                   </p>
                 </div>
               ))}

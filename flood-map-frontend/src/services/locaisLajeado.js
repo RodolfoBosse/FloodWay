@@ -332,12 +332,12 @@ function segmentosDaRua(rua) {
 		const cj = typeof rua.coordenadas_json === "string" ? JSON.parse(rua.coordenadas_json) : rua.coordenadas_json;
 		if (Array.isArray(cj)) {
 			segmentos = cj
-				// Ponte/sem dado (cota null) não empresta cota: Number(null)
-				// é 0 e passaria no isFinite como cota de 0 m. Ponte fica
-				// na lista só para detectar ponto sobre o tabuleiro.
+				// Sem dado (cota null) não empresta cota: Number(null)
+				// é 0 e passaria no isFinite como cota de 0 m. Ponte entra
+				// com a cota estimada do tabuleiro (+-3 m).
 				.filter((seg) => Array.isArray(seg.coords) && seg.coords.length > 0 &&
 					(seg.ponte || (seg.cota !== null && seg.cota !== undefined && Number.isFinite(Number(seg.cota)))))
-				.map((seg) => ({ coords: seg.coords, cota: seg.ponte ? null : Number(seg.cota), ponte: Boolean(seg.ponte) }));
+				.map((seg) => ({ coords: seg.coords, cota: seg.cota === null || seg.cota === undefined ? null : Number(seg.cota), ponte: Boolean(seg.ponte) }));
 		}
 	} catch (_) {}
 	_cacheSegmentosRua.set(rua, segmentos);
@@ -361,6 +361,10 @@ export function estimarCotaTerreno(lat, lon, nomeRua = "", listaRuas = [], cidad
 		.filter((rua) => !cidadeNorm || normalizarTexto(rua.cidade || "lajeado") === cidadeNorm);
 	const tokensNome = tokensIdentidade(nomeRua);
 
+	const plausivelPonte = (cotaDem) => {
+		const convertida = converterElevacaoDemParaRegua(cotaDem);
+		return convertida !== null && cotaDem >= 10 && cotaDem <= 130 ? convertida : null;
+	};
 	const candidatos = [];
 	for (const rua of ruasEfetivas) {
 		const tokensRua = tokensIdentidade(rua.nome || "");
@@ -372,8 +376,9 @@ export function estimarCotaTerreno(lat, lon, nomeRua = "", listaRuas = [], cidad
 				d = Math.min(d, calcularDistanciaMetros(lat, lon, seg.coords[i][0], seg.coords[i][1]));
 				if (i > 0) d = Math.min(d, distanciaPontoSegmentoM(lat, lon, seg.coords[i - 1], seg.coords[i]));
 			}
-			// Ponto sobre o tabuleiro: sem cota, sem herdar da cabeceira.
-			if (seg.ponte && d <= 20) return null;
+			// Ponto sobre o tabuleiro: cota estimada da ponte, sem
+			// herdar a do terreno/cabeceira.
+			if (seg.ponte && d <= 20 && seg.cota !== null) return plausivelPonte(seg.cota);
 			if (!seg.ponte && d <= 250) candidatos.push({ d, cota: seg.cota, mesmaRua });
 		}
 	}
@@ -636,9 +641,9 @@ function estimarCoordenadaECotaPorNumero(rua, numero) {
 	segs.forEach((seg) => {
 		if (Array.isArray(seg.coords)) {
 			seg.coords.forEach((pt) => {
-				// Geometria da ponte conta no comprimento da via, mas
-				// não tem cota (DEM lê sob o tabuleiro).
-				coordsComCota.push({ coord: pt, cota: seg.ponte ? null : (seg.cota ?? null) });
+				// Ponte conta no comprimento e entra com a cota
+				// estimada do tabuleiro (+-3 m), não a do DEM sob ele.
+				coordsComCota.push({ coord: pt, cota: seg.cota ?? null });
 			});
 		}
 	});
@@ -741,8 +746,8 @@ function estimarCoordenadaECotaPorNumero(rua, numero) {
 				p1[0] + (p2[0] - p1[0]) * frac,
 				p1[1] + (p2[1] - p1[1]) * frac,
 			];
-			// Só interpola cota entre dois pontos com cota; em ponte/
-			// sem dado o resultado é null, sem herdar da cabeceira.
+			// Só interpola cota entre dois pontos com cota; sem dado
+			// o resultado é null, sem herdar da cabeceira.
 			resCota = c1 !== null && c2 !== null ? c1 + (c2 - c1) * frac : null;
 			break;
 		}

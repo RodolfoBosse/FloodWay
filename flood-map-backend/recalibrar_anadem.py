@@ -13,8 +13,9 @@ Sem correcao empirica adicional: o vies residual medido contra o ponto de
 controle conhecido (Av. Decio Martins Costa, limiar 19,8 m) e documentado
 em cotas.js e coberto pela faixa de incerteza exibida ao usuario.
 Segmentos de ponte/viaduto (ponte=true, ver marcar_pontes.py) sao
-pulados: sobre o tabuleiro o DEM le o terreno/agua debaixo, nao a pista;
-eles permanecem sem cota e nao entram em altitude_min/max/cota_bloqueio.
+pulados: sobre o tabuleiro o DEM le o terreno/agua debaixo, nao a pista.
+A cota estimada do tabuleiro (gerar_rodovias_tabuleiros.py, +-3 m) e
+preservada; ponte ainda sem estimativa fica sem cota.
 
 Uso: python3 recalibrar_anadem.py [caminho_tile_ou_url]
 Requer rasterio (pip install rasterio). Sem argumento, le o tile remoto
@@ -71,7 +72,11 @@ def main():
         cotas = []
         for seg in segmentos:
             if seg.get("ponte"):
-                seg["cota"] = None  # tabuleiro: DEM nao mede a pista
+                # tabuleiro: DEM nao mede a pista; preserva a estimativa
+                if not seg.get("cota_estimada_tabuleiro"):
+                    seg["cota"] = None
+                if seg.get("cota") is not None:
+                    cotas.append(seg["cota"])
                 pontes += 1
                 continue
             vals = [sample(la, lo) for la, lo in densify(seg["coords"])]
@@ -90,7 +95,7 @@ def main():
         rua["cota_bloqueio"] = min(cotas) if cotas else None
     json.dump(ruas, open(BASE, "w"), ensure_ascii=False)
     print(f"segmentos recalibrados: {alterados}; sem dado ANADEM: {sem_dado}; "
-          f"pontes sem cota: {pontes}")
+          f"pontes (cota estimada preservada): {pontes}")
 
 
 if __name__ == "__main__":

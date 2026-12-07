@@ -24,8 +24,9 @@ const ESTILOS_RUA = {
 	livre: { color: "#16a34a", weight: 3.5, opacity: 0.8, dashArray: null },
 };
 
-// Segmento sem cota (ponte/viaduto: o DEM lê o terreno/água sob o
-// tabuleiro, não a pista) nunca bloqueia por cota — é transitável.
+// Segmento sem cota (sem dado) nunca bloqueia por cota. Ponte tem cota
+// estimada do tabuleiro (cabeceiras, +-3 m): bloqueia só em cheia extrema,
+// como a BR-386 submersa em maio/2024.
 const estadoSegmento = (cota, nivel) => {
 	if (cota === null || cota === undefined || !Number.isFinite(Number(cota))) return "livre";
 	const margem = Number(cota) - nivel;
@@ -78,8 +79,10 @@ const CamadaRuasOtimizada = React.memo(({ segmentosBase, nivelAtivo }) => {
 								: `<div style="margin-top:8px;padding:4px;border-radius:4px;font-weight:700;text-align:center;background:#dcfce7;color:#166534;">✅ TRÂNSITO LIVRE</div>`;
 
 				const cotaHtml = semCota
-					? `<p style="color:#4b5563;margin:2px 0;">Cota: <strong style="color:#1d4ed8;">sem cota — ${seg.ponte ? "ponte (tabuleiro acima do terreno)" : "sem dado"}</strong></p>`
-					: `<p style="color:#4b5563;margin:2px 0;">Cota estimada (régua ANA): <strong style="color:#1d4ed8;">${seg.cota.toFixed(1)}m</strong></p>`;
+					? `<p style="color:#4b5563;margin:2px 0;">Cota: <strong style="color:#1d4ed8;">sem dado</strong></p>`
+					: seg.ponte
+						? `<p style="color:#4b5563;margin:2px 0;">Cota estimada do tabuleiro (régua ANA): <strong style="color:#1d4ed8;">${seg.cota.toFixed(1)}m (±3m, estimativa pelas cabeceiras)</strong></p>`
+						: `<p style="color:#4b5563;margin:2px 0;">Cota estimada (régua ANA): <strong style="color:#1d4ed8;">${seg.cota.toFixed(1)}m</strong></p>`;
 
 				const html = `
 					<div style="font-size:12px;padding:4px;font-family:sans-serif;min-width:210px;">
@@ -898,9 +901,9 @@ const MapaInterativo = ({
 			) {
 				for (const seg of rawCoords) {
 					listaSegmentos.push({
-						// Ponte/sem dado: cota null explícita, sem herdar
-						// a cota_bloqueio da rua (que é do terreno).
-						cota: seg.ponte ? null : (seg.cota ?? null),
+						// Ponte: cota estimada do tabuleiro; sem dado: null
+						// explícito, sem herdar a cota_bloqueio da rua.
+						cota: seg.cota ?? null,
 						ponte: Boolean(seg.ponte),
 						coords: seg.coords,
 						calibrado_asfalto: Boolean(seg.calibrado_asfalto),
@@ -948,7 +951,7 @@ const MapaInterativo = ({
 			const pBloqueados = [];
 
 			for (const seg of segmentosBase) {
-				// Sem cota (ponte/sem dado): transitável, fora dos bloqueios de rota.
+				// Sem cota (sem dado): transitável, fora dos bloqueios de rota.
 				const margemAgua = seg.cota === null || seg.cota === undefined
 					? Infinity
 					: seg.cota - nivelAtivo;
@@ -1130,7 +1133,7 @@ const MapaInterativo = ({
 				const candidatosSecos = [];
 				for (const pista of trechosPistas) {
 					// Âncora segura é ponto de rua seca com cota conhecida;
-					// ponte é transitável, mas não é ponto de desembarque.
+					// ponte não é ponto de desembarque de rota.
 					if (pista.isBloqueado || pista.ponte || pista.cota === null) continue;
 					if (pista.coords && pista.coords.length > 0) {
 						for (const pt of pista.coords) {
