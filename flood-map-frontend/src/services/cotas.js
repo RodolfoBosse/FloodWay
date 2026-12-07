@@ -46,8 +46,13 @@ export const ZERO_REGUA_86879300_M = -0.541;
 /** Incerteza adotada para cota derivada de DEM (m). Faixa, não décimo exato. */
 export const INCERTEZA_COTA_DEM_M = 1.0;
 
-/** Converte elevação absoluta de DEM para cota equivalente na régua ANA. */
+/**
+ * Converte elevação absoluta de DEM para cota equivalente na régua ANA.
+ * Sem cota (null/undefined/"") → null: segmento de ponte ou sem dado não
+ * ganha número inventado (Number(null) === 0 viraria 0,54 m na régua).
+ */
 export function converterElevacaoDemParaRegua(elevacaoDem) {
+	if (elevacaoDem === null || elevacaoDem === undefined || elevacaoDem === "") return null;
 	const e = Number(elevacaoDem);
 	if (!Number.isFinite(e)) return null;
 	return e - ZERO_REGUA_86879300_M;
@@ -58,6 +63,8 @@ export function converterElevacaoDemParaRegua(elevacaoDem) {
  * Retorna null quando não há cota — sem dado, sem número inventado.
  */
 export function margemComIncerteza(cotaRegua, nivel) {
+	if (cotaRegua === null || cotaRegua === undefined || cotaRegua === "") return null;
+	if (nivel === null || nivel === undefined || nivel === "") return null;
 	const c = Number(cotaRegua);
 	const n = Number(nivel);
 	if (!Number.isFinite(c) || !Number.isFinite(n)) return null;

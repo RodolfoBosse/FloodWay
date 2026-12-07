@@ -12,6 +12,9 @@ frontend (src/services/cotas.js); aqui gravamos elevacao absoluta.
 Sem correcao empirica adicional: o vies residual medido contra o ponto de
 controle conhecido (Av. Decio Martins Costa, limiar 19,8 m) e documentado
 em cotas.js e coberto pela faixa de incerteza exibida ao usuario.
+Segmentos de ponte/viaduto (ponte=true, ver marcar_pontes.py) sao
+pulados: sobre o tabuleiro o DEM le o terreno/agua debaixo, nao a pista;
+eles permanecem sem cota e nao entram em altitude_min/max/cota_bloqueio.
 
 Uso: python3 recalibrar_anadem.py [caminho_tile_ou_url]
 Requer rasterio (pip install rasterio). Sem argumento, le o tile remoto
@@ -62,11 +65,15 @@ def main():
         return None
 
     ruas = json.load(open(BASE))
-    alterados = sem_dado = 0
+    alterados = sem_dado = pontes = 0
     for rua in ruas:
         segmentos = json.loads(rua["coordenadas_json"])
         cotas = []
         for seg in segmentos:
+            if seg.get("ponte"):
+                seg["cota"] = None  # tabuleiro: DEM nao mede a pista
+                pontes += 1
+                continue
             vals = [sample(la, lo) for la, lo in densify(seg["coords"])]
             vals = [v for v in vals if v is not None]
             if vals:
@@ -75,13 +82,15 @@ def main():
                 alterados += 1
             else:
                 sem_dado += 1  # mantem valor anterior, sem fabricar
-            cotas.append(seg["cota"])
+            if seg.get("cota") is not None:
+                cotas.append(seg["cota"])
         rua["coordenadas_json"] = json.dumps(segmentos, ensure_ascii=False)
-        rua["altitude_min"] = min(cotas)
-        rua["altitude_max"] = max(cotas)
-        rua["cota_bloqueio"] = min(cotas)
+        rua["altitude_min"] = min(cotas) if cotas else None
+        rua["altitude_max"] = max(cotas) if cotas else None
+        rua["cota_bloqueio"] = min(cotas) if cotas else None
     json.dump(ruas, open(BASE, "w"), ensure_ascii=False)
-    print(f"segmentos recalibrados: {alterados}; sem dado ANADEM: {sem_dado}")
+    print(f"segmentos recalibrados: {alterados}; sem dado ANADEM: {sem_dado}; "
+          f"pontes sem cota: {pontes}")
 
 
 if __name__ == "__main__":

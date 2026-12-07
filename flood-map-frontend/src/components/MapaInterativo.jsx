@@ -24,6 +24,14 @@ const ESTILOS_RUA = {
 	livre: { color: "#16a34a", weight: 3.5, opacity: 0.8, dashArray: null },
 };
 
+// Segmento sem cota (ponte/viaduto: o DEM lê o terreno/água sob o
+// tabuleiro, não a pista) nunca bloqueia por cota — é transitável.
+const estadoSegmento = (cota, nivel) => {
+	if (cota === null || cota === undefined || !Number.isFinite(Number(cota))) return "livre";
+	const margem = Number(cota) - nivel;
+	return margem <= 0 ? "alagada" : margem <= 1.0 ? "risco" : "livre";
+};
+
 const CamadaRuasOtimizada = React.memo(({ segmentosBase, nivelAtivo }) => {
 	const map = useMap();
 	const layerGroupRef = useRef(null);
@@ -43,13 +51,13 @@ const CamadaRuasOtimizada = React.memo(({ segmentosBase, nivelAtivo }) => {
 
 		const nivel = nivelAtivoRef.current;
 		for (const seg of segmentosBase) {
-			const margem = seg.cota - nivel;
-			const estado = margem <= 0 ? "alagada" : margem <= 1.0 ? "risco" : "livre";
+			const estado = estadoSegmento(seg.cota, nivel);
 			const poly = L.polyline(seg.coords, ESTILOS_RUA[estado]);
 
 			poly.on("click", (e) => {
 				const nv = nivelAtivoRef.current;
-				const m = seg.cota - nv;
+				const semCota = seg.cota === null || seg.cota === undefined;
+				const m = semCota ? Infinity : seg.cota - nv;
 				const isBloqueado = m <= 0;
 				const isRisco = !isBloqueado && m <= 1.0;
 				const lamina = isBloqueado ? Math.max(nv - seg.cota, 0.1).toFixed(1) : "0";
@@ -63,9 +71,15 @@ const CamadaRuasOtimizada = React.memo(({ segmentosBase, nivelAtivo }) => {
 					? `<div style="margin-top:8px;padding:4px;border-radius:4px;font-weight:700;text-align:center;background:#fee2e2;color:#991b1b;">🌊 SUBMERSA (+${lamina}m)</div>`
 					: isRisco
 						? `<div style="margin-top:8px;padding:4px;border-radius:4px;font-weight:700;text-align:center;background:#fef9c3;color:#713f12;border:1px solid #fde047;">⚠️ ATENÇÃO / ALERTA (Folga estimada de ${margemStr})</div>`
-						: seg.isCalibrado
-							? `<div style="margin-top:8px;padding:4px;border-radius:4px;font-weight:700;text-align:center;background:#e0f2fe;color:#0c4a6e;border:1px solid #7dd3fc;">🎯 ASFALTO LIVRE (CALIBRADO)</div>`
-							: `<div style="margin-top:8px;padding:4px;border-radius:4px;font-weight:700;text-align:center;background:#dcfce7;color:#166534;">✅ TRÂNSITO LIVRE</div>`;
+						: seg.ponte
+							? `<div style="margin-top:8px;padding:4px;border-radius:4px;font-weight:700;text-align:center;background:#dcfce7;color:#166534;">✅ PONTE — TRÂNSITO LIVRE</div>`
+							: seg.isCalibrado
+								? `<div style="margin-top:8px;padding:4px;border-radius:4px;font-weight:700;text-align:center;background:#e0f2fe;color:#0c4a6e;border:1px solid #7dd3fc;">🎯 ASFALTO LIVRE (CALIBRADO)</div>`
+								: `<div style="margin-top:8px;padding:4px;border-radius:4px;font-weight:700;text-align:center;background:#dcfce7;color:#166534;">✅ TRÂNSITO LIVRE</div>`;
+
+				const cotaHtml = semCota
+					? `<p style="color:#4b5563;margin:2px 0;">Cota: <strong style="color:#1d4ed8;">sem cota — ${seg.ponte ? "ponte (tabuleiro acima do terreno)" : "sem dado"}</strong></p>`
+					: `<p style="color:#4b5563;margin:2px 0;">Cota estimada (régua ANA): <strong style="color:#1d4ed8;">${seg.cota.toFixed(1)}m</strong></p>`;
 
 				const html = `
 					<div style="font-size:12px;padding:4px;font-family:sans-serif;min-width:210px;">
@@ -73,9 +87,9 @@ const CamadaRuasOtimizada = React.memo(({ segmentosBase, nivelAtivo }) => {
 							<h4 style="font-weight:700;color:#111827;font-size:14px;margin:0;">${seg.nome}</h4>
 							${badgeHtml}
 						</div>
-						<p style="color:#4b5563;margin:2px 0;">Cota estimada (régua ANA): <strong style="color:#1d4ed8;">${seg.cota.toFixed(1)}m</strong></p>
+						${cotaHtml}
 						<p style="color:#4b5563;margin:2px 0;">Nível do Rio: <strong>${Number(nv).toFixed(1)}m</strong></p>
-						<p style="color:#4b5563;margin:2px 0;">${isBloqueado ? "Lâmina de Água:" : "Margem de Segurança:"} <strong>${isBloqueado ? `+${lamina}m` : margemStr}</strong></p>
+						${semCota ? "" : `<p style="color:#4b5563;margin:2px 0;">${isBloqueado ? "Lâmina de Água:" : "Margem de Segurança:"} <strong>${isBloqueado ? `+${lamina}m` : margemStr}</strong></p>`}
 						${statusHtml}
 					</div>
 				`;
@@ -95,8 +109,7 @@ const CamadaRuasOtimizada = React.memo(({ segmentosBase, nivelAtivo }) => {
 	// Atualiza apenas o estilo dos trechos que mudaram de estado durante a simulação
 	useEffect(() => {
 		for (const item of polylinesRef.current.values()) {
-			const margem = item.cota - nivelAtivo;
-			const novoEstado = margem <= 0 ? "alagada" : margem <= 1.0 ? "risco" : "livre";
+			const novoEstado = estadoSegmento(item.cota, nivelAtivo);
 			if (novoEstado !== item.estado) {
 				item.estado = novoEstado;
 				item.poly.setStyle(ESTILOS_RUA[novoEstado]);
@@ -885,7 +898,10 @@ const MapaInterativo = ({
 			) {
 				for (const seg of rawCoords) {
 					listaSegmentos.push({
-						cota: seg.cota || rua.cota_bloqueio,
+						// Ponte/sem dado: cota null explícita, sem herdar
+						// a cota_bloqueio da rua (que é do terreno).
+						cota: seg.ponte ? null : (seg.cota ?? null),
+						ponte: Boolean(seg.ponte),
 						coords: seg.coords,
 						calibrado_asfalto: Boolean(seg.calibrado_asfalto),
 					});
@@ -915,7 +931,8 @@ const MapaInterativo = ({
 					id: `pista-${rua.id}-${sIdx}`,
 					sIdx,
 					nome: rua.nome,
-					cota: converterElevacaoDemParaRegua(t.cota || rua.cota_bloqueio),
+					cota: converterElevacaoDemParaRegua(t.cota),
+					ponte: Boolean(t.ponte),
 					coords: t.coords,
 					isCalibrado: Boolean(t.calibrado_asfalto),
 				});
@@ -931,7 +948,10 @@ const MapaInterativo = ({
 			const pBloqueados = [];
 
 			for (const seg of segmentosBase) {
-				const margemAgua = seg.cota - nivelAtivo;
+				// Sem cota (ponte/sem dado): transitável, fora dos bloqueios de rota.
+				const margemAgua = seg.cota === null || seg.cota === undefined
+					? Infinity
+					: seg.cota - nivelAtivo;
 				const isBloqueado = margemAgua <= 0;
 				const isRiscoIminente = !isBloqueado && margemAgua <= 1.0;
 
@@ -956,6 +976,7 @@ const MapaInterativo = ({
 					isRiscoIminente,
 					isCalibrado: seg.isCalibrado,
 					cota: seg.cota,
+					ponte: Boolean(seg.ponte),
 					nome: seg.nome,
 				});
 			}
@@ -1108,7 +1129,9 @@ const MapaInterativo = ({
 				// Candidatos secos da malha de ruas ordenados por distância direta ao destino
 				const candidatosSecos = [];
 				for (const pista of trechosPistas) {
-					if (pista.isBloqueado) continue;
+					// Âncora segura é ponto de rua seca com cota conhecida;
+					// ponte é transitável, mas não é ponto de desembarque.
+					if (pista.isBloqueado || pista.ponte || pista.cota === null) continue;
 					if (pista.coords && pista.coords.length > 0) {
 						for (const pt of pista.coords) {
 							const dLat = (pt[0] - latB) * 110850;

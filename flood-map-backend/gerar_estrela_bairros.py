@@ -11,6 +11,10 @@ Fontes (todas oficiais/abertas, sem dado inventado):
   para a regua ANA 86879300 (+0,541 m, datum SGB -0,541 m) e a incerteza
   de +-1,0 m sao aplicadas no frontend (src/services/cotas.js).
   Segmento sem amostra ANADEM fica com cota null ("sem dado").
+  Segmento de ponte/viaduto (tag bridge do OSM) tambem fica sem cota:
+  sobre o tabuleiro o DEM le o terreno/agua debaixo (ex.: BR-386 sobre
+  o Taquari ~14-15 m), nao a pista — marcado ponte=true, cota null, e o
+  frontend trata como transitavel. Ver marcar_pontes.py (Lajeado).
 - Bairro: Malha de Bairros do Censo Demografico 2022 (IBGE), servida pelo
   I-EDE/SEPLAG-RS (FeatureServer, GeoJSON), filtrada por cd_mun
   4311403 (Lajeado) e 4307807 (Estrela). Point-in-polygon no ponto medio
@@ -287,13 +291,18 @@ def gerar_registros_estrela(osm, amostrador):
     for el in osm.get("elements", []):
         if el.get("type") != "way":
             continue
-        nome = (el.get("tags") or {}).get("name", "").strip()
+        tags = el.get("tags") or {}
+        nome = tags.get("name", "").strip()
         geom = el.get("geometry") or []
         nos = el.get("nodes") or []
         if not nome or len(geom) < 2 or len(nos) != len(geom):
             continue
         coords = [[round(p["lat"], 7), round(p["lon"], 7)] for p in geom]
-        por_nome[nome].append({"osm_id": el["id"], "coords": coords, "nos": nos})
+        bridge = tags.get("bridge")
+        por_nome[nome].append({
+            "osm_id": el["id"], "coords": coords, "nos": nos,
+            "bridge": bridge if bridge not in (None, "no") else None,
+        })
 
     registros = []
     sem_cota = 0
@@ -310,6 +319,18 @@ def gerar_registros_estrela(osm, amostrador):
                     pedacos[-1].append(b)
                 for pedaco in pedacos:
                     if len(pedaco) < 2:
+                        continue
+                    if via.get("bridge"):
+                        # Ponte/viaduto: o DEM le o que esta sob o
+                        # tabuleiro, nao a pista — sem cota, transitavel.
+                        segmentos.append({
+                            "cota": None,
+                            "coords": pedaco,
+                            "calibrado_asfalto": False,
+                            "ponte": True,
+                            "osm_bridge": via["bridge"],
+                            "osm_way": via["osm_id"],
+                        })
                         continue
                     cota = amostrador.cota_mediana(pedaco)
                     if cota is None:

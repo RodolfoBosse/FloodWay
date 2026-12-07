@@ -139,10 +139,12 @@ const PainelControle = ({ cotaAtual, ruasAfetadas, onAbrirGoogleMaps, onAbrirWaz
                 >
                   <p className="font-semibold text-gray-900">{rua.nome}</p>
                   <p className="text-xs text-gray-600">
-                    Alt: {rua.altitude_min.toFixed(1)}-{rua.altitude_max.toFixed(1)}m
+                    Alt: {rua.altitude_min?.toFixed(1) ?? '—'}-{rua.altitude_max?.toFixed(1) ?? '—'}m
                   </p>
                   <p className="text-xs text-red-600 font-semibold">
-                    Bloqueio em {rua.cota_bloqueio.toFixed(2)}m
+                    {rua.cota_bloqueio != null
+                      ? `Bloqueio em ${rua.cota_bloqueio.toFixed(2)}m`
+                      : 'Sem cota — ponte/sem dado'}
                   </p>
                 </div>
               ))}

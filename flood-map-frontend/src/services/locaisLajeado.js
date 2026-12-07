@@ -332,8 +332,12 @@ function segmentosDaRua(rua) {
 		const cj = typeof rua.coordenadas_json === "string" ? JSON.parse(rua.coordenadas_json) : rua.coordenadas_json;
 		if (Array.isArray(cj)) {
 			segmentos = cj
-				.filter((seg) => Array.isArray(seg.coords) && seg.coords.length > 0 && Number.isFinite(Number(seg.cota)))
-				.map((seg) => ({ coords: seg.coords, cota: Number(seg.cota) }));
+				// Ponte/sem dado (cota null) não empresta cota: Number(null)
+				// é 0 e passaria no isFinite como cota de 0 m. Ponte fica
+				// na lista só para detectar ponto sobre o tabuleiro.
+				.filter((seg) => Array.isArray(seg.coords) && seg.coords.length > 0 &&
+					(seg.ponte || (seg.cota !== null && seg.cota !== undefined && Number.isFinite(Number(seg.cota)))))
+				.map((seg) => ({ coords: seg.coords, cota: seg.ponte ? null : Number(seg.cota), ponte: Boolean(seg.ponte) }));
 		}
 	} catch (_) {}
 	_cacheSegmentosRua.set(rua, segmentos);
@@ -368,7 +372,9 @@ export function estimarCotaTerreno(lat, lon, nomeRua = "", listaRuas = [], cidad
 				d = Math.min(d, calcularDistanciaMetros(lat, lon, seg.coords[i][0], seg.coords[i][1]));
 				if (i > 0) d = Math.min(d, distanciaPontoSegmentoM(lat, lon, seg.coords[i - 1], seg.coords[i]));
 			}
-			if (d <= 250) candidatos.push({ d, cota: seg.cota, mesmaRua });
+			// Ponto sobre o tabuleiro: sem cota, sem herdar da cabeceira.
+			if (seg.ponte && d <= 20) return null;
+			if (!seg.ponte && d <= 250) candidatos.push({ d, cota: seg.cota, mesmaRua });
 		}
 	}
 
@@ -630,7 +636,9 @@ function estimarCoordenadaECotaPorNumero(rua, numero) {
 	segs.forEach((seg) => {
 		if (Array.isArray(seg.coords)) {
 			seg.coords.forEach((pt) => {
-				coordsComCota.push({ coord: pt, cota: seg.cota });
+				// Geometria da ponte conta no comprimento da via, mas
+				// não tem cota (DEM lê sob o tabuleiro).
+				coordsComCota.push({ coord: pt, cota: seg.ponte ? null : (seg.cota ?? null) });
 			});
 		}
 	});
@@ -719,7 +727,7 @@ function estimarCoordenadaECotaPorNumero(rua, numero) {
 	// Interpola a coordenada exata ao longo da polilinha
 	let acc = 0;
 	let resCoord = pontosTrecho[pontosTrecho.length - 1].coord;
-	let resCota = pontosTrecho[pontosTrecho.length - 1].cota || rua.cota_bloqueio || null;
+	let resCota = pontosTrecho[pontosTrecho.length - 1].cota ?? null;
 
 	for (let i = 0; i < segDists.length; i++) {
 		const d = segDists[i];
@@ -727,13 +735,15 @@ function estimarCoordenadaECotaPorNumero(rua, numero) {
 			const frac = d > 0 ? (targetDist - acc) / d : 0;
 			const p1 = pontosTrecho[i].coord;
 			const p2 = pontosTrecho[i + 1].coord;
-			const c1 = pontosTrecho[i].cota || rua.cota_bloqueio || null;
-			const c2 = pontosTrecho[i + 1].cota || c1;
+			const c1 = pontosTrecho[i].cota ?? null;
+			const c2 = pontosTrecho[i + 1].cota ?? null;
 			resCoord = [
 				p1[0] + (p2[0] - p1[0]) * frac,
 				p1[1] + (p2[1] - p1[1]) * frac,
 			];
-			resCota = c1 !== null && c2 ? c1 + (c2 - c1) * frac : c1;
+			// Só interpola cota entre dois pontos com cota; em ponte/
+			// sem dado o resultado é null, sem herdar da cabeceira.
+			resCota = c1 !== null && c2 !== null ? c1 + (c2 - c1) * frac : null;
 			break;
 		}
 		acc += d;

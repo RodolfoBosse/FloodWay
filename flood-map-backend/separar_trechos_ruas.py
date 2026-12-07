@@ -81,10 +81,10 @@ def main():
             registro["latitude_fim"] = str(ultimo[0])
             registro["longitude_fim"] = str(ultimo[1])
             registro["coordenadas_json"] = json.dumps(trecho, ensure_ascii=False)
-            if cotas:
-                registro["altitude_min"] = min(cotas)
-                registro["altitude_max"] = max(cotas)
-                registro["cota_bloqueio"] = min(cotas)
+            # Trecho so de ponte/sem dado: sem cota, sem herdar a da rua.
+            registro["altitude_min"] = min(cotas) if cotas else None
+            registro["altitude_max"] = max(cotas) if cotas else None
+            registro["cota_bloqueio"] = min(cotas) if cotas else None
             saida.append(registro)
     print(f"ruas originais: {len(ruas)} | com trechos desconectados: {separadas} "
           f"| registros apos separacao: {len(saida)}")
