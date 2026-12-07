@@ -1,11 +1,20 @@
-import { buscarCotaOficial, FONTE_OFICIAL_LABEL } from './_cota-oficial.js';
+import { buscarCotaOficialComCache, FONTE_OFICIAL_LABEL } from './_cota-oficial.js';
 
 /**
  * GET /api/cota — nível atual do Rio Taquari direto da fonte oficial
  * (ANA/SGB, estação Porto de Estrela 86879300). Sem fonte alternativa:
- * se o serviço oficial falhar, responde 502 com nivel null e
- * estacao_offline true, para a interface mostrar a indisponibilidade
- * em vez de um número inventado ou de agregador de terceiros.
+ * se o serviço oficial falhar e não houver leitura válida em cache,
+ * responde 502 com nivel null e estacao_offline true, para a interface
+ * mostrar a indisponibilidade em vez de um número inventado ou de
+ * agregador de terceiros.
+ *
+ * Cache: a fonte é lenta e a estação transmite a cada 15 min, então a
+ * resposta de sucesso é cacheável na CDN da Vercel por 2 min com
+ * stale-while-revalidate de 10 min (serve a última leitura na hora e
+ * revalida em segundo plano), somado ao cache em memória de
+ * _cota-oficial.js. O horário exibido é sempre o da leitura original
+ * (data_leitura); leitura velha vai marcada estação offline, sem
+ * tendência. Erro nunca é cacheado.
  */
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Credentials', true);
@@ -19,7 +28,9 @@ export default async function handler(req, res) {
   }
 
   try {
-    const cota = await buscarCotaOficial();
+    const cota = await buscarCotaOficialComCache();
+    res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=600');
+    res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=120, stale-while-revalidate=600');
     return res.status(200).json({
       cidade: 'lajeado',
       nivel: cota.nivel,
@@ -31,10 +42,12 @@ export default async function handler(req, res) {
       data_leitura: cota.data_leitura,
       minutos_atras: cota.minutos_atras,
       estacao_offline: cota.estacao_offline,
-      fonte: cota.fonte
+      fonte: cota.fonte,
+      cache: cota.cache
     });
   } catch (err) {
     console.warn('Fonte oficial ANA/SGB indisponível:', err.message);
+    res.setHeader('Cache-Control', 'no-store');
     return res.status(502).json({
       erro: 'fonte_oficial_indisponivel',
       mensagem: 'Não foi possível obter a leitura oficial da estação Porto de Estrela (86879300) agora.',

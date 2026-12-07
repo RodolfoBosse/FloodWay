@@ -109,7 +109,7 @@ export function descricaoFonte(cotaAtual) {
 	return fonte;
 }
 
-function parseDataLeitura(valor) {
+export function parseDataLeitura(valor) {
 	if (!valor) return null;
 	const texto = String(valor).trim();
 	// Formato da API/ANA: "YYYY-MM-DD HH:mm:ss" (horário local da estação, UTC-3).
@@ -121,12 +121,38 @@ function parseDataLeitura(valor) {
 }
 
 /**
+ * Recalcula a idade da leitura no momento de exibir. A resposta pode vir
+ * de cache (CDN, memória do servidor ou última leitura guardada no
+ * aparelho): minutos_atras/estacao_offline do corpo envelhecem junto, mas
+ * data_leitura é o horário original e manda. Leitura com mais de 2h é
+ * estação offline e não afirma tendência.
+ */
+export function comIdadeRecalculada(dados, agora = Date.now()) {
+	if (!dados) return dados;
+	const data = parseDataLeitura(dados.data_leitura);
+	if (!data) return dados;
+	const minutosAtras = Math.max(0, Math.round((agora - data.getTime()) / 60000));
+	const estacaoOffline = minutosAtras > 120;
+	return {
+		...dados,
+		minutos_atras: minutosAtras,
+		estacao_offline: estacaoOffline,
+		...(estacaoOffline
+			? { tendencia: "Estável", velocidade_cm_h: 0, velocidade_formatada: "⏸ Sem leitura recente" }
+			: {}),
+	};
+}
+
+/**
  * Linha de confiança exibida junto ao nível: fonte + horário da leitura.
  * Ex.: "Fonte: ANA/SGB — estação Porto de Estrela (86879300) • leitura às 13:42"
+ * Enquanto a leitura exibida é a última guardada e a atualização está a
+ * caminho, acrescenta "• atualizando…" sem esconder o horário original.
  */
 export function textoFonteHorario(cotaAtual) {
 	if (!cotaAtual) return "Fonte: medição oficial • aguardando leitura";
 	const fonte = descricaoFonte(cotaAtual);
+	const sufixo = cotaAtual.atualizando ? " • atualizando…" : "";
 	const data = parseDataLeitura(cotaAtual.data_leitura);
 	if (data) {
 		const hora = data.toLocaleTimeString("pt-BR", {
@@ -134,13 +160,13 @@ export function textoFonteHorario(cotaAtual) {
 			minute: "2-digit",
 			timeZone: "America/Sao_Paulo",
 		});
-		return `Fonte: ${fonte} • leitura às ${hora}`;
+		return `Fonte: ${fonte} • leitura às ${hora}${sufixo}`;
 	}
 	const minutos = Number(cotaAtual.minutos_atras);
 	if (Number.isFinite(minutos) && cotaAtual.minutos_atras !== null) {
-		return `Fonte: ${fonte} • leitura há ${Math.round(minutos)} min`;
+		return `Fonte: ${fonte} • leitura há ${Math.round(minutos)} min${sufixo}`;
 	}
-	return `Fonte: ${fonte} • horário da leitura indisponível`;
+	return `Fonte: ${fonte} • horário da leitura indisponível${sufixo}`;
 }
 
 function formatarVelocidade(velCmH) {

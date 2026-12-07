@@ -18,7 +18,7 @@ import TermosUsoPage from "./components/pages/TermosUsoPage";
 import PortalEditorialPage from "./components/pages/PortalEditorialPage";
 import { estimarCotaTerreno } from "./services/locaisLajeado";
 import { trackPageView, trackSimulacao } from "./services/telemetryTracker";
-import { normalizarTendencia } from "./services/cotas";
+import { normalizarTendencia, comIdadeRecalculada, parseDataLeitura } from "./services/cotas";
 
 function App() {
 	const [cotaAtual, setCotaAtual] = useState(null);
@@ -116,17 +116,49 @@ function App() {
 	// Última leitura aceita, para a guarda de coerência nível x tendência
 	const ultimaLeituraRef = useRef(null);
 
-	const aplicarCota = (data) => {
+	// Última leitura oficial guardada no aparelho: exibida na abertura,
+	// sem travar em "Carregando" enquanto a fonte lenta responde. O
+	// horário original continua visível e a idade é recalculada (leitura
+	// velha = estação offline, sem tendência). Acima de 6h, descarta.
+	const CHAVE_ULTIMA_LEITURA = "floodway_ultima_leitura_oficial";
+	const IDADE_MAX_LEITURA_GUARDADA_MS = 6 * 60 * 60 * 1000;
+
+	const aplicarCota = (data, { doCacheLocal = false } = {}) => {
 		if (!data || !data.nivel) return false;
 		const normalizada = normalizarTendencia(
-			{ ...data, _recebidoEm: Date.now() },
+			comIdadeRecalculada({ ...data, _recebidoEm: Date.now(), atualizando: doCacheLocal }),
 			ultimaLeituraRef.current
 		);
 		ultimaLeituraRef.current = normalizada;
 		setCotaAtual(normalizada);
 		setCotaReal(normalizada.nivel);
 		setCotaSimulada(normalizada.nivel);
+		if (!doCacheLocal) {
+			try {
+				localStorage.setItem(CHAVE_ULTIMA_LEITURA, JSON.stringify({
+					nivel: normalizada.nivel,
+					tendencia: normalizada.tendencia,
+					velocidade_cm_h: normalizada.velocidade_cm_h,
+					velocidade_formatada: normalizada.velocidade_formatada,
+					data_leitura: normalizada.data_leitura,
+					fonte: normalizada.fonte,
+				}));
+			} catch (e) { /* armazenamento indisponível: segue sem cache local */ }
+		}
 		return true;
+	};
+
+	const exibirUltimaLeituraGuardada = () => {
+		try {
+			const guardada = JSON.parse(localStorage.getItem(CHAVE_ULTIMA_LEITURA) || "null");
+			const data = parseDataLeitura(guardada?.data_leitura);
+			if (!guardada?.nivel || !data) return;
+			if (Date.now() - data.getTime() > IDADE_MAX_LEITURA_GUARDADA_MS) {
+				localStorage.removeItem(CHAVE_ULTIMA_LEITURA);
+				return;
+			}
+			aplicarCota(guardada, { doCacheLocal: true });
+		} catch (e) { /* sem leitura guardada: aguarda a fonte como antes */ }
 	};
 
 	const carregarCota = async () => {
@@ -143,9 +175,19 @@ function App() {
 			console.warn("Leitura oficial indisponível no momento:", data?.mensagem || resp.status);
 			if (data && !ultimaLeituraRef.current) {
 				setCotaAtual(data);
+			} else if (ultimaLeituraRef.current) {
+				// Mantém a última leitura aceita, sem o "atualizando…".
+				const mantida = comIdadeRecalculada({ ...ultimaLeituraRef.current, atualizando: false });
+				ultimaLeituraRef.current = mantida;
+				setCotaAtual(mantida);
 			}
 		} catch (e) {
 			console.warn("Erro ao sincronizar cota via /api/cota:", e);
+			if (ultimaLeituraRef.current?.atualizando) {
+				const mantida = comIdadeRecalculada({ ...ultimaLeituraRef.current, atualizando: false });
+				ultimaLeituraRef.current = mantida;
+				setCotaAtual(mantida);
+			}
 		}
 	};
 
@@ -243,7 +285,9 @@ function App() {
 	};
 
 	useEffect(() => {
-		// Carga inicial
+		// Carga inicial: última leitura guardada aparece na hora e a
+		// atualização da fonte oficial substitui quando chegar.
+		exibirUltimaLeituraGuardada();
 		carregarCota();
 		carregarRuas();
 		carregarClima();

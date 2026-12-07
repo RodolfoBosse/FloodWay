@@ -15,6 +15,24 @@
 export const CODIGO_ESTACAO = '86879300';
 export const FONTE_OFICIAL_LABEL = 'ANA/SGB — estação Porto de Estrela (86879300)';
 
+/**
+ * Cache da última leitura bem-sucedida (só para /api/cota; o cron de
+ * alertas usa buscarCotaOficial direto, sempre leitura fresca).
+ *
+ * A estação transmite a cada 15 min e o frontend consulta a cada 3 min,
+ * mas o webservice da ANA é lento: sem cache, cada abertura do app espera
+ * a fonte. Dentro do TTL fresco a leitura em memória é servida na hora;
+ * vencido o TTL, a leitura em cache é servida imediatamente e a
+ * revalidação roda em segundo plano (stale-while-revalidate), reforçada
+ * pelo cache HTTP/CDN configurado em api/cota.js. Se a fonte falhar, a
+ * última leitura válida continua sendo servida — com o horário original
+ * e, se velha, marcada estação offline e sem tendência — até o limite
+ * máximo de idade; além dele (ou sem cache), o erro é explícito.
+ */
+export const CACHE_COTA_TTL_MS = 3 * 60 * 1000;
+export const CACHE_COTA_MAX_IDADE_MS = 6 * 60 * 60 * 1000;
+const OFFLINE_APOS_MIN = 120;
+
 const URL_ANA = 'https://telemetriaws1.ana.gov.br/ServiceANA.asmx/DadosHidrometeorologicos';
 
 async function fetchWithTimeout(url, timeoutMs = 6000) {
@@ -119,7 +137,7 @@ export async function buscarCotaOficial() {
   const atual = leituras[0];
   const nivel = Math.round((atual.nivelCm / 100) * 100) / 100;
   const minutosAtras = Math.max(0, Math.round((Date.now() - atual.epoch) / 60000));
-  const estacaoOffline = minutosAtras > 120;
+  const estacaoOffline = minutosAtras > OFFLINE_APOS_MIN;
 
   // Tendência: leitura mais próxima de 60 min antes da atual (aceita
   // 30–180 min); fora disso, não afirma velocidade.
@@ -152,4 +170,79 @@ export async function buscarCotaOficial() {
     estacao_offline: estacaoOffline,
     fonte: FONTE_OFICIAL_LABEL
   };
+}
+
+let cacheCota = null; // { cota, buscadoEm }
+let revalidacaoEmAndamento = null;
+
+/**
+ * Recalcula idade/offline no momento de servir: uma leitura guardada em
+ * cache não pode continuar se apresentando como recente, nem manter
+ * tendência quando já está velha. O horário original é preservado.
+ */
+function comIdadeRecalculada(cota, origemCache) {
+  const epoch = parseDataHoraAna(cota.data_leitura);
+  const minutosAtras = epoch === null
+    ? cota.minutos_atras
+    : Math.max(0, Math.round((Date.now() - epoch) / 60000));
+  const estacaoOffline = minutosAtras !== null && minutosAtras > OFFLINE_APOS_MIN;
+  return {
+    ...cota,
+    minutos_atras: minutosAtras,
+    estacao_offline: estacaoOffline,
+    ...(estacaoOffline
+      ? { tendencia: 'Estável', velocidade_cm_h: 0, velocidade_formatada: '⏸ Sem leitura recente' }
+      : {}),
+    cache: {
+      origem: origemCache,
+      idade_segundos: cacheCota ? Math.max(0, Math.round((Date.now() - cacheCota.buscadoEm) / 1000)) : 0
+    }
+  };
+}
+
+function revalidarCache() {
+  if (!revalidacaoEmAndamento) {
+    revalidacaoEmAndamento = buscarCotaOficial()
+      .then((cota) => {
+        cacheCota = { cota, buscadoEm: Date.now() };
+        return cota;
+      })
+      .finally(() => {
+        revalidacaoEmAndamento = null;
+      });
+    // A revalidação em segundo plano não pode derrubar o processo com
+    // rejeição não tratada; quem aguarda a promessa ainda vê o erro.
+    revalidacaoEmAndamento.catch(() => {});
+  }
+  return revalidacaoEmAndamento;
+}
+
+/**
+ * Leitura oficial com cache stale-while-revalidate para /api/cota.
+ * - Cache fresco (< TTL): serve na hora, sem tocar a ANA.
+ * - Cache vencido: serve na hora e revalida em segundo plano.
+ * - Sem cache utilizável: aguarda a fonte (requisições simultâneas
+ *   compartilham a mesma busca); se ela falhar, lança o erro para o
+ *   chamador responder a indisponibilidade explicitamente.
+ */
+export async function buscarCotaOficialComCache() {
+  if (cacheCota) {
+    const idade = Date.now() - cacheCota.buscadoEm;
+    if (idade < CACHE_COTA_TTL_MS) {
+      return comIdadeRecalculada(cacheCota.cota, 'memoria');
+    }
+    if (idade < CACHE_COTA_MAX_IDADE_MS) {
+      revalidarCache();
+      return comIdadeRecalculada(cacheCota.cota, 'memoria_revalidando');
+    }
+  }
+  try {
+    const cota = await revalidarCache();
+    return comIdadeRecalculada(cota, 'fonte');
+  } catch (err) {
+    if (cacheCota && Date.now() - cacheCota.buscadoEm < CACHE_COTA_MAX_IDADE_MS) {
+      return comIdadeRecalculada(cacheCota.cota, 'memoria_fonte_indisponivel');
+    }
+    throw err;
+  }
 }
