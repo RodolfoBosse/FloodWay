@@ -192,7 +192,7 @@ export default function PortalEditorialPage({
         <section className="bg-white rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-gray-100 space-y-3">
           <div className="flex items-center gap-2 text-amber-600 font-extrabold text-sm">
             <AlertTriangle size={18} />
-            <span>Entenda as Cotas da Defesa Civil</span>
+            <span>Entenda as Cotas Oficiais do SGB</span>
           </div>
           <h2 className="text-lg font-black text-gray-900 leading-snug">
             Níveis de referência da régua em Lajeado
@@ -201,7 +201,7 @@ export default function PortalEditorialPage({
           <div className="space-y-2.5 pt-1 text-xs">
             <div className="p-3 bg-blue-50/60 border border-blue-100 rounded-2xl flex items-center justify-between">
               <div>
-                <span className="font-bold text-blue-900 block">13m a 17m • Normal</span>
+                <span className="font-bold text-blue-900 block">Abaixo de 15m • Normal</span>
                 <span className="text-[11px] text-blue-700">Fluxo habitual dentro da calha do rio.</span>
               </div>
               <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800">Seguro</span>
@@ -209,7 +209,7 @@ export default function PortalEditorialPage({
 
             <div className="p-3 bg-yellow-50/60 border border-yellow-100 rounded-2xl flex items-center justify-between">
               <div>
-                <span className="font-bold text-yellow-900 block">17,00m • Cota de Atenção</span>
+                <span className="font-bold text-yellow-900 block">15,00m • Cota de Atenção</span>
                 <span className="text-[11px] text-yellow-700">Equipes de socorro monitoram as cabeceiras.</span>
               </div>
               <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-yellow-100 text-yellow-800">Atenção</span>
@@ -217,7 +217,7 @@ export default function PortalEditorialPage({
 
             <div className="p-3 bg-orange-50/60 border border-orange-100 rounded-2xl flex items-center justify-between">
               <div>
-                <span className="font-bold text-orange-900 block">19,00m • Cota de Alerta</span>
+                <span className="font-bold text-orange-900 block">17,00m • Cota de Alerta</span>
                 <span className="text-[11px] text-orange-700">Moradores de áreas ribeirinhas iniciam preparativos.</span>
               </div>
               <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-orange-100 text-orange-800">Alerta</span>
@@ -225,8 +225,8 @@ export default function PortalEditorialPage({
 
             <div className="p-3 bg-red-50/60 border border-red-100 rounded-2xl flex items-center justify-between">
               <div>
-                <span className="font-bold text-red-900 block">19,80m+ • Início do Alagamento de Ruas</span>
-                <span className="text-[11px] text-red-700">Primeiras águas atingem a Décio Martins Costa.</span>
+                <span className="font-bold text-red-900 block">19,00m+ • Cota de Inundação</span>
+                <span className="text-[11px] text-red-700">Limiar oficial de inundação do SGB (estação 86879300).</span>
               </div>
               <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-800">Inundação</span>
             </div>

@@ -50,20 +50,20 @@ export default function SobrePage({ onVoltar }) {
             </h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
               <div className="p-3 bg-white rounded-lg border border-slate-200 shadow-2xs">
-                <strong className="text-blue-700 block text-sm">13,00m a 17,00m • Nível Normal / Observação</strong>
+                <strong className="text-blue-700 block text-sm">Abaixo de 15,00m • Nível Normal / Observação</strong>
                 O rio corre dentro de sua calha habitual. Atividades náuticas e portuárias operam sem restrições graves.
               </div>
               <div className="p-3 bg-white rounded-lg border border-amber-200 shadow-2xs">
-                <strong className="text-amber-700 block text-sm">17,00m • Cota de Atenção</strong>
+                <strong className="text-amber-700 block text-sm">15,00m • Cota de Atenção</strong>
                 A Defesa Civil Municipal e o Corpo de Bombeiros iniciam o protocolo de monitoramento contínuo das cabeceiras (Santa Teresa, Muçum e Encantado).
               </div>
               <div className="p-3 bg-white rounded-lg border border-orange-200 shadow-2xs">
-                <strong className="text-orange-700 block text-sm">19,00m • Cota de Alerta</strong>
+                <strong className="text-orange-700 block text-sm">17,00m • Cota de Alerta</strong>
                 Preparação de equipes de remoção. As águas represam no Parque Piraí e valas de escoamento pluvial.
               </div>
               <div className="p-3 bg-white rounded-lg border border-red-200 shadow-2xs">
-                <strong className="text-red-700 block text-sm">19,80m+ • Inundação Inicial das Vias</strong>
-                A água começa a invadir as primeiras ruas baixas (como Décio Martins Costa no Centro e vias marginais de Carneiros).
+                <strong className="text-red-700 block text-sm">19,00m+ • Cota de Inundação</strong>
+                Limiar oficial de inundação do SGB para a estação 86879300 (Porto de Estrela). Ruas baixas como a Décio Martins Costa alagam em torno de 19,8m (observação de rua).
               </div>
             </div>
           </section>

@@ -852,7 +852,7 @@ const MapaInterativo = ({
 	}, [animando]);
 
 	const getStatusCor = (nivel) => {
-		// Limiares oficiais únicos: 17m Atenção, 19m Alerta, 19,8m Inundação
+		// Limiares oficiais SGB (86879300): 15m Atenção, 17m Alerta, 19m Inundação
 		if (nivel >= 21.0) return { bg: "bg-red-700", text: "INUNDAÇÃO SEVERA" };
 		if (nivel >= LIMIARES_COTA.inundacao) return { bg: "bg-red-500", text: "COTA DE INUNDAÇÃO" };
 		if (nivel >= LIMIARES_COTA.alerta) return { bg: "bg-orange-500", text: "COTA DE ALERTA" };

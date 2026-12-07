@@ -346,12 +346,15 @@ function segmentosDaRua(rua) {
  * um vértice distante); posição incerta/centroide não deve chamar isto.
  * Sem segmento confiável → null ("sem dado"), nunca número inventado.
  */
-export function estimarCotaTerreno(lat, lon, nomeRua = "", listaRuas = []) {
+export function estimarCotaTerreno(lat, lon, nomeRua = "", listaRuas = [], cidade = null) {
 	if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lon))) return null;
 
-	const ruasEfetivas = Array.isArray(listaRuas) && listaRuas.length > 0
+	const cidadeNorm = cidade ? normalizarTexto(cidade) : null;
+	const ruasEfetivas = (Array.isArray(listaRuas) && listaRuas.length > 0
 		? listaRuas
-		: (_cacheRuasCalibradas || []);
+		: (_cacheRuasCalibradas || []))
+		// Homônima da outra cidade não empresta cota: filtra pela cidade do ponto.
+		.filter((rua) => !cidadeNorm || normalizarTexto(rua.cidade || "lajeado") === cidadeNorm);
 	const tokensNome = tokensIdentidade(nomeRua);
 
 	const candidatos = [];
@@ -393,10 +396,10 @@ export function estimarCotaTerreno(lat, lon, nomeRua = "", listaRuas = []) {
 		return plausivel(mediana(faixa.map((c) => c.cota)));
 	}
 
-	// 3. Local oficial só quando o ponto está nele (≤120 m), não no bairro dele.
+	// 3. Local oficial (base é de Lajeado) só quando o ponto está nele (≤120 m).
 	let melhorDistOficial = Infinity;
 	let cotaOficial = null;
-	for (const loc of LOCAIS_OFICIAIS_LAJEADO) {
+	for (const loc of cidadeNorm === "estrela" ? [] : LOCAIS_OFICIAIS_LAJEADO) {
 		if (loc.coords && loc.cota) {
 			const d = calcularDistanciaMetros(lat, lon, loc.coords[0], loc.coords[1]);
 			if (d < melhorDistOficial) {
@@ -541,6 +544,7 @@ async function buscarPhoton(termo, { cidadeDetectada = null, numPredial = null, 
 						: ehRua ? "rua" : "estabelecimento",
 				detalhe: detalhePartes.join(" - "),
 				coords: [lat, lon],
+				cidade: cidade || null,
 				cota: null, // preenchida só p/ posição verificada, em buscarDestinosCalibrados
 				prioridade: prioridade + (tipoViaDivergente ? 0.6 : 0),
 				precisao,
@@ -737,7 +741,8 @@ function estimarCoordenadaECotaPorNumero(rua, numero) {
 
 	return {
 		coords: resCoord,
-		cota: numeroAlemDoTrecho ? null : converterElevacaoDemParaRegua(resCota),
+		// Centroide (sem número) não carrega cota: o meio da rua não é o endereço.
+		cota: numeroAlemDoTrecho || !numero ? null : converterElevacaoDemParaRegua(resCota),
 		precisao: !numero ? "centroide" : numeroAlemDoTrecho ? "aproximada" : "estimada",
 		trechos: trechos.length,
 		comprimentoTrecho: comprimentoEscolhido,
@@ -807,7 +812,8 @@ export async function buscarDestinosCalibrados(termo, listaRuas = []) {
 	// POI vizinho nunca vencem local oficial nem endereço conferido.
 
 	// 1. Marcos e locais oficiais de Lajeado (Univates, CEAT, HBB, etc.)
-	for (const loc of LOCAIS_OFICIAIS_LAJEADO) {
+	// Busca explícita em Estrela não casa com local/estabelecimento de Lajeado.
+	for (const loc of cidadeDetectada === "Estrela" ? [] : LOCAIS_OFICIAIS_LAJEADO) {
 		const nNorm = normalizarTexto(loc.nome);
 		const aliasesNorm = (loc.aliases || []).map(normalizarTexto);
 		const endereco = enderecoDoDetalhe(loc.detalhe);
@@ -841,7 +847,7 @@ export async function buscarDestinosCalibrados(termo, listaRuas = []) {
 
 	// 2. Estabelecimentos de Lajeado (OSM): pelo nome, ou pelo endereço declarado.
 	try {
-		const listaEstab = await carregarEstabelecimentosLajeado();
+		const listaEstab = cidadeDetectada === "Estrela" ? [] : await carregarEstabelecimentosLajeado();
 		let adicionados = 0;
 		for (const est of listaEstab) {
 			if (adicionados >= 5) break;
@@ -905,10 +911,13 @@ export async function buscarDestinosCalibrados(termo, listaRuas = []) {
 				`${rua.cidade === "estrela" ? "Estrela" : "Lajeado"} - RS`,
 			].filter(Boolean).join(" - "),
 			coords,
+			cidade: rua.cidade || "lajeado",
 			cota: cota ?? null, // sem fallback para cota_bloqueio da rua inteira
 			// Trecho que nao comporta o numero (posicao aproximada) perde p/ o que comporta.
+			// Sem cidade na busca, Lajeado é o padrão: homônima de Estrela vem depois.
 			prioridade: (matchExato ? (numPredial ? 0.9 : 1.15) : numPredial ? 1.8 : 2.4) +
-				(precisao === "aproximada" ? 0.4 : 0) + (tipoViaDivergente ? 0.6 : 0),
+				(precisao === "aproximada" ? 0.4 : 0) + (tipoViaDivergente ? 0.6 : 0) +
+				(!cidadeDetectada && rua.cidade === "estrela" ? 0.35 : 0),
 			comprimentoTrecho: comprimentoTrecho || 0,
 			precisao,
 			fonte: "local-rua",
@@ -930,9 +939,10 @@ export async function buscarDestinosCalibrados(termo, listaRuas = []) {
 						calcularDistanciaMetros(r.coords[0], r.coords[1], p.coords[0], p.coords[1]) < 80
 				);
 				if (duplicado) continue;
-				p.cota = cidadeDetectada === "Estrela" || p.precisao !== "verificada"
+				// Cota só onde a base cobre (Lajeado/Estrela) e na cidade do ponto.
+				p.cota = p.precisao !== "verificada" || !["lajeado", "estrela"].includes(p.cidade || "")
 					? null
-					: estimarCotaTerreno(p.coords[0], p.coords[1], p.detalhe || p.nome, ruasParaBuscar);
+					: estimarCotaTerreno(p.coords[0], p.coords[1], p.detalhe || p.nome, ruasParaBuscar, p.cidade);
 				adicionar(p);
 			}
 		} catch (_) {}
@@ -943,7 +953,8 @@ export async function buscarDestinosCalibrados(termo, listaRuas = []) {
 	// cota, deixando o centroide da rua do Photon (trecho certo) vencer.
 	const locaisPorRua = new Map();
 	for (const r of resultados.filter((x) => x.fonte === "local-rua")) {
-		const chave = normalizarTexto(r.nome.replace(/, \d+$/, ""));
+		// Homônima na outra cidade não é trecho desconectado: chave inclui a cidade.
+		const chave = `${r.cidade || "lajeado"}:${normalizarTexto(r.nome.replace(/, \d+$/, ""))}`;
 		if (!locaisPorRua.has(chave)) locaisPorRua.set(chave, []);
 		locaisPorRua.get(chave).push(r);
 	}

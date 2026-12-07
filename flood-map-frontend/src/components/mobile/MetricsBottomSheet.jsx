@@ -852,13 +852,13 @@ const MetricsBottomSheet = ({
 
 											return (
 												<>
-													{/* Pin da Cota de Inundação 19,8m */}
+													{/* Pin da Cota de Inundação 19m (SGB) */}
 													<div 
 														className="absolute -top-3.5 -translate-x-1/2 flex flex-col items-center pointer-events-none z-10"
 														style={{ left: `${pctInundacao}%` }}
 													>
 														<span className="text-[9px] font-black text-amber-600 bg-amber-50 px-1 py-0.2 rounded border border-amber-200 shadow-xs">
-															19,8m
+															19m
 														</span>
 														<div className="w-0.5 h-2 bg-amber-400" />
 													</div>
@@ -971,7 +971,7 @@ const MetricsBottomSheet = ({
 														? "bg-yellow-500 text-white border-yellow-600 shadow-xs"
 														: "bg-white text-yellow-700 border-yellow-200 hover:bg-yellow-50"
 												}`}>
-												Atenção (17m)
+												Atenção (15m)
 											</button>
 											<button
 												onClick={() => {
@@ -984,7 +984,7 @@ const MetricsBottomSheet = ({
 														? "bg-amber-500 text-white border-amber-600 shadow-xs"
 														: "bg-white text-amber-700 border-amber-200 hover:bg-amber-50"
 												}`}>
-												Alerta (19m)
+												Alerta (17m)
 											</button>
 											<button
 												onClick={() => {

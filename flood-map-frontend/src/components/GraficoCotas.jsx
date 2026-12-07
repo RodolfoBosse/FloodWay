@@ -15,6 +15,7 @@ import {
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 
+// cotaCritica = Inundação SGB 19m; linha de alerta em cotaCritica-2 = 17m (Alerta SGB)
 const GraficoCotas = ({ dados, cotaCritica = 19.0 }) => {
   if (!dados || dados.length === 0) {
     return (

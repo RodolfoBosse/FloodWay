@@ -5,9 +5,9 @@ export default function BottomSheetInfo({
   cidade = "Lajeado RS",
   temperatura = "13°",
   cotaAtual = null,
-  cotaInundacao = 19.00,
+  cotaInundacao = 19.00, // Cota de Inundação SGB 86879300
   suaCota = 26.00,
-  nivelAlerta = 23.00,
+  nivelAlerta = 17.00, // Cota de Alerta SGB 86879300
   ruasBloqueadas = 0,
   status = "Normal", // "Normal" | "Alerta" | "Inundação"
   alertaRota = null, // Ex: { mensagem: "Sua rota está com bloqueios", count: 3 }

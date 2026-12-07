@@ -1,12 +1,18 @@
 /**
- * Limiares oficiais únicos das cotas do Rio Taquari em Lajeado.
- * Toda a interface (home, mapa, simulador e alertas) deve usar estes valores
- * para nunca exibir rótulos contraditórios na mesma tela.
+ * Limiares oficiais únicos da régua — SGB, estação 86879300 (Porto de
+ * Estrela), boletim SACE da bacia do Taquari: 15 m Atenção, 17 m Alerta,
+ * 19 m Inundação. Toda a interface (home, mapa, simulador e alertas) deve
+ * usar estes valores para nunca exibir rótulos contraditórios na mesma tela
+ * nem divergir do boletim oficial.
+ * A simulação de ruas é camada separada: cota do segmento derivada de DEM
+ * na referência da régua, com incerteza de ±1,0 m (ver abaixo). O nível de
+ * 19,8 m em que a Av. Décio Martins Costa começa a alagar é observação de
+ * rua/ponto de controle da calibração — não é limiar oficial da régua.
  */
 export const LIMIARES_COTA = {
-	atencao: 17.0, // Cota de Atenção: equipes monitoram as cabeceiras
-	alerta: 19.0, // Cota de Alerta: moradores ribeirinhos iniciam preparativos
-	inundacao: 19.8, // Início do alagamento de ruas (Décio Martins Costa)
+	atencao: 15.0, // Cota de Atenção (SGB 86879300)
+	alerta: 17.0, // Cota de Alerta (SGB 86879300)
+	inundacao: 19.0, // Cota de Inundação (SGB 86879300)
 	maio24: 33.67, // Pico histórico de maio/2024 (registro oficial SGB/ANA, estação 86879300)
 };
 
