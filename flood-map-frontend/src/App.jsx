@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import MapaInterativo from "./components/MapaInterativo";
 import { API_BASE } from "./services/config";
 import TopSearchBar from "./components/mobile/TopSearchBar";
@@ -18,6 +18,7 @@ import TermosUsoPage from "./components/pages/TermosUsoPage";
 import PortalEditorialPage from "./components/pages/PortalEditorialPage";
 import { estimarCotaTerreno } from "./services/locaisLajeado";
 import { trackPageView, trackSimulacao } from "./services/telemetryTracker";
+import { normalizarTendencia, comIdadeRecalculada, parseDataLeitura } from "./services/cotas";
 
 function App() {
 	const [cotaAtual, setCotaAtual] = useState(null);
@@ -52,6 +53,7 @@ function App() {
 		}
 	});
 	const [modalAuthAberto, setModalAuthAberto] = useState(false);
+	const [motivoAuth, setMotivoAuth] = useState(null); // "alertas" quando o cadastro é ofertado pelo alerta push
 	const [modalPerfilAberto, setModalPerfilAberto] = useState(false);
 	const [modalCasaAberto, setModalCasaAberto] = useState(false);
 	const [modalClimaAberto, setModalClimaAberto] = useState(false);
@@ -59,8 +61,8 @@ function App() {
 	const [dadosClimaBacia, setDadosClimaBacia] = useState(null);
 
 	// Estados de Simulação
-	const [cotaReal, setCotaReal] = useState(12.86);
-	const [cotaSimulada, setCotaSimulada] = useState(12.86);
+	const [cotaReal, setCotaReal] = useState(null);
+	const [cotaSimulada, setCotaSimulada] = useState(null);
 	const [modoTesteAtivo, setModoTesteAtivo] = useState(() => {
 		if (typeof window !== "undefined") {
 			const path = window.location.pathname.toLowerCase();
@@ -111,39 +113,81 @@ function App() {
 		}
 	};
 
-	const carregarCota = async () => {
+	// Última leitura aceita, para a guarda de coerência nível x tendência
+	const ultimaLeituraRef = useRef(null);
+
+	// Última leitura oficial guardada no aparelho: exibida na abertura,
+	// sem travar em "Carregando" enquanto a fonte lenta responde. O
+	// horário original continua visível e a idade é recalculada (leitura
+	// velha = estação offline, sem tendência). Acima de 6h, descarta.
+	const CHAVE_ULTIMA_LEITURA = "floodway_ultima_leitura_oficial";
+	const IDADE_MAX_LEITURA_GUARDADA_MS = 6 * 60 * 60 * 1000;
+
+	const aplicarCota = (data, { doCacheLocal = false } = {}) => {
+		if (!data || !data.nivel) return false;
+		const normalizada = normalizarTendencia(
+			comIdadeRecalculada({ ...data, _recebidoEm: Date.now(), atualizando: doCacheLocal }),
+			ultimaLeituraRef.current
+		);
+		ultimaLeituraRef.current = normalizada;
+		setCotaAtual(normalizada);
+		setCotaReal(normalizada.nivel);
+		setCotaSimulada(normalizada.nivel);
+		if (!doCacheLocal) {
+			try {
+				localStorage.setItem(CHAVE_ULTIMA_LEITURA, JSON.stringify({
+					nivel: normalizada.nivel,
+					tendencia: normalizada.tendencia,
+					velocidade_cm_h: normalizada.velocidade_cm_h,
+					velocidade_formatada: normalizada.velocidade_formatada,
+					data_leitura: normalizada.data_leitura,
+					fonte: normalizada.fonte,
+				}));
+			} catch (e) { /* armazenamento indisponível: segue sem cache local */ }
+		}
+		return true;
+	};
+
+	const exibirUltimaLeituraGuardada = () => {
 		try {
-			// Prioriza /api/cota (serverless com scraping em tempo real de nivelguaiba.com.br/lajeado)
-			let resp = await fetch('/api/cota');
-			if (!resp.ok) {
-				resp = await fetch(`${API_BASE}/api/v1/cota/atual-sync/`);
+			const guardada = JSON.parse(localStorage.getItem(CHAVE_ULTIMA_LEITURA) || "null");
+			const data = parseDataLeitura(guardada?.data_leitura);
+			if (!guardada?.nivel || !data) return;
+			if (Date.now() - data.getTime() > IDADE_MAX_LEITURA_GUARDADA_MS) {
+				localStorage.removeItem(CHAVE_ULTIMA_LEITURA);
+				return;
 			}
-			if (resp.ok) {
-				const data = await resp.json();
-				if (data && data.nivel) {
-					setCotaAtual(data);
-					setCotaReal(data.nivel);
-					setCotaSimulada(data.nivel);
-					return;
-				}
+			aplicarCota(guardada, { doCacheLocal: true });
+		} catch (e) { /* sem leitura guardada: aguarda a fonte como antes */ }
+	};
+
+	const carregarCota = async () => {
+		// Fonte única: /api/cota lê direto da telemetria oficial ANA/SGB
+		// (estação Porto de Estrela 86879300). Sem fallback para agregadores:
+		// se a fonte oficial falhar, mantém a última leitura aceita e a
+		// interface mostra a indisponibilidade.
+		try {
+			const resp = await fetch('/api/cota');
+			const data = await resp.json().catch(() => null);
+			if (resp.ok && aplicarCota(data)) {
+				return;
+			}
+			console.warn("Leitura oficial indisponível no momento:", data?.mensagem || resp.status);
+			if (data && !ultimaLeituraRef.current) {
+				setCotaAtual(data);
+			} else if (ultimaLeituraRef.current) {
+				// Mantém a última leitura aceita, sem o "atualizando…".
+				const mantida = comIdadeRecalculada({ ...ultimaLeituraRef.current, atualizando: false });
+				ultimaLeituraRef.current = mantida;
+				setCotaAtual(mantida);
 			}
 		} catch (e) {
-			console.warn("Erro ao sincronizar cota via /api/cota, tentando backend Django:", e);
-		}
-
-		// Fallback secundário
-		try {
-			const fbResp = await fetch(`${API_BASE}/api/v1/cota/atual-sync/`);
-			if (fbResp.ok) {
-				const fbData = await fbResp.json();
-				setCotaAtual(fbData);
-				if (fbData.nivel) {
-					setCotaReal(fbData.nivel);
-					setCotaSimulada(fbData.nivel);
-				}
+			console.warn("Erro ao sincronizar cota via /api/cota:", e);
+			if (ultimaLeituraRef.current?.atualizando) {
+				const mantida = comIdadeRecalculada({ ...ultimaLeituraRef.current, atualizando: false });
+				ultimaLeituraRef.current = mantida;
+				setCotaAtual(mantida);
 			}
-		} catch (err) {
-			console.error("Falha ao obter cota de todas as fontes:", err);
 		}
 	};
 
@@ -241,7 +285,9 @@ function App() {
 	};
 
 	useEffect(() => {
-		// Carga inicial
+		// Carga inicial: última leitura guardada aparece na hora e a
+		// atualização da fonte oficial substitui quando chegar.
+		exibirUltimaLeituraGuardada();
 		carregarCota();
 		carregarRuas();
 		carregarClima();
@@ -306,6 +352,11 @@ function App() {
 					onAbrirPolitica={() => irParaPagina("politica")}
 					onAbrirTermos={() => irParaPagina("termos")}
 					onAbrirAnalytics={() => irParaPagina("analytics")}
+					onAbrirAlertas={() => {
+						setMotivoAuth("alertas");
+						irParaPagina(null);
+						setModalAuthAberto(true);
+					}}
 				/>
 				<CookieConsentBanner onAbrirPolitica={() => irParaPagina("politica")} />
 			</>
@@ -381,10 +432,7 @@ function App() {
 					);
 				}}
 				onBuscarClick={() => {
-					if (!usuario) {
-						setModalAuthAberto(true);
-						return;
-					}
+					// Consulta de endereço e rota são livres, sem cadastro
 					setPainelRotaAberto(true);
 					setIsSimulando(false);
 				}}
@@ -397,6 +445,7 @@ function App() {
 				}}
 				onNotifClick={() => {
 					if (!usuario) {
+						setMotivoAuth("alertas");
 						setModalAuthAberto(true);
 					} else {
 						setModalPerfilAberto(true);
@@ -406,7 +455,7 @@ function App() {
 
 			{/* Painel Inferior Deslizante */}
 			<MetricsBottomSheet
-				cotaReal={cotaAtual?.nivel || 13.24}
+				cotaReal={cotaAtual?.nivel ?? null}
 				cotaAtual={cotaAtual}
 				velocidade_cm_h={cotaAtual?.velocidade_cm_h}
 				velocidade_formatada={cotaAtual?.velocidade_formatada}
@@ -416,7 +465,7 @@ function App() {
 				setIsSimulando={setIsSimulando}
 				temperatura={dadosClima?.current?.temperature_2m !== undefined ? `${Math.round(dadosClima.current.temperature_2m)}°` : "20°"}
 				onAbrirClima={() => setModalClimaAberto(true)}
-				onAbrirAuth={() => setModalAuthAberto(true)}
+				onAbrirAuth={() => { setMotivoAuth("alertas"); setModalAuthAberto(true); }}
 				usuario={usuario}
 				// Props de Rotas
 				textoOrigem={textoOrigem}
@@ -470,10 +519,7 @@ function App() {
 					setPaginaAtiva(null);
 				}}
 				onRotasClick={() => {
-					if (!usuario) {
-						setModalAuthAberto(true);
-						return;
-					}
+					// Rota segura é livre, sem cadastro; conta só para salvar/alertas
 					// Não desliga a simulação se ela estiver ativa! A rota respeita a cota simulada
 					setPaginaAtiva(null);
 					setPainelRotaAberto(true);
@@ -493,6 +539,7 @@ function App() {
 			{/* Modais Globais de Autenticação e Perfil LGPD */}
 			<AuthLGPDModal
 				isOpen={modalAuthAberto}
+				motivo={motivoAuth}
 				onClose={() => setModalAuthAberto(false)}
 				onLoginSucesso={(novoUser) => {
 					setUsuario(novoUser);
@@ -509,7 +556,7 @@ function App() {
 				onLogout={() => setUsuario(null)}
 				onUsuarioAtualizado={(atualizado) => setUsuario(atualizado)}
 				onAbrirConfigCasa={() => setModalCasaAberto(true)}
-				cotaAtual={cotaAtual?.nivel || cotaReal || 13.24}
+				cotaAtual={cotaAtual?.nivel ?? cotaReal ?? null}
 				onAbrirPolitica={() => irParaPagina("politica")}
 				onAbrirSobre={() => irParaPagina("sobre")}
 				onAbrirTermos={() => irParaPagina("termos")}
@@ -520,7 +567,7 @@ function App() {
 			/>
 
 			{/* Alerta Discreto de Simulação Ativa no Mapa */}
-			{Math.abs(cotaSimulada - cotaReal) > 0.05 && (
+			{cotaReal !== null && cotaSimulada !== null && Math.abs(cotaSimulada - cotaReal) > 0.05 && (
 				<AlertaSimulacaoAtiva
 					cotaSimulada={cotaSimulada}
 					cotaReal={cotaReal}
@@ -531,7 +578,6 @@ function App() {
 						setIsSimulando(false);
 					}}
 					onAbrirRotas={() => {
-						setAbaAtiva("rotas");
 						setPainelRotaAberto(true);
 					}}
 				/>

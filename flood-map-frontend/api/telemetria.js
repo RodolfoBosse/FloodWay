@@ -144,8 +144,10 @@ export default async function handler(req, res) {
 
     const cotasRaw = store.simulacoes || [];
     const faixasCotas = [
-      { faixa: '13m - 18m (Normal/Atenção)', acessos: cotasRaw.filter(s => s.cota >= 13 && s.cota < 19).length },
-      { faixa: '19m - 23m (Alerta Inicial)', acessos: cotasRaw.filter(s => s.cota >= 19 && s.cota < 24).length },
+      { faixa: '13m - 15m (Normal)', acessos: cotasRaw.filter(s => s.cota >= 13 && s.cota < 15).length },
+    { faixa: '15m - 17m (Atenção SGB)', acessos: cotasRaw.filter(s => s.cota >= 15 && s.cota < 17).length },
+    { faixa: '17m - 19m (Alerta SGB)', acessos: cotasRaw.filter(s => s.cota >= 17 && s.cota < 19).length },
+      { faixa: '19m - 23m (Inundação SGB)', acessos: cotasRaw.filter(s => s.cota >= 19 && s.cota < 24).length },
       { faixa: '24m - 28m (Inundação Centro/Ponte)', acessos: cotasRaw.filter(s => s.cota >= 24 && s.cota < 29).length },
       { faixa: '29m - 36m (Nível Crítico/Maio-24)', acessos: cotasRaw.filter(s => s.cota >= 29).length }
     ];

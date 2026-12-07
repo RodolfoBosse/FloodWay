@@ -73,7 +73,7 @@ def obter_elevacoes_em_lote(pontos):
             return res.json().get('elevation', [])
     except Exception as e:
         print(f"Aviso elevação: {e}")
-    return [16.0] * len(pontos)
+    return [None] * len(pontos)  # sem dado: nao fabricar elevacao
 
 def processar_e_salvar_ruas():
     elementos = buscar_ruas_osm()
@@ -112,9 +112,11 @@ def processar_e_salvar_ruas():
         elevacoes = obter_elevacoes_em_lote(pontos)
 
         for j, r in enumerate(lote):
-            alt1 = elevacoes[j * 2] if j * 2 < len(elevacoes) else 18.0
-            alt2 = elevacoes[j * 2 + 1] if (j * 2 + 1) < len(elevacoes) else 18.0
+            alt1 = elevacoes[j * 2] if j * 2 < len(elevacoes) else None
+            alt2 = elevacoes[j * 2 + 1] if (j * 2 + 1) < len(elevacoes) else None
             
+            if alt1 is None or alt2 is None:
+                continue  # sem elevacao: nao salvar cota fabricada
             alt_min = round(min(alt1, alt2), 1)
             alt_max = round(max(alt1, alt2), 1)
             cota_bloqueio = round(alt_min, 1)

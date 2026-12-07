@@ -6,6 +6,7 @@
  */
 import webpush from 'web-push';
 import { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, getVapidDetails } from '../_vapid.js';
+import { buscarCotaOficial, FONTE_OFICIAL_LABEL } from '../_cota-oficial.js';
 
 // Configura Web Push se as credenciais estiverem disponíveis nas variáveis de ambiente
 if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
@@ -20,31 +21,33 @@ export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
 
   try {
-    // 1. Obtém a medição mais recente dos sensores do Rio Taquari
+    // 1. Obtém a medição oficial mais recente (ANA/SGB, estação 86879300).
+    // Sem fonte alternativa e sem nível inventado: se a fonte oficial
+    // falhar, nenhum alerta é disparado nesta rodada.
     let cotaRio = null;
-    try {
-      const respCota = await fetch('https://nivelguaiba.com.br/lajeado', {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
-        }
-      });
-      if (respCota.ok) {
-        const html = await respCota.text();
-        const m = html.match(/N\\u00edvel do Rio Taquari em Lajeado:\s*([0-9]+[,\.][0-9]+)m/);
-        if (m) {
-          cotaRio = parseFloat(m[1].replace(',', '.'));
-        }
-      }
-    } catch (_) {}
+    let fonteCota = FONTE_OFICIAL_LABEL;
+    let dataLeitura = null;
 
-    // Fallback se o raspador estiver temporariamente offline
-    if (!cotaRio || isNaN(cotaRio)) {
-      cotaRio = 13.5;
-    }
-
-    // Se a requisição enviar uma cota forçada (para testes diretos de homologação)
+    // Cota forçada apenas para testes diretos de homologação
     if (req.query?.cotaTeste) {
       cotaRio = parseFloat(req.query.cotaTeste);
+      fonteCota = 'cotaTeste (homologação)';
+    } else {
+      try {
+        const cota = await buscarCotaOficial();
+        cotaRio = cota.nivel;
+        dataLeitura = cota.data_leitura;
+      } catch (err) {
+        console.warn('Fonte oficial ANA/SGB indisponível no cron de alertas:', err.message);
+        return res.status(502).json({
+          status: 'erro',
+          erro: 'fonte_oficial_indisponivel',
+          mensagem: 'Leitura oficial da estação Porto de Estrela (86879300) indisponível; nenhum alerta disparado.',
+          fonte: FONTE_OFICIAL_LABEL,
+          alertasDisparados: 0,
+          timestamp: new Date().toISOString()
+        });
+      }
     }
 
     const assinantes = global._floodwayPushSubscriptions || [];
@@ -124,6 +127,8 @@ export default async function handler(req, res) {
     return res.status(200).json({
       status: 'sucesso',
       cotaRio,
+      fonte: fonteCota,
+      data_leitura: dataLeitura,
       totalAssinantes: assinantes.length,
       alertasDisparados,
       timestamp: new Date().toISOString()

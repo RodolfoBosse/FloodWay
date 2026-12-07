@@ -27,3 +27,6 @@ Thumbs.db
 .vscode/
 .idea/
 
+
+# Cache de fontes externas (Overpass/IBGE)
+flood-map-backend/cache/

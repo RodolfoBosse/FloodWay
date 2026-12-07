@@ -4,10 +4,10 @@ import { CloudRain, MoreHorizontal, ChevronUp, ChevronDown } from 'lucide-react'
 export default function BottomSheetInfo({
   cidade = "Lajeado RS",
   temperatura = "13°",
-  cotaAtual = 13.84,
-  cotaInundacao = 19.00,
+  cotaAtual = null,
+  cotaInundacao = 19.00, // Cota de Inundação SGB 86879300
   suaCota = 26.00,
-  nivelAlerta = 23.00,
+  nivelAlerta = 17.00, // Cota de Alerta SGB 86879300
   ruasBloqueadas = 0,
   status = "Normal", // "Normal" | "Alerta" | "Inundação"
   alertaRota = null, // Ex: { mensagem: "Sua rota está com bloqueios", count: 3 }
@@ -52,7 +52,7 @@ export default function BottomSheetInfo({
           <div className="metric-col">
             <div className="metric-group">
               <span className="metric-label">Cota atual</span>
-              <span className="metric-value-huge">{cotaAtual.toFixed(2)}m</span>
+              <span className="metric-value-huge">{cotaAtual === null || cotaAtual === undefined ? "—" : `${Number(cotaAtual).toFixed(2)}m`}</span>
             </div>
 
             <div className="metric-group">

@@ -16,17 +16,24 @@ import {
   Map as MapIcon
 } from "lucide-react";
 import GoogleAdSenseBlock from "../common/GoogleAdSenseBlock";
+import { LIMIARES_COTA, statusCota, textoFonteHorario } from "../../services/cotas";
 
 export default function PortalEditorialPage({ 
   cotaAtual, 
   onIniciarNavegacao, 
   onAbrirPolitica, 
   onAbrirTermos,
-  onAbrirAnalytics
+  onAbrirAnalytics,
+  onAbrirAlertas
 }) {
-  const nivelRio = cotaAtual?.nivel || 13.23;
-  const statusRio = cotaAtual?.status || "Normal";
-  const tendenciStatus = cotaAtual?.velocidade_formatada || "Estável";
+  const nivelRio = cotaAtual?.nivel ?? null;
+  const statusRio = nivelRio === null ? "Carregando" : statusCota(nivelRio);
+  const classeStatusRio =
+    statusRio === "Inundação" ? "bg-red-100 text-red-700"
+    : statusRio === "Alerta" ? "bg-orange-100 text-orange-700"
+    : statusRio === "Atenção" ? "bg-yellow-100 text-yellow-700"
+    : "bg-emerald-100 text-emerald-700";
+  const tendenciStatus = cotaAtual?.velocidade_formatada || "aguardando leitura oficial";
 
   return (
     <div className="w-full min-h-screen bg-gray-50 text-gray-900 flex flex-col items-center selection:bg-blue-600 selection:text-white" style={{ touchAction: 'auto' }}>
@@ -66,13 +73,13 @@ export default function PortalEditorialPage({
               </span>
               <div className="flex items-baseline gap-2">
                 <span className="text-4xl sm:text-5xl font-black text-gray-900 tracking-tight">
-                  {Number(nivelRio).toFixed(2)}m
+                  {nivelRio === null ? "—" : `${Number(nivelRio).toFixed(2)}m`}
                 </span>
               </div>
             </div>
 
             <div className="flex flex-col items-end gap-1.5">
-              <span className="px-3.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">
+              <span className={`px-3.5 py-1 rounded-full text-xs font-bold ${classeStatusRio}`}>
                 {statusRio}
               </span>
               <span className="text-[11px] text-gray-500 font-medium">
@@ -87,18 +94,22 @@ export default function PortalEditorialPage({
               <div
                 className="absolute top-1/2 -translate-y-1/2 w-4 h-4 bg-white border-2 border-gray-900 rounded-full shadow-md transition-all"
                 style={{
-                  left: `${Math.min(Math.max(((Number(nivelRio) - 10) / 30) * 100, 0), 100)}%`,
+                  left: `${nivelRio === null ? 0 : Math.min(Math.max(((Number(nivelRio) - 10) / 30) * 100, 0), 100)}%`,
+                  opacity: nivelRio === null ? 0 : 1,
                   marginLeft: "-8px",
                 }}
               />
             </div>
             <div className="flex justify-between text-[10px] font-bold text-gray-400 mt-2">
               <span>10m</span>
-              <span className="text-yellow-600">19m (Atenção)</span>
-              <span className="text-orange-600">24m</span>
-              <span className="text-red-600">29.8m (Maio/24)</span>
+              <span className="text-yellow-600">{LIMIARES_COTA.atencao}m (Atenção)</span>
+              <span className="text-orange-600">{LIMIARES_COTA.alerta}m (Alerta)</span>
+              <span className="text-red-600">29,8m (Maio/24)</span>
               <span>40m</span>
             </div>
+            <p className="text-[11px] text-gray-500 font-medium mt-2">
+              {textoFonteHorario(cotaAtual)}
+            </p>
           </div>
 
           {/* BOTÃO PRINCIPAL DE ACESSO AO MAPA */}
@@ -112,6 +123,36 @@ export default function PortalEditorialPage({
             </button>
           </div>
         </section>
+
+        {/* TELEFONES DE EMERGÊNCIA COMPACTOS (VISÍVEIS SEM ROLAR) */}
+        <section aria-label="Telefones de emergência" className="grid grid-cols-4 gap-2 text-center">
+          {[
+            { numero: "199", rotulo: "Defesa Civil", cor: "text-red-600" },
+            { numero: "193", rotulo: "Bombeiros", cor: "text-red-600" },
+            { numero: "190", rotulo: "Brigada", cor: "text-blue-600" },
+            { numero: "192", rotulo: "SAMU", cor: "text-emerald-600" },
+          ].map((tel) => (
+            <a
+              key={tel.numero}
+              href={`tel:${tel.numero}`}
+              className="p-2.5 bg-white rounded-2xl border border-gray-100 shadow-[0_4px_24px_rgba(0,0,0,0.04)] active:scale-95 transition"
+            >
+              <span className={`text-base font-black block ${tel.cor}`}>{tel.numero}</span>
+              <span className="text-[10px] text-gray-500 font-semibold">{tel.rotulo}</span>
+            </a>
+          ))}
+        </section>
+
+        {/* CADASTRO PELO ALERTA PUSH (CONSULTA E ROTA SÃO LIVRES) */}
+        {onAbrirAlertas && (
+          <button
+            onClick={onAbrirAlertas}
+            className="w-full bg-amber-50 hover:bg-amber-100 active:scale-[0.98] border border-amber-200 text-amber-900 font-bold text-sm py-3 px-4 rounded-2xl shadow-sm transition flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <span>Receber alertas no celular quando o rio subir</span>
+            <ArrowRight size={16} />
+          </button>
+        )}
 
         {/* ARTIGO EDITORIAL 1: O QUE É O FLOODWAY */}
         <section className="bg-white rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-gray-100 space-y-3">
@@ -151,7 +192,7 @@ export default function PortalEditorialPage({
         <section className="bg-white rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-gray-100 space-y-3">
           <div className="flex items-center gap-2 text-amber-600 font-extrabold text-sm">
             <AlertTriangle size={18} />
-            <span>Entenda as Cotas da Defesa Civil</span>
+            <span>Entenda as Cotas Oficiais do SGB</span>
           </div>
           <h2 className="text-lg font-black text-gray-900 leading-snug">
             Níveis de referência da régua em Lajeado
@@ -160,7 +201,7 @@ export default function PortalEditorialPage({
           <div className="space-y-2.5 pt-1 text-xs">
             <div className="p-3 bg-blue-50/60 border border-blue-100 rounded-2xl flex items-center justify-between">
               <div>
-                <span className="font-bold text-blue-900 block">13m a 17m • Normal</span>
+                <span className="font-bold text-blue-900 block">Abaixo de 15m • Normal</span>
                 <span className="text-[11px] text-blue-700">Fluxo habitual dentro da calha do rio.</span>
               </div>
               <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800">Seguro</span>
@@ -168,7 +209,7 @@ export default function PortalEditorialPage({
 
             <div className="p-3 bg-yellow-50/60 border border-yellow-100 rounded-2xl flex items-center justify-between">
               <div>
-                <span className="font-bold text-yellow-900 block">17,00m • Cota de Atenção</span>
+                <span className="font-bold text-yellow-900 block">15,00m • Cota de Atenção</span>
                 <span className="text-[11px] text-yellow-700">Equipes de socorro monitoram as cabeceiras.</span>
               </div>
               <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-yellow-100 text-yellow-800">Atenção</span>
@@ -176,7 +217,7 @@ export default function PortalEditorialPage({
 
             <div className="p-3 bg-orange-50/60 border border-orange-100 rounded-2xl flex items-center justify-between">
               <div>
-                <span className="font-bold text-orange-900 block">19,00m • Cota de Alerta</span>
+                <span className="font-bold text-orange-900 block">17,00m • Cota de Alerta</span>
                 <span className="text-[11px] text-orange-700">Moradores de áreas ribeirinhas iniciam preparativos.</span>
               </div>
               <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-orange-100 text-orange-800">Alerta</span>
@@ -184,36 +225,10 @@ export default function PortalEditorialPage({
 
             <div className="p-3 bg-red-50/60 border border-red-100 rounded-2xl flex items-center justify-between">
               <div>
-                <span className="font-bold text-red-900 block">19,80m+ • Início do Alagamento de Ruas</span>
-                <span className="text-[11px] text-red-700">Primeiras águas atingem a Décio Martins Costa.</span>
+                <span className="font-bold text-red-900 block">19,00m+ • Cota de Inundação</span>
+                <span className="text-[11px] text-red-700">Limiar oficial de inundação do SGB (estação 86879300).</span>
               </div>
               <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-800">Inundação</span>
-            </div>
-          </div>
-        </section>
-
-        {/* CONTATOS DE EMERGÊNCIA */}
-        <section className="bg-white rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-gray-100 space-y-3">
-          <div className="flex items-center gap-2 text-gray-900 font-extrabold text-sm">
-            <PhoneCall size={18} className="text-red-500" />
-            <span>Telefones Úteis de Emergência</span>
-          </div>
-          <div className="grid grid-cols-4 gap-2 text-center pt-1">
-            <div className="p-2.5 bg-gray-50 rounded-xl border border-gray-100">
-              <span className="text-base font-black text-red-600 block">199</span>
-              <span className="text-[10px] text-gray-500 font-semibold">Defesa Civil</span>
-            </div>
-            <div className="p-2.5 bg-gray-50 rounded-xl border border-gray-100">
-              <span className="text-base font-black text-red-600 block">193</span>
-              <span className="text-[10px] text-gray-500 font-semibold">Bombeiros</span>
-            </div>
-            <div className="p-2.5 bg-gray-50 rounded-xl border border-gray-100">
-              <span className="text-base font-black text-blue-600 block">190</span>
-              <span className="text-[10px] text-gray-500 font-semibold">Brigada</span>
-            </div>
-            <div className="p-2.5 bg-gray-50 rounded-xl border border-gray-100">
-              <span className="text-base font-black text-emerald-600 block">192</span>
-              <span className="text-[10px] text-gray-500 font-semibold">SAMU</span>
             </div>
           </div>
         </section>

@@ -1,0 +1,233 @@
+/**
+ * Limiares oficiais únicos da régua — SGB, estação 86879300 (Porto de
+ * Estrela), boletim SACE da bacia do Taquari: 15 m Atenção, 17 m Alerta,
+ * 19 m Inundação. Toda a interface (home, mapa, simulador e alertas) deve
+ * usar estes valores para nunca exibir rótulos contraditórios na mesma tela
+ * nem divergir do boletim oficial.
+ * A simulação de ruas é camada separada: cota do segmento derivada de DEM
+ * na referência da régua, com incerteza de ±1,0 m (ver abaixo). O nível de
+ * 19,8 m em que a Av. Décio Martins Costa começa a alagar é observação de
+ * rua/ponto de controle da calibração — não é limiar oficial da régua.
+ */
+export const LIMIARES_COTA = {
+	atencao: 15.0, // Cota de Atenção (SGB 86879300)
+	alerta: 17.0, // Cota de Alerta (SGB 86879300)
+	inundacao: 19.0, // Cota de Inundação (SGB 86879300)
+	maio24: 33.67, // Pico histórico de maio/2024 (registro oficial SGB/ANA, estação 86879300)
+};
+
+/**
+ * Datum vertical — conversão DEM → régua.
+ *
+ * As cotas das ruas na base (ruas_calibradas.json) são elevação absoluta de
+ * DEM, NÃO cota da régua. Fonte atual: ANADEM v1 (IPH/UFRGS + ANA, MDT
+ * 30 m derivado do Copernicus GLO-30 com remoção do viés de vegetação,
+ * CC BY 4.0), mediana das amostras do segmento — ver
+ * flood-map-backend/recalibrar_anadem.py. Validação 06/12/2026: segmento
+ * mais baixo da Av. Décio Martins Costa convertido = 20,51 m vs limiar
+ * conhecido de alagamento 19,8 m (resíduo +0,71 m, dentro da faixa de
+ * incerteza); sem correção empírica adicional aplicada.
+ * A altitude (normal) do zero da régua da estação Estrela/Porto de Estrela
+ * (86879300) é -0,541 m, segundo Marcuzzo & Silva (SGB, 2026), "Nota
+ * Técnica: Altitude Ortométrica dos Zeros das Réguas das Estações
+ * Fluviométricas Operadas pelo SGB em RS e SC", 3ª versão (mar/2026),
+ * Tabela 2 (linha 43) e nota 1 — levantamento estático de 12/05/2025,
+ * modelo hgeoHNOR_IMBITUBA (altura normal, não ortométrica MAPGEO2015).
+ * Fonte: https://rigeo.sgb.gov.br/items/3d48c003-e253-4a6f-9349-b026e9477d10
+ *
+ * Portanto: cota_equivalente_na_regua = elevacao_DEM - ZERO_REGUA
+ *                                     = elevacao_DEM + 0,541
+ * e a altitude da água = ZERO_REGUA + leitura_da_regua.
+ * Atenção: a correção é pequena (+0,54 m) e NÃO explica sozinha a
+ * subestimação da mancha; o erro dominante é o DEM (~90 m, superfície).
+ */
+export const ZERO_REGUA_86879300_M = -0.541;
+
+/** Incerteza adotada para cota derivada de DEM (m). Faixa, não décimo exato. */
+export const INCERTEZA_COTA_DEM_M = 1.0;
+
+/**
+ * Converte elevação absoluta de DEM para cota equivalente na régua ANA.
+ * Sem cota (null/undefined/"") → null: segmento sem dado não ganha número
+ * inventado (Number(null) === 0 viraria 0,54 m na régua). Ponte carrega
+ * cota estimada do tabuleiro pelas cabeceiras, incerteza de ±3 m
+ * (flood-map-backend/gerar_rodovias_tabuleiros.py).
+ */
+export function converterElevacaoDemParaRegua(elevacaoDem) {
+	if (elevacaoDem === null || elevacaoDem === undefined || elevacaoDem === "") return null;
+	const e = Number(elevacaoDem);
+	if (!Number.isFinite(e)) return null;
+	return e - ZERO_REGUA_86879300_M;
+}
+
+/**
+ * Margem (cota convertida - nível) com faixa de incerteza do DEM.
+ * Retorna null quando não há cota — sem dado, sem número inventado.
+ */
+export function margemComIncerteza(cotaRegua, nivel) {
+	if (cotaRegua === null || cotaRegua === undefined || cotaRegua === "") return null;
+	if (nivel === null || nivel === undefined || nivel === "") return null;
+	const c = Number(cotaRegua);
+	const n = Number(nivel);
+	if (!Number.isFinite(c) || !Number.isFinite(n)) return null;
+	const margem = c - n;
+	return {
+		margem,
+		min: margem - INCERTEZA_COTA_DEM_M,
+		max: margem + INCERTEZA_COTA_DEM_M,
+	};
+}
+
+function fmtM(v) {
+	return `${v >= 0 ? "+" : ""}${v.toFixed(1).replace(".", ",")}`;
+}
+
+/** Texto de margem como faixa estimada, ex.: "+1,0 a +3,0 m (estimativa)". */
+export function formatarMargemFaixa(cotaRegua, nivel) {
+	const m = margemComIncerteza(cotaRegua, nivel);
+	if (!m) return "sem dado de cota";
+	return `${fmtM(m.min)} a ${fmtM(m.max)} m (estimativa)`;
+}
+
+/** Status textual do nível segundo os limiares oficiais. */
+export function statusCota(nivel) {
+	const n = Number(nivel);
+	if (!Number.isFinite(n)) return "Normal";
+	if (n >= LIMIARES_COTA.inundacao) return "Inundação";
+	if (n >= LIMIARES_COTA.alerta) return "Alerta";
+	if (n >= LIMIARES_COTA.atencao) return "Atenção";
+	return "Normal";
+}
+
+/** Nome legível da fonte da medição retornada pela API /api/cota. */
+export function descricaoFonte(cotaAtual) {
+	const fonte = String(cotaAtual?.fonte || "");
+	if (!fonte) return "medição oficial";
+	if (fonte.includes("86879300") || fonte.includes("ana.gov.br")) {
+		return "ANA/SGB — estação Porto de Estrela (86879300)";
+	}
+	return fonte;
+}
+
+export function parseDataLeitura(valor) {
+	if (!valor) return null;
+	const texto = String(valor).trim();
+	// Formato da API/ANA: "YYYY-MM-DD HH:mm:ss" (horário local da estação, UTC-3).
+	// Também aceita "YYYY-MM-DD HH:mm" e ISO completo com fuso.
+	const m = texto.match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})(?::\d{2})?$/);
+	const iso = m ? `${m[1]}T${m[2]}:00-03:00` : texto;
+	const data = new Date(iso);
+	return Number.isNaN(data.getTime()) ? null : data;
+}
+
+/**
+ * Recalcula a idade da leitura no momento de exibir. A resposta pode vir
+ * de cache (CDN, memória do servidor ou última leitura guardada no
+ * aparelho): minutos_atras/estacao_offline do corpo envelhecem junto, mas
+ * data_leitura é o horário original e manda. Leitura com mais de 2h é
+ * estação offline e não afirma tendência.
+ */
+export function comIdadeRecalculada(dados, agora = Date.now()) {
+	if (!dados) return dados;
+	const data = parseDataLeitura(dados.data_leitura);
+	if (!data) return dados;
+	const minutosAtras = Math.max(0, Math.round((agora - data.getTime()) / 60000));
+	const estacaoOffline = minutosAtras > 120;
+	return {
+		...dados,
+		minutos_atras: minutosAtras,
+		estacao_offline: estacaoOffline,
+		...(estacaoOffline
+			? { tendencia: "Estável", velocidade_cm_h: 0, velocidade_formatada: "⏸ Sem leitura recente" }
+			: {}),
+	};
+}
+
+/**
+ * Linha de confiança exibida junto ao nível: fonte + horário da leitura.
+ * Ex.: "Fonte: ANA/SGB — estação Porto de Estrela (86879300) • leitura às 13:42"
+ * Enquanto a leitura exibida é a última guardada e a atualização está a
+ * caminho, acrescenta "• atualizando…" sem esconder o horário original.
+ */
+export function textoFonteHorario(cotaAtual) {
+	if (!cotaAtual) return "Fonte: medição oficial • aguardando leitura";
+	const fonte = descricaoFonte(cotaAtual);
+	const sufixo = cotaAtual.atualizando ? " • atualizando…" : "";
+	const data = parseDataLeitura(cotaAtual.data_leitura);
+	if (data) {
+		const hora = data.toLocaleTimeString("pt-BR", {
+			hour: "2-digit",
+			minute: "2-digit",
+			timeZone: "America/Sao_Paulo",
+		});
+		return `Fonte: ${fonte} • leitura às ${hora}${sufixo}`;
+	}
+	const minutos = Number(cotaAtual.minutos_atras);
+	if (Number.isFinite(minutos) && cotaAtual.minutos_atras !== null) {
+		return `Fonte: ${fonte} • leitura há ${Math.round(minutos)} min${sufixo}`;
+	}
+	return `Fonte: ${fonte} • horário da leitura indisponível${sufixo}`;
+}
+
+function formatarVelocidade(velCmH) {
+	if (velCmH > 0.5) return `▲ Subindo a ${velCmH.toFixed(1).replace(".", ",")} cm/hora`;
+	if (velCmH < -0.5) return `▼ Descendo a ${Math.abs(velCmH).toFixed(1).replace(".", ",")} cm/hora`;
+	return "⏸ Estável";
+}
+
+/**
+ * Garante coerência entre o nível exibido e a tendência.
+ *
+ * Leituras consecutivas podem vir de janelas diferentes (ex.: atraso de
+ * transmissão da estação); sem esta guarda, o nível pode cair entre duas
+ * leituras enquanto o selo diz "subindo".
+ *
+ * Regras:
+ * - Se o texto formatado contradiz o sinal da velocidade numérica, o texto é
+ *   regenerado a partir do número.
+ * - Se a fonte mudou desde a leitura anterior e a variação do nível
+ *   contradiz a velocidade reportada, a tendência é suspensa até a próxima
+ *   leitura da mesma fonte.
+ * - Na mesma fonte, se a variação observada contradiz a velocidade, a
+ *   velocidade é recalculada a partir da variação observada.
+ */
+export function normalizarTendencia(dados, leituraAnterior) {
+	if (!dados || !Number.isFinite(Number(dados.nivel))) return dados;
+	const resultado = { ...dados };
+	let vel = Number(resultado.velocidade_cm_h);
+	if (!Number.isFinite(vel)) vel = 0;
+
+	const anterior = leituraAnterior;
+	if (anterior && Number.isFinite(Number(anterior.nivel))) {
+		const deltaCm = (Number(resultado.nivel) - Number(anterior.nivel)) * 100;
+		const contradiz = (deltaCm >= 2 && vel < -0.5) || (deltaCm <= -2 && vel > 0.5);
+		if (contradiz) {
+			const mesmaFonte = String(resultado.fonte || "") === String(anterior.fonte || "");
+			const tAtual = parseDataLeitura(resultado.data_leitura)?.getTime() || resultado._recebidoEm || Date.now();
+			const tAnterior = parseDataLeitura(anterior.data_leitura)?.getTime() || anterior._recebidoEm;
+			const diffHoras = tAnterior ? (tAtual - tAnterior) / (1000 * 60 * 60) : 0;
+
+			if (mesmaFonte && diffHoras > 0.02 && diffHoras <= 3) {
+				vel = Math.round((deltaCm / diffHoras) * 10) / 10;
+			} else {
+				// Troca de fonte ou janela inválida: não afirmar tendência.
+				resultado.velocidade_cm_h = 0;
+				resultado.velocidade_formatada = "⏸ Tendência aguardando próxima leitura";
+				resultado.tendencia = "Estável";
+				return resultado;
+			}
+		}
+	}
+
+	resultado.velocidade_cm_h = vel;
+	const formatada = String(resultado.velocidade_formatada || "");
+	const textoContradiz =
+		(/subindo/i.test(formatada) && vel <= 0.5) ||
+		(/descendo/i.test(formatada) && vel >= -0.5) ||
+		(!formatada && vel !== 0);
+	if (textoContradiz && !/sem leitura/i.test(formatada)) {
+		resultado.velocidade_formatada = formatarVelocidade(vel);
+		resultado.tendencia = vel > 0.5 ? "Subindo" : vel < -0.5 ? "Descendo" : "Estável";
+	}
+	return resultado;
+}
