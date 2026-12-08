@@ -119,9 +119,10 @@ function App() {
 	// Última leitura oficial guardada no aparelho: exibida na abertura,
 	// sem travar em "Carregando" enquanto a fonte lenta responde. O
 	// horário original continua visível e a idade é recalculada (leitura
-	// velha = estação offline, sem tendência). Acima de 6h, descarta.
+	// velha = desatualizada/offline, sem tendência). Acima de 7 dias,
+	// descarta — mostrar a última leitura adquirida é melhor que "— m".
 	const CHAVE_ULTIMA_LEITURA = "floodway_ultima_leitura_oficial";
-	const IDADE_MAX_LEITURA_GUARDADA_MS = 6 * 60 * 60 * 1000;
+	const IDADE_MAX_LEITURA_GUARDADA_MS = 7 * 24 * 60 * 60 * 1000;
 
 	const aplicarCota = (data, { doCacheLocal = false } = {}) => {
 		if (!data || !data.nivel) return false;

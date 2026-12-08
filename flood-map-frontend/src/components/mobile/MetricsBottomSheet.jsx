@@ -710,8 +710,10 @@ const MetricsBottomSheet = ({
 
 									if (isOffline || isVelocidadeAnomala) {
 										const horasAtras = cotaAtual?.minutos_atras ? Math.round(cotaAtual.minutos_atras / 60) : null;
-										velTxt = horasAtras && horasAtras > 1 
-											? `⚠️ Sem sinal recente (${horasAtras}h)`
+										velTxt = cotaAtual?.nivel
+											? (horasAtras && horasAtras > 1
+												? `⚠️ Última leitura há ${horasAtras}h`
+												: "⚠️ Última leitura (desatualizada)")
 											: "⚠️ Sinal da estação instável";
 										badgeColor = "bg-amber-50 text-amber-800 border border-amber-300";
 									} else {

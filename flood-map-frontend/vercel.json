@@ -1,4 +1,8 @@
 {
+  "functions": {
+    "api/cota.js": { "maxDuration": 30 },
+    "api/cron/verificar-alertas.js": { "maxDuration": 30 }
+  },
   "headers": [
     {
       "source": "/(.*)",

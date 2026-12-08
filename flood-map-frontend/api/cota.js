@@ -9,12 +9,13 @@ import { buscarCotaOficialComCache, FONTE_OFICIAL_LABEL } from './_cota-oficial.
  * agregador de terceiros.
  *
  * Cache: a fonte é lenta e a estação transmite a cada 15 min, então a
- * resposta de sucesso é cacheável na CDN da Vercel por 2 min com
- * stale-while-revalidate de 10 min (serve a última leitura na hora e
- * revalida em segundo plano), somado ao cache em memória de
- * _cota-oficial.js. O horário exibido é sempre o da leitura original
- * (data_leitura); leitura velha vai marcada estação offline, sem
- * tendência. Erro nunca é cacheado.
+ * resposta de sucesso é cacheável na CDN da Vercel por 3 min com
+ * stale-while-revalidate/stale-if-error de 7 dias: a CDN continua
+ * servindo a última leitura adquirida (com horário original) mesmo se
+ * a ANA cair ou a instância esfriar, revalidando em segundo plano.
+ * Somado ao cache em memória/persistente de _cota-oficial.js. Leitura
+ * velha vai marcada desatualizada/offline, sem tendência. Erro nunca é
+ * cacheado — mas só aparece se nunca houve leitura válida.
  */
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Credentials', true);
@@ -29,8 +30,9 @@ export default async function handler(req, res) {
 
   try {
     const cota = await buscarCotaOficialComCache();
-    res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=600');
-    res.setHeader('Vercel-CDN-Cache-Control', 'public, s-maxage=120, stale-while-revalidate=600');
+    const cacheControl = 'public, s-maxage=180, stale-while-revalidate=604800, stale-if-error=604800';
+    res.setHeader('Cache-Control', cacheControl);
+    res.setHeader('Vercel-CDN-Cache-Control', cacheControl);
     return res.status(200).json({
       cidade: 'lajeado',
       nivel: cota.nivel,
@@ -42,6 +44,7 @@ export default async function handler(req, res) {
       data_leitura: cota.data_leitura,
       minutos_atras: cota.minutos_atras,
       estacao_offline: cota.estacao_offline,
+      leitura_desatualizada: Boolean(cota.leitura_desatualizada),
       fonte: cota.fonte,
       cache: cota.cache
     });

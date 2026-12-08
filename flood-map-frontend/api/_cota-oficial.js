@@ -30,7 +30,10 @@ export const FONTE_OFICIAL_LABEL = 'ANA/SGB — estação Porto de Estrela (8687
  * máximo de idade; além dele (ou sem cache), o erro é explícito.
  */
 export const CACHE_COTA_TTL_MS = 3 * 60 * 1000;
-export const CACHE_COTA_MAX_IDADE_MS = 6 * 60 * 60 * 1000;
+// Última leitura adquirida continua exibível por até 7 dias (marcada
+// desatualizada/offline e sem tendência quando velha): mostrar o último
+// dado oficial conhecido, com horário e idade, é melhor que "— m".
+export const CACHE_COTA_MAX_IDADE_MS = 7 * 24 * 60 * 60 * 1000;
 const OFFLINE_APOS_MIN = 120;
 
 const URL_ANA = 'https://telemetriaws1.ana.gov.br/ServiceANA.asmx/DadosHidrometeorologicos';
@@ -109,16 +112,25 @@ function formatarTendencia(velCmH) {
  * não retornar leituras — o chamador decide como expor a falha.
  */
 export async function buscarCotaOficial() {
-  // Janela de 3 dias: garante leitura recente + base de tendência mesmo
-  // após virada de dia ou atraso de transmissão da estação.
-  const url = `${URL_ANA}?codEstacao=${CODIGO_ESTACAO}&dataInicio=${dataSP(-2)}&dataFim=${dataSP(0)}`;
-  // Serviço antigo da ANA é lento/intermitente: uma retentativa antes de
-  // declarar indisponibilidade (sem recorrer a nenhuma outra fonte).
+  // O serviço antigo da ANA é lento e às vezes aceita a conexão sem
+  // responder (visto em 2026-12-08: timeouts >30s). Retentativas com
+  // backoff e janela crescente: janela curta responde mais rápido;
+  // janela maior garante a leitura mais recente disponível mesmo se a
+  // estação ficou dias sem transmitir. Orçamento total ~19s, dentro do
+  // maxDuration configurado para /api/cota. Sem nenhuma outra fonte.
+  const tentativas = [
+    { janelaDias: 2, timeoutMs: 5000, esperaAntesMs: 0 },
+    { janelaDias: 2, timeoutMs: 5000, esperaAntesMs: 800 },
+    { janelaDias: 7, timeoutMs: 7000, esperaAntesMs: 1600 }
+  ];
   let leituras = [];
   let ultimoErro = null;
-  for (let tentativa = 0; tentativa < 2 && leituras.length === 0; tentativa++) {
+  for (const { janelaDias, timeoutMs, esperaAntesMs } of tentativas) {
+    if (leituras.length > 0) break;
+    if (esperaAntesMs > 0) await new Promise((r) => setTimeout(r, esperaAntesMs));
+    const url = `${URL_ANA}?codEstacao=${CODIGO_ESTACAO}&dataInicio=${dataSP(-janelaDias)}&dataFim=${dataSP(0)}`;
     try {
-      const resp = await fetchWithTimeout(url, 8000);
+      const resp = await fetchWithTimeout(url, timeoutMs);
       if (!resp.ok) throw new Error(`ANA respondeu HTTP ${resp.status}`);
       leituras = parseLeiturasAna(await resp.text());
       if (leituras.length === 0) ultimoErro = new Error('ANA não retornou leituras para a estação 86879300');
@@ -176,6 +188,54 @@ let cacheCota = null; // { cota, buscadoEm }
 let revalidacaoEmAndamento = null;
 
 /**
+ * Persistência opcional da última leitura (sobrevive a instância fria).
+ * O projeto não tem banco/KV configurado; se um dia forem definidas as
+ * variáveis KV_REST_API_URL/KV_REST_API_TOKEN (Vercel KV) ou
+ * UPSTASH_REDIS_REST_URL/UPSTASH_REDIS_REST_TOKEN, a última leitura
+ * bem-sucedida passa a ser gravada/lida via REST, sem dependência nova.
+ * Sem essas variáveis, a persistência fica por conta do cache CDN de
+ * /api/cota (stale longo) e da última leitura guardada no aparelho.
+ */
+const CHAVE_PERSISTENTE = `floodway:ultima-leitura:${CODIGO_ESTACAO}`;
+
+function configPersistencia() {
+  const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
+  const token = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
+  return url && token ? { url: url.replace(/\/$/, ''), token } : null;
+}
+
+async function lerUltimaLeituraPersistente() {
+  const cfg = configPersistencia();
+  if (!cfg) return null;
+  try {
+    const resposta = await fetch(`${cfg.url}/get/${encodeURIComponent(CHAVE_PERSISTENTE)}`, {
+      headers: { Authorization: `Bearer ${cfg.token}` },
+      signal: AbortSignal.timeout(2000)
+    });
+    if (!resposta.ok) return null;
+    const { result } = await resposta.json();
+    if (!result) return null;
+    const cota = typeof result === 'string' ? JSON.parse(result) : result;
+    if (!cota || !Number.isFinite(cota.nivel) || !cota.data_leitura) return null;
+    return cota;
+  } catch {
+    return null;
+  }
+}
+
+function salvarUltimaLeituraPersistente(cota) {
+  const cfg = configPersistencia();
+  if (!cfg) return;
+  // Fire-and-forget: persistir nunca pode atrasar nem derrubar a resposta.
+  fetch(`${cfg.url}/set/${encodeURIComponent(CHAVE_PERSISTENTE)}?EX=${30 * 24 * 60 * 60}`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${cfg.token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(cota),
+    signal: AbortSignal.timeout(2000)
+  }).catch(() => {});
+}
+
+/**
  * Recalcula idade/offline no momento de servir: uma leitura guardada em
  * cache não pode continuar se apresentando como recente, nem manter
  * tendência quando já está velha. O horário original é preservado.
@@ -190,6 +250,7 @@ function comIdadeRecalculada(cota, origemCache) {
     ...cota,
     minutos_atras: minutosAtras,
     estacao_offline: estacaoOffline,
+    leitura_desatualizada: estacaoOffline,
     ...(estacaoOffline
       ? { tendencia: 'Estável', velocidade_cm_h: 0, velocidade_formatada: '⏸ Sem leitura recente' }
       : {}),
@@ -205,6 +266,7 @@ function revalidarCache() {
     revalidacaoEmAndamento = buscarCotaOficial()
       .then((cota) => {
         cacheCota = { cota, buscadoEm: Date.now() };
+        salvarUltimaLeituraPersistente(cota);
         return cota;
       })
       .finally(() => {
@@ -234,6 +296,18 @@ export async function buscarCotaOficialComCache() {
     if (idade < CACHE_COTA_MAX_IDADE_MS) {
       revalidarCache();
       return comIdadeRecalculada(cacheCota.cota, 'memoria_revalidando');
+    }
+  }
+  // Instância fria: se houver última leitura persistida (KV, quando
+  // configurado), serve ela na hora — com horário/idade originais — e
+  // revalida em segundo plano, em vez de esperar a ANA ou dar 502.
+  const persistida = await lerUltimaLeituraPersistente();
+  if (persistida) {
+    const epoch = parseDataHoraAna(persistida.data_leitura);
+    if (epoch !== null && Date.now() - epoch < CACHE_COTA_MAX_IDADE_MS) {
+      cacheCota = { cota: persistida, buscadoEm: epoch };
+      revalidarCache();
+      return comIdadeRecalculada(persistida, 'persistente_revalidando');
     }
   }
   try {

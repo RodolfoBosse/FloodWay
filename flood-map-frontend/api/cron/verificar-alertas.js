@@ -35,6 +35,19 @@ export default async function handler(req, res) {
     } else {
       try {
         const cota = await buscarCotaOficial();
+        // Leitura velha (estação sem transmitir há >2h) não dispara
+        // alerta: a exibição pode mostrar a última leitura, o alerta não.
+        if (cota.estacao_offline) {
+          return res.status(502).json({
+            status: 'erro',
+            erro: 'leitura_desatualizada',
+            mensagem: 'Última leitura oficial é antiga demais para alertar; nenhum alerta disparado.',
+            fonte: FONTE_OFICIAL_LABEL,
+            data_leitura: cota.data_leitura,
+            alertasDisparados: 0,
+            timestamp: new Date().toISOString()
+          });
+        }
         cotaRio = cota.nivel;
         dataLeitura = cota.data_leitura;
       } catch (err) {
