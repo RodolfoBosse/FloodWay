@@ -63,6 +63,25 @@ function App() {
 	// Estados de Simulação
 	const [cotaReal, setCotaReal] = useState(null);
 	const [cotaSimulada, setCotaSimulada] = useState(null);
+	// Simulação ativa é estado próprio, separado da aba/painel aberto:
+	// trocar para Rotas/Mapa NÃO desliga a simulação (só "Ao Vivo" desliga).
+	const [simulacaoAtiva, setSimulacaoAtiva] = useState(false);
+	const simulacaoAtivaRef = useRef(false);
+	const atualizarSimulacaoAtiva = (ativa) => {
+		simulacaoAtivaRef.current = ativa;
+		setSimulacaoAtiva(ativa);
+	};
+	// Toda alteração manual do nível simulado (slider, presets, play,
+	// modo teste) ativa a simulação; a leitura oficial nunca passa por aqui.
+	const atualizarCotaSimulada = (valor) => {
+		atualizarSimulacaoAtiva(true);
+		setCotaSimulada(valor);
+	};
+	const voltarAoNivelReal = () => {
+		atualizarSimulacaoAtiva(false);
+		setCotaSimulada(cotaReal);
+		setIsSimulando(false);
+	};
 	const [modoTesteAtivo, setModoTesteAtivo] = useState(() => {
 		if (typeof window !== "undefined") {
 			const path = window.location.pathname.toLowerCase();
@@ -78,11 +97,13 @@ function App() {
 	const [pontoDestino, setPontoDestino] = useState(null);
 	const [dadosRota, setDadosRota] = useState(null);
 	const [calculandoRota, setCalculandoRota] = useState(false);
+	const [erroRota, setErroRota] = useState(null);
 	const [localizacaoGPS, setLocalizacaoGPS] = useState(null);
 	const [obtendoGPS, setObtendoGPS] = useState(false);
 
 	const limparRota = () => {
 		setDadosRota(null);
+		setErroRota(null);
 		setPontoOrigem(null);
 		setPontoDestino(null);
 		setTextoOrigem("");
@@ -133,7 +154,11 @@ function App() {
 		ultimaLeituraRef.current = normalizada;
 		setCotaAtual(normalizada);
 		setCotaReal(normalizada.nivel);
-		setCotaSimulada(normalizada.nivel);
+		// Leitura oficial (inicial, cache ou sincronização de 3 min) nunca
+		// sobrescreve um nível simulado pelo usuário.
+		if (!simulacaoAtivaRef.current) {
+			setCotaSimulada(normalizada.nivel);
+		}
 		if (!doCacheLocal) {
 			try {
 				localStorage.setItem(CHAVE_ULTIMA_LEITURA, JSON.stringify({
@@ -385,7 +410,8 @@ function App() {
 			<MapaInterativo
 				cotaAtual={cotaAtual}
 				cotaSimulada={cotaSimulada}
-				setCotaSimulada={setCotaSimulada}
+				setCotaSimulada={atualizarCotaSimulada}
+				simulacaoAtiva={simulacaoAtiva}
 				ruas={ruas}
 				className="absolute inset-0 z-0"
 				isSimulando={isSimulando}
@@ -396,6 +422,9 @@ function App() {
 				pontoDestino={pontoDestino}
 				dadosRota={dadosRota}
 				setDadosRota={setDadosRota}
+				calculandoRota={calculandoRota}
+				setCalculandoRota={setCalculandoRota}
+				setErroRota={setErroRota}
 				usuario={usuario}
 				setUsuario={setUsuario}
 				modalCasaAberto={modalCasaAberto}
@@ -461,7 +490,10 @@ function App() {
 				velocidade_cm_h={cotaAtual?.velocidade_cm_h}
 				velocidade_formatada={cotaAtual?.velocidade_formatada}
 				cotaSimulada={cotaSimulada}
-				setCotaSimulada={setCotaSimulada}
+				setCotaSimulada={atualizarCotaSimulada}
+				simulacaoAtiva={simulacaoAtiva}
+				setSimulacaoAtiva={atualizarSimulacaoAtiva}
+				onVoltarAoNivelReal={voltarAoNivelReal}
 				isSimulando={isSimulando}
 				setIsSimulando={setIsSimulando}
 				temperatura={dadosClima?.current?.temperature_2m !== undefined ? `${Math.round(dadosClima.current.temperature_2m)}°` : "20°"}
@@ -481,6 +513,7 @@ function App() {
 				setDadosRota={setDadosRota}
 				calculandoRota={calculandoRota}
 				setCalculandoRota={setCalculandoRota}
+				erroRota={erroRota}
 				onLimparRota={limparRota}
 				localizacaoGPS={localizacaoGPS}
 				obtendoGPS={obtendoGPS}
@@ -563,23 +596,21 @@ function App() {
 				onAbrirTermos={() => irParaPagina("termos")}
 				onAbrirAnalytics={() => irParaPagina("analytics")}
 				onAtivarModoTeste={() => {
-					setCotaSimulada(24.5);
+					atualizarCotaSimulada(24.5);
 				}}
 			/>
 
 			{/* Alerta Discreto de Simulação Ativa no Mapa */}
-			{cotaReal !== null && cotaSimulada !== null && Math.abs(cotaSimulada - cotaReal) > 0.05 && (
+			{simulacaoAtiva && cotaReal !== null && cotaSimulada !== null && Math.abs(cotaSimulada - cotaReal) > 0.05 && (
 				<AlertaSimulacaoAtiva
 					cotaSimulada={cotaSimulada}
 					cotaReal={cotaReal}
 					usuario={usuario}
 					ruas={ruas}
-					onResetarCota={() => {
-						setCotaSimulada(cotaReal);
-						setIsSimulando(false);
-					}}
+					onResetarCota={voltarAoNivelReal}
 					onAbrirRotas={() => {
 						setPainelRotaAberto(true);
+						setIsSimulando(false);
 					}}
 				/>
 			)}

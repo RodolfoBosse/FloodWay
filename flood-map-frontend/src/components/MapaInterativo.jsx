@@ -209,6 +209,8 @@ const CapturadorDeCliques = ({ modoSelecao, onPontoSelecionado }) => {
 const MapaInterativo = ({
 	cotaAtual,
 	cotaSimulada,
+	setCotaSimulada,
+	simulacaoAtiva = false,
 	ruas,
 	isSimulando,
 	setIsSimulando,
@@ -224,6 +226,9 @@ const MapaInterativo = ({
 	setPontoDestino: setPontoDestinoProp,
 	dadosRota: dadosRotaProp,
 	setDadosRota: setDadosRotaProp,
+	calculandoRota: calculandoRotaProp,
+	setCalculandoRota: setCalculandoRotaProp,
+	setErroRota,
 	onGpsCapturado,
 	onGpsLoadingChange,
 }) => {
@@ -433,7 +438,11 @@ const MapaInterativo = ({
 	const cotaRealCalculada = cotaAtual?.nivel ?? cotaReal ?? null;
 	// Leitura oficial é a única fonte fora da simulação; sem leitura ainda,
 	// nivelAtivo fica null (carregando) em vez de um número inventado.
-	const nivelAtivo = isSimulando && cotaSimulada !== null && cotaSimulada !== undefined
+	// A simulação ativa persiste ao trocar de aba (Rotas/Mapa): quem manda
+	// é simulacaoAtiva, não o painel do simulador estar aberto. Regressão
+	// corrigida: antes nivelAtivo dependia de isSimulando e a simulação
+	// sumia ao abrir Rotas.
+	const nivelAtivo = simulacaoAtiva && cotaSimulada !== null && cotaSimulada !== undefined
 		? cotaSimulada
 		: cotaRealCalculada;
 
@@ -471,7 +480,13 @@ const MapaInterativo = ({
 	const [sugestoesOrigem, setSugestoesOrigem] = useState([]);
 	const [sugestoesDestino, setSugestoesDestino] = useState([]);
 	const [sugestoesCasa, setSugestoesCasa] = useState([]);
-	const [calculandoRota, setCalculandoRota] = useState(false);
+	const [calculandoRotaLocal, setCalculandoRotaLocal] = useState(false);
+	const calculandoRota = calculandoRotaProp !== undefined ? calculandoRotaProp : calculandoRotaLocal;
+	const setCalculandoRota = (v) => {
+		setCalculandoRotaLocal(v);
+		if (setCalculandoRotaProp) setCalculandoRotaProp(v);
+	};
+	const calculandoRotaRef = useRef(false);
 
 	const carregarRotasSalvas = async (email) => {
 		if (!email) return;
@@ -1005,65 +1020,83 @@ const MapaInterativo = ({
 	};
 
 	
+	const gerarRotaRef = useRef(null);
 	useEffect(() => {
 		const handlerTrigger = () => {
-			gerarRotaAntiEnchente();
+			if (gerarRotaRef.current) gerarRotaRef.current();
 		};
 		window.addEventListener('trigger-gerar-rota', handlerTrigger);
 		return () => window.removeEventListener('trigger-gerar-rota', handlerTrigger);
-	}, [pontoOrigem, pontoDestino, nivelAtivo, pontosBloqueadosGeo]);
+	}, []);
 
 	const gerarRotaAntiEnchente = async () => {
 		if (!pontoOrigem || !pontoDestino) {
-			alert("Selecione os Pontos A e B!");
+			if (setErroRota) setErroRota("Selecione a origem e o destino nas sugestões para calcular a rota.");
 			return;
 		}
+		if (calculandoRotaRef.current) return;
+		calculandoRotaRef.current = true;
 
 		setCalculandoRota(true);
 		setDadosRota(null);
+		if (setErroRota) setErroRota(null);
+		// Nível usado neste cálculo (simulado quando a simulação está ativa)
+		const nivelUsado = nivelAtivo;
+		const simulacaoUsada = Boolean(simulacaoAtiva && cotaSimulada !== null && cotaSimulada !== undefined);
 
 		try {
-			const lonA = pontoOrigem[1],
-				latA = pontoOrigem[0];
 			const lonB = pontoDestino[1],
 				latB = pontoDestino[0];
 
-			const rotaTemAlagamento = (coordsGeoJson) => {
-				if (!pontosBloqueadosGeo || pontosBloqueadosGeo.length === 0)
-					return false;
-
-				// Raio de seguran?a: ~18 metros (0.00016 graus)
-				const LIMITE_GRAUS = 0.00025;
+			// Índice espacial dos pontos bloqueados: grade de ~28 m para a
+			// checagem rota x bloqueio não ser quadrática em cheia alta
+			// (milhares de pontos bloqueados x centenas de pontos da rota).
+			const CELULA_GRAUS = 0.00025;
+			const gradeBloqueados = new Map();
+			for (const pt of pontosBloqueadosGeo || []) {
+				const chave = `${Math.floor(pt[0] / CELULA_GRAUS)}:${Math.floor(pt[1] / CELULA_GRAUS)}`;
+				if (!gradeBloqueados.has(chave)) gradeBloqueados.set(chave, []);
+				gradeBloqueados.get(chave).push(pt);
+			}
+			const pontoPertoDeBloqueio = (lat, lon) => {
+				if (gradeBloqueados.size === 0) return false;
 				const RAIO_QUADRADO = 18 * 18;
-
-				for (let i = 0; i < coordsGeoJson.length; i++) {
-					const lonRota = coordsGeoJson[i][0];
-					const latRota = coordsGeoJson[i][1];
-
-					for (let j = 0; j < pontosBloqueadosGeo.length; j++) {
-						const pt = pontosBloqueadosGeo[j];
-						const latBloq = pt[0];
-						const lonBloq = pt[1];
-
-						// Filtro r?pido por caixa delimitadora antes do c?lculo m?trico
-						if (
-							Math.abs(latBloq - latRota) < LIMITE_GRAUS &&
-							Math.abs(lonBloq - lonRota) < LIMITE_GRAUS
-						) {
-							const dLatM = (latBloq - latRota) * 110850;
-							const dLonM = (lonBloq - lonRota) * 96700;
-							if (dLatM * dLatM + dLonM * dLonM <= RAIO_QUADRADO) {
-								return true; // Rota interceptou ponto de alagamento!
-							}
+				const ci = Math.floor(lat / CELULA_GRAUS);
+				const cj = Math.floor(lon / CELULA_GRAUS);
+				for (let di = -1; di <= 1; di++) {
+					for (let dj = -1; dj <= 1; dj++) {
+						const celula = gradeBloqueados.get(`${ci + di}:${cj + dj}`);
+						if (!celula) continue;
+						for (const pt of celula) {
+							const dLatM = (pt[0] - lat) * 110850;
+							const dLonM = (pt[1] - lon) * 96700;
+							if (dLatM * dLatM + dLonM * dLonM <= RAIO_QUADRADO) return true;
 						}
 					}
 				}
 				return false;
 			};
+			const rotaTemAlagamento = (coordsGeoJson) =>
+				coordsGeoJson.some((c) => pontoPertoDeBloqueio(c[1], c[0]));
 
-			let urlDireta = `https://router.project-osrm.org/route/v1/driving/${lonA},${latA};${lonB},${latB}?overview=full&geometries=geojson&alternatives=true`;
-			let resp = await fetch(urlDireta);
-			let data = await resp.json();
+			// OSRM com timeout: sem isso, uma resposta pendurada deixava o
+			// botão girando para sempre e a rota "não calculava".
+			const buscarRotaOSRM = async (pontos) => {
+				const url = `https://router.project-osrm.org/route/v1/driving/${pontos
+					.map((pt) => `${pt[1]},${pt[0]}`)
+					.join(";")}?overview=full&geometries=geojson&alternatives=true`;
+				const controller = new AbortController();
+				const timer = setTimeout(() => controller.abort(), 12000);
+				try {
+					const resp = await fetch(url, { signal: controller.signal });
+					if (!resp.ok) throw new Error(`OSRM HTTP ${resp.status}`);
+					return await resp.json();
+				} finally {
+					clearTimeout(timer);
+				}
+			};
+
+			let data = await buscarRotaOSRM([pontoOrigem, pontoDestino]);
 
 			let rotaEscolhida = null;
 			let rota100Segura = false;
@@ -1105,10 +1138,8 @@ const MapaInterativo = ({
 
 				for (const corredor of corredoresCristaAlta) {
 					const wp = corredor.coords;
-					const urlDesvio = `https://router.project-osrm.org/route/v1/driving/${lonA},${latA};${wp[1]},${wp[0]};${lonB},${latB}?overview=full&geometries=geojson&alternatives=true`;
 					try {
-						const respWp = await fetch(urlDesvio);
-						const dataWp = await respWp.json();
+						const dataWp = await buscarRotaOSRM([pontoOrigem, wp, pontoDestino]);
 						if (dataWp.routes && dataWp.routes.length > 0) {
 							for (const rWp of dataWp.routes) {
 								if (!rotaTemAlagamento(rWp.geometry.coordinates)) {
@@ -1170,12 +1201,8 @@ const MapaInterativo = ({
 
 				// Testa rotas seguras de carro até os melhores pontos secos de desembarque
 				for (const cand of melhoresCandidatos) {
-					const cLat = cand.coord[0];
-					const cLon = cand.coord[1];
-					const urlAncora = `https://router.project-osrm.org/route/v1/driving/${lonA},${latA};${cLon},${cLat}?overview=full&geometries=geojson&alternatives=true`;
 					try {
-						const respAncora = await fetch(urlAncora);
-						const dataAncora = await respAncora.json();
+						const dataAncora = await buscarRotaOSRM([pontoOrigem, cand.coord]);
 						if (dataAncora.routes && dataAncora.routes.length > 0) {
 							for (const rAncora of dataAncora.routes) {
 								if (!rotaTemAlagamento(rAncora.geometry.coordinates)) {
@@ -1205,8 +1232,7 @@ const MapaInterativo = ({
 			}
 
 			if (!rotaEscolhida) {
-				alert("Não foi possível calcular trajeto.");
-				setCalculandoRota(false);
+				if (setErroRota) setErroRota("Não foi possível calcular o trajeto entre esses pontos. Confira origem e destino e tente de novo.");
 				return;
 			}
 
@@ -1232,17 +1258,7 @@ const MapaInterativo = ({
 				// Rota direta cortada no primeiro obstáculo
 				let indiceBloqueio = -1;
 				for (let i = 0; i < rotaCoords.length; i++) {
-					const pt = rotaCoords[i];
-					const pontoSubmerso = trechosPistas.some((pista) => {
-						if (!pista.isBloqueado) return false;
-						return pista.coords.some((coordPista) => {
-							const dLat = Math.abs(coordPista[0] - pt[0]);
-							const dLon = Math.abs(coordPista[1] - pt[1]);
-							return dLat < 0.00025 && dLon < 0.00025;
-						});
-					});
-
-					if (pontoSubmerso) {
+					if (pontoPertoDeBloqueio(rotaCoords[i][0], rotaCoords[i][1])) {
 						indiceBloqueio = i;
 						break;
 					}
@@ -1274,13 +1290,24 @@ const MapaInterativo = ({
 				distancia: distanciaKm,
 				tempo: tempoMin,
 				segura: rota100Segura,
+				nivelUsado: nivelUsado,
+				simulacao: simulacaoUsada,
 			});
 		} catch (err) {
-			alert("Erro ao calcular rota.");
+			console.error("Erro ao calcular rota:", err);
+			if (setErroRota) {
+				setErroRota(
+					err?.name === "AbortError"
+						? "O cálculo da rota demorou demais e foi interrompido. Tente de novo."
+						: "Erro ao calcular a rota. Verifique a conexão e tente de novo."
+				);
+			}
 		} finally {
+			calculandoRotaRef.current = false;
 			setCalculandoRota(false);
 		}
 	};
+	gerarRotaRef.current = gerarRotaAntiEnchente;
 
 	const abrirGoogleMaps = () => {
 		if (!pontoOrigem || !pontoDestino) return;
