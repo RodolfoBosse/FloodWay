@@ -137,6 +137,7 @@ export function comIdadeRecalculada(dados, agora = Date.now()) {
 		...dados,
 		minutos_atras: minutosAtras,
 		estacao_offline: estacaoOffline,
+		leitura_desatualizada: estacaoOffline,
 		...(estacaoOffline
 			? { tendencia: "Estável", velocidade_cm_h: 0, velocidade_formatada: "⏸ Sem leitura recente" }
 			: {}),
@@ -160,6 +161,28 @@ export function textoFonteHorario(cotaAtual) {
 			minute: "2-digit",
 			timeZone: "America/Sao_Paulo",
 		});
+		const minutos = Math.max(0, Math.round((Date.now() - data.getTime()) / 60000));
+		// Leitura velha é a última adquirida: diz isso, com a idade, em
+		// vez de fingir atualidade ou esconder o nível.
+		if (minutos > 120) {
+			const idade = minutos >= 48 * 60
+				? `há ${Math.round(minutos / (24 * 60))} dias`
+				: `há ${Math.round(minutos / 60)}h`;
+			const dia = data.toLocaleDateString("pt-BR", {
+				day: "2-digit",
+				month: "2-digit",
+				timeZone: "America/Sao_Paulo",
+			});
+			const mesmoDia = dia === new Date().toLocaleDateString("pt-BR", {
+				day: "2-digit",
+				month: "2-digit",
+				timeZone: "America/Sao_Paulo",
+			});
+			return `Fonte: ${fonte} • última leitura ${mesmoDia ? "" : `em ${dia} `}às ${hora} (${idade}, desatualizada)${sufixo}`;
+		}
+		if (minutos >= 20) {
+			return `Fonte: ${fonte} • leitura às ${hora} (há ${minutos} min)${sufixo}`;
+		}
 		return `Fonte: ${fonte} • leitura às ${hora}${sufixo}`;
 	}
 	const minutos = Number(cotaAtual.minutos_atras);
