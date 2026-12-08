@@ -23,6 +23,9 @@ const MetricsBottomSheet = ({
 	// Novas Props do App.jsx
 	cotaSimulada,
 	setCotaSimulada,
+	simulacaoAtiva = false,
+	setSimulacaoAtiva,
+	onVoltarAoNivelReal,
 	isSimulando,
 	setIsSimulando,
 	textoOrigem,
@@ -36,6 +39,7 @@ const MetricsBottomSheet = ({
 	setDadosRota,
 	calculandoRota,
 	setCalculandoRota,
+	erroRota = null,
 	abaAtiva,
 	onLimparRota,
 	usuario = null,
@@ -185,7 +189,7 @@ const MetricsBottomSheet = ({
 	const patamaresAlertadosRef = useRef(new Set());
 
 	useEffect(() => {
-		if (abaAtiva !== "simular" || !cotaSimulada || locaisMonitorados.length === 0) return;
+		if (!simulacaoAtiva || !cotaSimulada || locaisMonitorados.length === 0) return;
 
 		// Encontra o local mais crítico atingido ou em alerta nos 4 patamares:
 		// 1) ATINGIU: margem <= 0
@@ -230,7 +234,7 @@ const MetricsBottomSheet = ({
 				break;
 			}
 		}
-	}, [cotaSimulada, abaAtiva, locaisMonitorados]);
+	}, [cotaSimulada, simulacaoAtiva, locaisMonitorados]);
 
 	// Carrega rotas salvas do LocalStorage e Backend
 	useEffect(() => {
@@ -953,7 +957,10 @@ const MetricsBottomSheet = ({
 													triggerHaptic();
 													patamaresAlertadosRef.current.clear();
 													if (isTocandoAnimacao) setIsTocandoAnimacao(false);
-													handleSliderChange(cotaReal, true);
+													if (debounceSimulacaoRef.current) clearTimeout(debounceSimulacaoRef.current);
+													setCotaLocalSlider(cotaReal);
+													animacaoCotaRef.current = cotaReal;
+													if (onVoltarAoNivelReal) onVoltarAoNivelReal();
 												}}
 												className={`px-2 py-1.5 rounded-lg text-[11px] font-bold border transition active:scale-95 ${
 													Math.abs((cotaLocalSlider || cotaSimulada) - cotaReal) < 0.2
@@ -1152,6 +1159,26 @@ const MetricsBottomSheet = ({
 									<span className="text-[11px] text-slate-400">Desvios automáticos</span>
 								</div>
 
+								{simulacaoAtiva && cotaSimulada !== null && cotaSimulada !== undefined && (
+									<div className="w-full bg-amber-50 border border-amber-300 text-amber-900 rounded-xl px-3 py-2 text-[11px] font-medium flex items-center justify-between gap-2">
+										<span>
+											<strong>Simulação ativa:</strong> a rota será calculada com o nível simulado de{" "}
+											<strong>{Number(cotaSimulada).toFixed(2).replace(".", ",")} m</strong>
+											{cotaReal !== null && cotaReal !== undefined
+												? ` (nível real: ${Number(cotaReal).toFixed(2).replace(".", ",")} m)`
+												: ""}
+											.
+										</span>
+										<button
+											type="button"
+											onClick={onVoltarAoNivelReal}
+											className="shrink-0 bg-white border border-amber-300 text-amber-900 font-semibold px-2 py-1 rounded-lg active:scale-95 transition"
+										>
+											Voltar ao nível real
+										</button>
+									</div>
+								)}
+
 								{!usuario && (
 									<button
 										type="button"
@@ -1290,7 +1317,16 @@ const MetricsBottomSheet = ({
 											value={textoOrigem}
 											onChange={(e) => {
 												setTextoOrigem(e.target.value);
+												setPontoOrigem(null);
 												handleBuscar(e.target.value, setSugestoesOrigem);
+											}}
+											onKeyDown={(e) => {
+												if (e.key === "Enter" && sugestoesOrigem.length > 0) {
+													e.preventDefault();
+													setPontoOrigem(sugestoesOrigem[0].coords);
+													setTextoOrigem(sugestoesOrigem[0].nome);
+													setSugestoesOrigem([]);
+												}
 											}}
 											placeholder="Ponto de partida ou sua localização..."
 											className="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-slate-900 outline-none transition"
@@ -1351,7 +1387,16 @@ const MetricsBottomSheet = ({
 											value={textoDestino}
 											onChange={(e) => {
 												setTextoDestino(e.target.value);
+												setPontoDestino(null);
 												handleBuscar(e.target.value, setSugestoesDestino);
+											}}
+											onKeyDown={(e) => {
+												if (e.key === "Enter" && sugestoesDestino.length > 0) {
+													e.preventDefault();
+													setPontoDestino(sugestoesDestino[0].coords);
+													setTextoDestino(sugestoesDestino[0].nome);
+													setSugestoesDestino([]);
+												}
 											}}
 											placeholder="Para onde você quer ir?"
 											className="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-slate-900 outline-none transition"
@@ -1393,12 +1438,30 @@ const MetricsBottomSheet = ({
 											? "Calculando rota segura..."
 											: "Calcular Rota com Desvios"}
 									</button>
+									{!calculandoRota && (!pontoOrigem || !pontoDestino) && (
+										<p className="text-[11px] text-slate-500 text-center">
+											Selecione a origem e o destino nas sugestões da busca para habilitar o cálculo.
+										</p>
+									)}
+									{erroRota && (
+										<p className="text-[11px] font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 text-center">
+											{erroRota}
+										</p>
+									)}
 								</div>
 
 								{dadosRota && (
 									<div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 text-xs space-y-2.5 mt-2">
 										<div className="flex justify-between items-start">
 											<div className="space-y-0.5">
+												{dadosRota.nivelUsado !== null && dadosRota.nivelUsado !== undefined && (
+													<p className="text-slate-600 font-medium">
+														{dadosRota.simulacao ? "Nível simulado" : "Nível do rio"}:{" "}
+														<span className="font-bold text-slate-900">
+															{Number(dadosRota.nivelUsado).toFixed(2).replace(".", ",")} m
+														</span>
+													</p>
+												)}
 												<p className="text-slate-600 font-medium">
 													Distância: <span className="font-bold text-slate-900">{dadosRota.distancia} km</span>
 												</p>
