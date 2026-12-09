@@ -111,7 +111,7 @@ function resumir(resultado, { amostras = 3, filtro = null, maxFiltro = 200 } = {
     chaves_payload: payload && typeof payload === 'object' ? Object.keys(payload) : null,
     campos,
     primeiros: itens.slice(0, amostras),
-    ultimos: itens.slice(-amostras)
+    ultimos: amostras ? itens.slice(-amostras) : []
   };
   if (filtro) {
     const filtrados = itens.filter(filtro);
