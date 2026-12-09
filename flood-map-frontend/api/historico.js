@@ -125,24 +125,40 @@ export default async function handler(req, res) {
   }
 
   try {
-    // Janela larga é lenta na ANA (auth às vezes pendura): timeout maior
-    // e uma retentativa, dentro do maxDuration de 30s da função.
-    const consultar = () => anaHidroGet(
+    // A ANA recusa janela maior que ~1 ano (HTTP 406) e a auth às vezes
+    // pendura: consulta por ano-calendário, do corrente para trás, até
+    // achar mês consolidado (máx. 3 anos), dentro do maxDuration de 30s.
+    const anoCorrente = Number(esperados[esperados.length - 1].slice(0, 4));
+    const consultarAno = (ano) => anaHidroGet(
       'HidroSerieCotas/v1',
       {
         'Código da Estação': CODIGO_ESTACAO,
         'Tipo Filtro Data': 'DATA_LEITURA',
-        'Data Inicial (yyyy-MM-dd)': `${esperados[0]}-01`,
-        'Data Final (yyyy-MM-dd)': dataISOAna()
+        'Data Inicial (yyyy-MM-dd)': `${ano}-01-01`,
+        'Data Final (yyyy-MM-dd)': ano === anoCorrente ? dataISOAna() : `${ano}-12-31`
       },
-      12000
+      9000
     );
-    let payload;
-    try {
-      payload = await consultar();
-    } catch {
-      payload = await consultar();
+    let itens = [];
+    let ultimoErro = null;
+    for (let ano = anoCorrente; ano >= anoCorrente - 2; ano--) {
+      try {
+        const payloadAno = await consultarAno(ano);
+        itens = itens.concat(Array.isArray(payloadAno?.items) ? payloadAno.items : []);
+      } catch (err) {
+        ultimoErro = err;
+        if (itens.length === 0 && ano === anoCorrente - 2) throw err;
+      }
+      const parcial = parseHistoricoCotas({ items: itens }, esperados);
+      if (parcial.meses.length > 0 && ano < anoCorrente) break;
+      if (parcial.meses.length > 0 && ano === anoCorrente) {
+        // Achou no ano corrente: ainda busca o ano anterior para a
+        // lista ter contexto, mas sem falhar se ele não vier.
+        continue;
+      }
     }
+    if (itens.length === 0 && ultimoErro) throw ultimoErro;
+    const payload = { items: itens };
     const { meses, sem_dado_consolidado: semDadoTodos } = parseHistoricoCotas(payload, esperados);
     // Só os meses após o último consolidado interessam à UI (o atraso da
     // consolidação); meses antigos vazios na janela larga são ruído.
