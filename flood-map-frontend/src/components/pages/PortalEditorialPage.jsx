@@ -447,8 +447,9 @@ function SecaoHistorico() {
 
       {!carregando && !erro && semDado.length > 0 && (
         <p className="text-[11px] text-gray-400 font-medium">
-          Sem dado consolidado para {semDado.join(", ")} — esses meses ainda
-          não entraram no histórico fechado da fonte.
+          Sem dado consolidado de {semDado[0]} a {semDado[semDado.length - 1]}{" "}
+          — a fonte oficial fecha o histórico com atraso; o nível de hoje
+          continua na leitura ao vivo acima.
         </p>
       )}
     </section>
