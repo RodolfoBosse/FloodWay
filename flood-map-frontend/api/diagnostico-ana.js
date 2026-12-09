@@ -96,11 +96,17 @@ function resumir(resultado, { amostras = 3, filtro = null, maxFiltro = 200 } = {
       if (v !== null && v !== undefined && v !== '') {
         campos[k].preenchidos += 1;
         if (campos[k].exemplo === null) campos[k].exemplo = v;
+        const num = Number(String(v).replace(',', '.'));
+        if (Number.isFinite(num)) {
+          campos[k].min = campos[k].min === undefined ? num : Math.min(campos[k].min, num);
+          campos[k].max = campos[k].max === undefined ? num : Math.max(campos[k].max, num);
+        }
       }
     }
   }
   const saida = {
     ...meta,
+    payload_pequeno: itens.length === 0 && payload ? payload : undefined,
     total_itens: itens.length,
     chaves_payload: payload && typeof payload === 'object' ? Object.keys(payload) : null,
     campos,
@@ -150,9 +156,19 @@ async function parteInventario() {
     consultar('HidroInventarioEstacoes/v1', { 'Código da Estação': ESTACAO }),
     consultar('HidroInventarioEstacoes/v1', { 'Unidade Federativa': 'RS' })
   ]);
+  const itensRS = itensDe(rs);
+  const telemetricas86 = itensRS
+    .filter((i) => String(i.Sub_Bacia_Codigo) === '86' && String(i.Tipo_Estacao_Telemetrica) === '1' && String(i.Operando) === '1')
+    .map((i) => ({
+      codigo: i.codigoestacao, nome: i.Estacao_Nome, municipio: i.Municipio_Nome,
+      rio: i.Rio_Nome, tipo: i.Tipo_Estacao, lat: i.Latitude, lon: i.Longitude,
+      altitude: i.Altitude, area_drenagem: i.Area_Drenagem, operadora: i.Operadora_Sigla,
+      telemetrica_desde: i.Data_Periodo_Telemetrica_Inicio
+    }));
   return {
     estacao_86879300: resumir(estacao, { amostras: 5 }),
-    inventario_rs_filtrado_taquari: resumir(rs, { amostras: 2, filtro: contemTaquari, maxFiltro: 300 })
+    inventario_rs_resumo: resumir(rs, { amostras: 0 }),
+    subbacia_86_telemetricas_operando: telemetricas86
   };
 }
 
@@ -172,12 +188,12 @@ async function parteReferencias() {
   return saida;
 }
 
-async function parteSeries() {
+async function parteSeries(inicio = null, fim = null) {
   const params = {
     'Código da Estação': ESTACAO,
     'Tipo Filtro Data': 'DATA_LEITURA',
-    'Data Inicial (yyyy-MM-dd)': dataISO(-60),
-    'Data Final (yyyy-MM-dd)': dataISO()
+    'Data Inicial (yyyy-MM-dd)': inicio || `${dataISO().slice(0, 8)}01`,
+    'Data Final (yyyy-MM-dd)': fim || dataISO()
   };
   const rotas = ['HidroSerieCotas/v1', 'HidroSerieChuva/v1', 'HidroSerieVazao/v1'];
   const resultados = await Promise.all(rotas.map((r) => consultar(r, params)));
@@ -187,13 +203,14 @@ async function parteSeries() {
 }
 
 async function parteEspecializados() {
-  const params = {
+  const base = {
     'Código da Estação': ESTACAO,
-    'Data Inicial (yyyy-MM-dd)': '2020-01-01',
-    'Data Final (yyyy-MM-dd)': dataISO()
+    'Data Inicial (yyyy-MM-dd)': '2024-01-01',
+    'Data Final (yyyy-MM-dd)': '2024-12-31'
   };
-  const rotas = ['HidroSerieResumoDescarga/v1', 'HidroSerieCurvaDescarga/v1', 'HidroSeriePerfilTransversal/v1'];
-  const resultados = await Promise.all(rotas.map((r) => consultar(r, params)));
+  const rotas = ['HidroSerieResumoDescarga/v1', 'HidroSerieCurvaDescarga/v1', 'HidroSeriePerfilTransversal/v1', 'HidroSerieQA/v1', 'HidroSerieSedimentos/v1', 'HidroSerieGranulometria/v1'];
+  const resultados = await Promise.all(rotas.map((r) =>
+    consultar(r, r.includes('CurvaDescarga') ? base : { ...base, 'Tipo Filtro Data': 'DATA_LEITURA' })));
   const saida = {};
   rotas.forEach((rota, i) => { saida[rota] = resumir(resultados[i], { amostras: 2 }); });
   return saida;
@@ -227,6 +244,7 @@ export default async function handler(req, res) {
     else if (parte === 'inventario') dados = await parteInventario();
     else if (parte === 'referencias') dados = await parteReferencias();
     else if (parte === 'series') dados = await parteSeries();
+    else if (parte === 'series2024') dados = await parteSeries('2024-05-01', '2024-05-31');
     else if (parte === 'especializados') dados = await parteEspecializados();
     else if (parte === 'montante') dados = await parteMontante(String(req.query?.codigos || ''));
     else return res.status(400).json({ erro: 'parte desconhecida', parte });
