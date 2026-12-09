@@ -125,39 +125,48 @@ export default async function handler(req, res) {
   }
 
   try {
-    // A ANA recusa janela maior que ~1 ano (HTTP 406) e a auth às vezes
-    // pendura: consulta por ano-calendário, do corrente para trás, até
-    // achar mês consolidado (máx. 3 anos), dentro do maxDuration de 30s.
-    const anoCorrente = Number(esperados[esperados.length - 1].slice(0, 4));
-    const consultarAno = (ano) => anaHidroGet(
-      'HidroSerieCotas/v1',
-      {
-        'Código da Estação': CODIGO_ESTACAO,
-        'Tipo Filtro Data': 'DATA_LEITURA',
-        'Data Inicial (yyyy-MM-dd)': `${ano}-01-01`,
-        'Data Final (yyyy-MM-dd)': ano === anoCorrente ? dataISOAna() : `${ano}-12-31`
-      },
-      9000
-    );
-    let itens = [];
-    let ultimoErro = null;
-    for (let ano = anoCorrente; ano >= anoCorrente - 2; ano--) {
-      try {
-        const payloadAno = await consultarAno(ano);
-        itens = itens.concat(Array.isArray(payloadAno?.items) ? payloadAno.items : []);
-      } catch (err) {
-        ultimoErro = err;
-        if (itens.length === 0 && ano === anoCorrente - 2) throw err;
-      }
-      const parcial = parseHistoricoCotas({ items: itens }, esperados);
-      if (parcial.meses.length > 0 && ano < anoCorrente) break;
-      if (parcial.meses.length > 0 && ano === anoCorrente) {
-        // Achou no ano corrente: ainda busca o ano anterior para a
-        // lista ter contexto, mas sem falhar se ele não vier.
-        continue;
+    // A ANA recusa janela longa (HTTP 406 acima de ~6 meses) e a auth
+    // às vezes pendura: consulta os últimos 4 semestres em paralelo,
+    // dentro do maxDuration de 30s da função.
+    const hoje = dataISOAna();
+    const semestres = [];
+    {
+      const [ano, mes] = hoje.split('-').map(Number);
+      let a = ano;
+      let semestre = mes > 6 ? 2 : 1;
+      for (let i = 0; i < 4; i++) {
+        semestres.push({
+          inicio: `${a}-${semestre === 2 ? '07' : '01'}-01`,
+          fim: i === 0 ? hoje : `${a}-${semestre === 2 ? '12-31' : '06-30'}`
+        });
+        semestre -= 1;
+        if (semestre === 0) { semestre = 2; a -= 1; }
       }
     }
-    if (itens.length === 0 && ultimoErro) throw ultimoErro;
+    const resultados = await Promise.allSettled(semestres.map(({ inicio, fim }) =>
+      anaHidroGet(
+        'HidroSerieCotas/v1',
+        {
+          'Código da Estação': CODIGO_ESTACAO,
+          'Tipo Filtro Data': 'DATA_LEITURA',
+          'Data Inicial (yyyy-MM-dd)': inicio,
+          'Data Final (yyyy-MM-dd)': fim
+        },
+        12000
+      )
+    ));
+    let itens = [];
+    let ultimoErro = null;
+    for (const r of resultados) {
+      if (r.status === 'fulfilled') {
+        itens = itens.concat(Array.isArray(r.value?.items) ? r.value.items : []);
+      } else {
+        ultimoErro = r.reason;
+      }
+    }
+    if (itens.length === 0 && ultimoErro && resultados.every((r) => r.status === 'rejected')) {
+      throw ultimoErro;
+    }
     const payload = { items: itens };
     const { meses, sem_dado_consolidado: semDadoTodos } = parseHistoricoCotas(payload, esperados);
     // Só os meses após o último consolidado interessam à UI (o atraso da
