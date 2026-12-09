@@ -2,8 +2,9 @@ import { anaHidroGet, campoAna, dataISOAna, hidroConfigurado, numeroAna } from '
 
 /**
  * GET /api/historico — série diária consolidada de cotas de Porto de
- * Estrela (86879300), HidroSerieCotas/v1: últimos 6 meses completos +
- * mês corrente, com maio/2024 como referência fixa do pico oficial.
+ * Estrela (86879300), HidroSerieCotas/v1: últimos 24 meses + mês corrente
+ * (a consolidação diária da ANA atrasa meses; janela larga garante
+ * encontrar o mês consolidado mais recente), com maio/2024 como referência fixa do pico oficial.
  *
  * A ANA entrega formato mensal largo (Cota_01..31 em cm) e pode repetir o
  * mês (medições em horários distintos / média diária): prefere-se
@@ -27,7 +28,7 @@ export function mesesEsperados(agora = new Date()) {
   const ano = Number(partes.find((p) => p.type === 'year').value);
   const mes = Number(partes.find((p) => p.type === 'month').value);
   const meses = [];
-  for (let i = 6; i >= 0; i--) {
+  for (let i = 24; i >= 0; i--) {
     const d = new Date(Date.UTC(ano, mes - 1 - i, 1));
     meses.push(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`);
   }
@@ -134,7 +135,13 @@ export default async function handler(req, res) {
       },
       8000
     );
-    const { meses, sem_dado_consolidado } = parseHistoricoCotas(payload, esperados);
+    const { meses, sem_dado_consolidado: semDadoTodos } = parseHistoricoCotas(payload, esperados);
+    // Só os meses após o último consolidado interessam à UI (o atraso da
+    // consolidação); meses antigos vazios na janela larga são ruído.
+    const ultimoComDado = meses.length ? meses[meses.length - 1].ano_mes : null;
+    const sem_dado_consolidado = ultimoComDado
+      ? semDadoTodos.filter((m) => m > ultimoComDado)
+      : semDadoTodos.slice(-7);
     const cacheControl = 'public, s-maxage=86400, stale-while-revalidate=604800, stale-if-error=604800';
     res.setHeader('Cache-Control', cacheControl);
     res.setHeader('Vercel-CDN-Cache-Control', cacheControl);
