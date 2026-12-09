@@ -168,7 +168,10 @@ async function parteInventario() {
   return {
     estacao_86879300: resumir(estacao, { amostras: 5 }),
     inventario_rs_resumo: resumir(rs, { amostras: 0 }),
-    subbacia_86_telemetricas_operando: telemetricas86
+    subbacia_86_telemetricas_operando_total: telemetricas86.length,
+    subbacia_86_telemetricas_operando_maiores_areas: telemetricas86
+      .sort((a, b) => (Number(b.area_drenagem) || 0) - (Number(a.area_drenagem) || 0))
+      .slice(0, 60)
   };
 }
 
