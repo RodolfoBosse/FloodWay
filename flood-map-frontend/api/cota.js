@@ -47,6 +47,19 @@ export default async function handler(req, res) {
       leitura_desatualizada: Boolean(cota.leitura_desatualizada),
       fonte: cota.fonte,
       origem_leitura: cota.origem_leitura || null,
+      // Extras da série detalhada ANA (null quando a via usada não os traz
+      // ou quando não há dado suficiente — nunca estimados por fora).
+      chuva_intervalo_mm: cota.chuva_intervalo_mm ?? null,
+      chuva_24h_mm: cota.chuva_24h_mm ?? null,
+      chuva_48h_mm: cota.chuva_48h_mm ?? null,
+      qualidade_ok: cota.qualidade_ok ?? null,
+      cota_status: cota.cota_status ?? null,
+      data_atualizacao: cota.data_atualizacao ?? null,
+      atraso_telemetria_min: cota.atraso_telemetria_min ?? null,
+      bateria_v: cota.bateria_v ?? null,
+      temperatura_agua_c: cota.temperatura_agua_c ?? null,
+      vazao_estimada_m3s: cota.vazao_estimada_m3s ?? null,
+      vazao_estimada_faixa_m: cota.vazao_estimada_faixa_m ?? null,
       cache: cota.cache
     });
   } catch (err) {
@@ -65,6 +78,17 @@ export default async function handler(req, res) {
       data_leitura: null,
       minutos_atras: null,
       estacao_offline: true,
+      chuva_intervalo_mm: null,
+      chuva_24h_mm: null,
+      chuva_48h_mm: null,
+      qualidade_ok: null,
+      cota_status: null,
+      data_atualizacao: null,
+      atraso_telemetria_min: null,
+      bateria_v: null,
+      temperatura_agua_c: null,
+      vazao_estimada_m3s: null,
+      vazao_estimada_faixa_m: null,
       fonte: FONTE_OFICIAL_LABEL
     });
   }
