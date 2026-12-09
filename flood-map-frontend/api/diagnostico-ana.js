@@ -44,7 +44,7 @@ async function autenticar() {
   if (!identificador || !senha) throw new Error('env vars ANA_HIDRO_* ausentes neste ambiente');
   const resp = await fetchTimeout(`${BASE}/OAUth/v1`, {
     headers: { Identificador: identificador, Senha: senha, Accept: 'application/json' }
-  });
+  }, 45000);
   if (!resp.ok) throw new Error(`autenticação HTTP ${resp.status}`);
   const payload = await resp.json().catch(() => null);
   const itens = payload?.items;
