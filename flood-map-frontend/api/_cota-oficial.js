@@ -2,14 +2,23 @@
  * Fonte oficial única da leitura do nível do Rio Taquari.
  *
  * Estação fluviométrica Porto de Estrela (código ANA 86879300), telemetria
- * ANA/SGB (CPRM), via webservice público da ANA:
- *   https://telemetriaws1.ana.gov.br/ServiceANA.asmx/DadosHidrometeorologicos
- *     ?codEstacao=86879300&dataInicio=DD/MM/AAAA&dataFim=DD/MM/AAAA
+ * ANA/SGB (CPRM). Duas vias oficiais da própria ANA, nesta ordem:
+ *   1. HidroWebService (novo, autenticado) — primária quando as variáveis
+ *      ANA_HIDRO_IDENTIFICADOR e ANA_HIDRO_SENHA estão configuradas:
+ *        GET https://www.ana.gov.br/hidrowebservice/EstacoesTelemetricas/OAUth/v1
+ *            (headers Identificador/Senha -> items.tokenautenticacao)
+ *        GET .../EstacoesTelemetricas/HidroinfoanaSerieTelemetricaAdotada/v1
+ *            (Authorization: Bearer <token>; Cota_Adotada em cm)
+ *   2. ServiceANA legado (público, sem credencial) — fallback enquanto a
+ *      ANA o mantiver (prorrogado até 30/06/2026 segundo aviso oficial):
+ *        https://telemetriaws1.ana.gov.br/ServiceANA.asmx/DadosHidrometeorologicos
  *
- * Retorna a série de leituras (Nível em cm, a cada 15 min). Sem credencial.
- * Não há fonte alternativa: se o serviço oficial falhar, quem chama deve
- * expor a indisponibilidade de forma explícita — nunca inventar um nível
- * nem recorrer a agregadores de terceiros.
+ * A credencial NUNCA fica no código: só nas variáveis de ambiente da
+ * Vercel. Se as duas vias oficiais falharem, quem chama deve expor a
+ * indisponibilidade de forma explícita — nunca inventar um nível nem
+ * recorrer a agregadores de terceiros. A origem de cada leitura vai no
+ * campo `origem_leitura` e no log do servidor (sem credencial), para
+ * avaliar o comportamento da nova API durante a transição.
  */
 
 export const CODIGO_ESTACAO = '86879300';
@@ -37,15 +46,18 @@ export const CACHE_COTA_MAX_IDADE_MS = 7 * 24 * 60 * 60 * 1000;
 const OFFLINE_APOS_MIN = 120;
 
 const URL_ANA = 'https://telemetriaws1.ana.gov.br/ServiceANA.asmx/DadosHidrometeorologicos';
+const URL_HIDRO_BASE = 'https://www.ana.gov.br/hidrowebservice/EstacoesTelemetricas';
 
-async function fetchWithTimeout(url, timeoutMs = 6000) {
+async function fetchWithTimeout(url, timeoutMs = 6000, opcoes = {}) {
   const controller = new AbortController();
   const id = setTimeout(() => controller.abort(), timeoutMs);
   try {
     return await fetch(url, {
+      ...opcoes,
       headers: {
         'User-Agent': 'FloodWay/1.0 (+https://flood-way.vercel.app)',
-        Accept: 'text/xml, application/xml, */*'
+        Accept: 'text/xml, application/xml, */*',
+        ...(opcoes.headers || {})
       },
       signal: controller.signal
     });
@@ -95,6 +107,43 @@ export function parseLeiturasAna(xml) {
   return leituras;
 }
 
+/** Data (AAAA-MM-DD) de hoje no fuso de Lajeado, para o HidroWebService. */
+function dataISO() {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(new Date());
+}
+
+/**
+ * Extrai as leituras do JSON do HidroWebService (série telemétrica
+ * adotada): items[] com Data_Hora_Medicao e Cota_Adotada (cm). Aceita
+ * variações de caixa nos nomes dos campos, como a API já variou.
+ */
+export function parseLeiturasHidroWebService(payload) {
+  const itens = Array.isArray(payload?.items) ? payload.items : [];
+  const leituras = [];
+  for (const item of itens) {
+    if (!item || typeof item !== 'object') continue;
+    const campo = (nome) => {
+      const chave = Object.keys(item).find(
+        (k) => k.toLowerCase().replace(/[^a-z0-9]/g, '') === nome
+      );
+      return chave ? item[chave] : undefined;
+    };
+    const nivelCm = parseFloat(String(campo('cotaadotada') ?? '').replace(',', '.'));
+    const dataHora = String(campo('datahoramedicao') ?? '').trim();
+    const epoch = parseDataHoraAna(dataHora);
+    if (Number.isFinite(nivelCm) && nivelCm > 0 && epoch !== null) {
+      leituras.push({ nivelCm, dataHora, epoch });
+    }
+  }
+  leituras.sort((a, b) => b.epoch - a.epoch);
+  return leituras;
+}
+
 function formatarTendencia(velCmH) {
   if (velCmH > 0.5) {
     return { tendencia: 'Subindo', velocidade_formatada: `▲ Subindo a ${velCmH.toFixed(1).replace('.', ',')} cm/hora` };
@@ -106,46 +155,98 @@ function formatarTendencia(velCmH) {
 }
 
 /**
- * Busca a leitura oficial mais recente e calcula a tendência a partir das
- * leituras oficiais da última hora (janela ~60 min, menos ruidosa que o
- * delta de 15 min). Lança erro se a fonte oficial estiver indisponível ou
- * não retornar leituras — o chamador decide como expor a falha.
+ * Via legada (ServiceANA público). O serviço antigo é lento e às vezes
+ * aceita a conexão sem responder (visto em 2026-12-08). Retentativas com
+ * backoff e janela crescente. Lança erro se não houver leituras.
  */
-export async function buscarCotaOficial() {
-  // O serviço antigo da ANA é lento e às vezes aceita a conexão sem
-  // responder (visto em 2026-12-08: timeouts >30s). Retentativas com
-  // backoff e janela crescente: janela curta responde mais rápido;
-  // janela maior garante a leitura mais recente disponível mesmo se a
-  // estação ficou dias sem transmitir. Orçamento total ~19s, dentro do
-  // maxDuration configurado para /api/cota. Sem nenhuma outra fonte.
-  const tentativas = [
-    { janelaDias: 2, timeoutMs: 5000, esperaAntesMs: 0 },
-    { janelaDias: 2, timeoutMs: 5000, esperaAntesMs: 800 },
-    { janelaDias: 7, timeoutMs: 7000, esperaAntesMs: 1600 }
-  ];
-  let leituras = [];
+async function buscarLeiturasLegado(tentativas) {
   let ultimoErro = null;
   for (const { janelaDias, timeoutMs, esperaAntesMs } of tentativas) {
-    if (leituras.length > 0) break;
     if (esperaAntesMs > 0) await new Promise((r) => setTimeout(r, esperaAntesMs));
     const url = `${URL_ANA}?codEstacao=${CODIGO_ESTACAO}&dataInicio=${dataSP(-janelaDias)}&dataFim=${dataSP(0)}`;
     try {
       const resp = await fetchWithTimeout(url, timeoutMs);
-      if (!resp.ok) throw new Error(`ANA respondeu HTTP ${resp.status}`);
-      leituras = parseLeiturasAna(await resp.text());
-      if (leituras.length === 0) ultimoErro = new Error('ANA não retornou leituras para a estação 86879300');
+      if (!resp.ok) throw new Error(`ANA (legado) respondeu HTTP ${resp.status}`);
+      const leituras = parseLeiturasAna(await resp.text());
+      if (leituras.length > 0) return leituras;
+      ultimoErro = new Error('ANA (legado) não retornou leituras para a estação 86879300');
     } catch (err) {
       ultimoErro = err;
     }
   }
-  if (leituras.length === 0 && ultimoErro) {
-    // mantém a mensagem de ausência de leituras abaixo quando aplicável
-    if (!/não retornou leituras/.test(ultimoErro.message)) throw ultimoErro;
-  }
-  if (leituras.length === 0) {
-    throw new Error('ANA não retornou leituras para a estação 86879300');
-  }
+  throw ultimoErro || new Error('ANA (legado) não retornou leituras para a estação 86879300');
+}
 
+/**
+ * Via nova (HidroWebService autenticado). Credenciais somente das
+ * variáveis de ambiente ANA_HIDRO_IDENTIFICADOR / ANA_HIDRO_SENHA.
+ * Token em memória da instância, renovado em 401. Retorna null quando
+ * não configurado (transição: legado continua primário até configurar).
+ */
+let tokenHidro = null; // { token, obtidoEm }
+const TOKEN_HIDRO_TTL_MS = 50 * 60 * 1000;
+
+async function autenticarHidro(identificador, senha) {
+  const resp = await fetchWithTimeout(`${URL_HIDRO_BASE}/OAUth/v1`, 4000, {
+    headers: { Identificador: identificador, Senha: senha, Accept: 'application/json' }
+  });
+  if (!resp.ok) throw new Error(`HidroWebService autenticação HTTP ${resp.status}`);
+  const payload = await resp.json().catch(() => null);
+  const itens = payload?.items;
+  const token = Array.isArray(itens) ? itens[0]?.tokenautenticacao : itens?.tokenautenticacao;
+  if (!token) throw new Error('HidroWebService autenticação sem token na resposta');
+  tokenHidro = { token, obtidoEm: Date.now() };
+  return token;
+}
+
+async function buscarLeiturasHidroWebService() {
+  const identificador = process.env.ANA_HIDRO_IDENTIFICADOR;
+  const senha = process.env.ANA_HIDRO_SENHA;
+  if (!identificador || !senha) return null;
+
+  const consultar = async (token, intervalo, timeoutMs) => {
+    const params = new URLSearchParams({
+      'Código da Estação': CODIGO_ESTACAO,
+      'Tipo Filtro Data': 'DATA_LEITURA',
+      'Data de Busca (yyyy-MM-dd)': dataISO(),
+      'Range Intervalo de busca': intervalo
+    });
+    return fetchWithTimeout(
+      `${URL_HIDRO_BASE}/HidroinfoanaSerieTelemetricaAdotada/v1?${params}`,
+      timeoutMs,
+      { headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' } }
+    );
+  };
+
+  let token = tokenHidro && Date.now() - tokenHidro.obtidoEm < TOKEN_HIDRO_TTL_MS
+    ? tokenHidro.token
+    : await autenticarHidro(identificador, senha);
+
+  // DIAS_2 cobre a leitura recente e a tendência; se vier vazio (estação
+  // dias sem transmitir), DIAS_7 garante a última leitura disponível.
+  for (const { intervalo, timeoutMs } of [
+    { intervalo: 'DIAS_2', timeoutMs: 5000 },
+    { intervalo: 'DIAS_7', timeoutMs: 5000 }
+  ]) {
+    let resp = await consultar(token, intervalo, timeoutMs);
+    if (resp.status === 401) {
+      tokenHidro = null;
+      token = await autenticarHidro(identificador, senha);
+      resp = await consultar(token, intervalo, timeoutMs);
+    }
+    if (!resp.ok) throw new Error(`HidroWebService respondeu HTTP ${resp.status}`);
+    const payload = await resp.json().catch(() => null);
+    if (!payload || !Array.isArray(payload.items)) {
+      throw new Error('HidroWebService retornou formato inesperado');
+    }
+    const leituras = parseLeiturasHidroWebService(payload);
+    if (leituras.length > 0) return leituras;
+  }
+  throw new Error('HidroWebService não retornou leituras para a estação 86879300');
+}
+
+/** Monta a cota (nível, tendência, idade) a partir das leituras oficiais. */
+function montarCota(leituras, origemLeitura) {
   const atual = leituras[0];
   const nivel = Math.round((atual.nivelCm / 100) * 100) / 100;
   const minutosAtras = Math.max(0, Math.round((Date.now() - atual.epoch) / 60000));
@@ -172,6 +273,8 @@ export async function buscarCotaOficial() {
     ({ tendencia, velocidade_formatada: velocidadeFormatada } = formatarTendencia(velocidadeCmH));
   }
 
+  // Log de avaliação da transição: origem e leitura, nunca credencial.
+  console.info(`[cota] origem=${origemLeitura} nivel=${nivel} data_leitura=${atual.dataHora} minutos_atras=${minutosAtras}`);
   return {
     nivel,
     tendencia,
@@ -180,8 +283,45 @@ export async function buscarCotaOficial() {
     data_leitura: atual.dataHora,
     minutos_atras: minutosAtras,
     estacao_offline: estacaoOffline,
-    fonte: FONTE_OFICIAL_LABEL
+    fonte: FONTE_OFICIAL_LABEL,
+    origem_leitura: origemLeitura
   };
+}
+
+/**
+ * Busca a leitura oficial mais recente. Com credenciais configuradas, o
+ * HidroWebService é primário e o legado é fallback (orçamento total
+ * dentro do maxDuration de 30s); sem credenciais, só o legado, como
+ * hoje. Se tudo falhar, lança erro — nenhum número inventado.
+ */
+export async function buscarCotaOficial() {
+  let erroHidro = null;
+  try {
+    const leituras = await buscarLeiturasHidroWebService();
+    if (leituras) return montarCota(leituras, 'hidrowebservice');
+  } catch (err) {
+    erroHidro = err;
+    console.warn(`[cota] hidrowebservice falhou, tentando legado: ${err.message}`);
+  }
+  const tentativas = erroHidro
+    ? [
+        { janelaDias: 2, timeoutMs: 5000, esperaAntesMs: 0 },
+        { janelaDias: 7, timeoutMs: 7000, esperaAntesMs: 800 }
+      ]
+    : [
+        { janelaDias: 2, timeoutMs: 5000, esperaAntesMs: 0 },
+        { janelaDias: 2, timeoutMs: 5000, esperaAntesMs: 800 },
+        { janelaDias: 7, timeoutMs: 7000, esperaAntesMs: 1600 }
+      ];
+  try {
+    const leituras = await buscarLeiturasLegado(tentativas);
+    return montarCota(leituras, 'serviceana_legado');
+  } catch (errLegado) {
+    if (erroHidro) {
+      throw new Error(`Fontes oficiais indisponíveis (HidroWebService: ${erroHidro.message}; legado: ${errLegado.message})`);
+    }
+    throw errLegado;
+  }
 }
 
 let cacheCota = null; // { cota, buscadoEm }

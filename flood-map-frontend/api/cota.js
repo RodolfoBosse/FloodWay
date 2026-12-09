@@ -46,6 +46,7 @@ export default async function handler(req, res) {
       estacao_offline: cota.estacao_offline,
       leitura_desatualizada: Boolean(cota.leitura_desatualizada),
       fonte: cota.fonte,
+      origem_leitura: cota.origem_leitura || null,
       cache: cota.cache
     });
   } catch (err) {
