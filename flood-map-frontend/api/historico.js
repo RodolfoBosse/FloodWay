@@ -125,7 +125,9 @@ export default async function handler(req, res) {
   }
 
   try {
-    const payload = await anaHidroGet(
+    // Janela larga é lenta na ANA (auth às vezes pendura): timeout maior
+    // e uma retentativa, dentro do maxDuration de 30s da função.
+    const consultar = () => anaHidroGet(
       'HidroSerieCotas/v1',
       {
         'Código da Estação': CODIGO_ESTACAO,
@@ -133,8 +135,14 @@ export default async function handler(req, res) {
         'Data Inicial (yyyy-MM-dd)': `${esperados[0]}-01`,
         'Data Final (yyyy-MM-dd)': dataISOAna()
       },
-      8000
+      12000
     );
+    let payload;
+    try {
+      payload = await consultar();
+    } catch {
+      payload = await consultar();
+    }
     const { meses, sem_dado_consolidado: semDadoTodos } = parseHistoricoCotas(payload, esperados);
     // Só os meses após o último consolidado interessam à UI (o atraso da
     // consolidação); meses antigos vazios na janela larga são ruído.
