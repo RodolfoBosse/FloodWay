@@ -1,7 +1,14 @@
 {
   "functions": {
-    "api/cota.js": { "maxDuration": 30 },
-    "api/cron/verificar-alertas.js": { "maxDuration": 30 }
+    "api/cota.js": {
+      "maxDuration": 30
+    },
+    "api/cron/verificar-alertas.js": {
+      "maxDuration": 30
+    },
+    "api/diagnostico-ana.js": {
+      "maxDuration": 60
+    }
   },
   "headers": [
     {
