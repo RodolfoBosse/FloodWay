@@ -5,7 +5,252 @@ import GoogleAdBlock from "./GoogleAdBlock";
 import { buscarDestinosCalibrados, estimarCotaTerreno } from "../../services/locaisLajeado";
 import { API_BASE } from "../../services/config";
 import { dispararAlertaLocal, solicitarPermissaoNotificacao, registrarWebPushServerSide } from "../../services/notificationService";
-import { LIMIARES_COTA, statusCota, textoFonteHorario } from "../../services/cotas";
+import { LIMIARES_COTA, converterElevacaoDemParaRegua, parseDataLeitura, statusCota, textoFonteHorario } from "../../services/cotas";
+
+/* ------------------------------------------------------------------ */
+/* Área expandida do painel: dados da estação Porto de Estrela        */
+/* (86879300) e resumo a montante, dos endpoints já existentes        */
+/* (/api/cota via prop, /api/montante e /api/historico sob demanda).  */
+/* Em Alerta/Inundação os dados secundários recuam: ficam só a        */
+/* distância aos limiares e os trechos bloqueados.                    */
+/* ------------------------------------------------------------------ */
+
+const numeroOuNull = (valor) => {
+	if (valor === null || valor === undefined || valor === "") return null;
+	const n = Number(valor);
+	return Number.isFinite(n) ? n : null;
+};
+
+const fmtBR = (valor, casas = 1) => {
+	const n = numeroOuNull(valor);
+	return n === null
+		? null
+		: n.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
+};
+
+function CartaoDado({ titulo, valor, detalhe }) {
+	return (
+		<div className="bg-slate-50 border border-slate-200/80 rounded-2xl px-3 py-2.5">
+			<span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">{titulo}</span>
+			<span className="text-base font-extrabold text-slate-900 block leading-tight mt-0.5">{valor}</span>
+			{detalhe && <span className="text-[11px] text-slate-500 font-medium block mt-0.5">{detalhe}</span>}
+		</div>
+	);
+}
+
+function DadosExpandidosEstrela({ cotaAtual, cotaReal, ruas, emergencia }) {
+	const [montante, setMontante] = useState(null);
+	const [historico, setHistorico] = useState(null);
+
+	// Montante/histórico só quando a área expandida abre (e fora de
+	// emergência): nenhuma chamada pesada nova à ANA, os endpoints já
+	// têm cache próprio no servidor.
+	useEffect(() => {
+		if (emergencia) return;
+		const controle = new AbortController();
+		const buscar = (url, aplicar) =>
+			fetch(url, { signal: controle.signal })
+				.then((r) => (r.ok ? r.json() : null))
+				.then((d) => { if (d) aplicar(d); })
+				.catch(() => {});
+		buscar("/api/montante", setMontante);
+		buscar("/api/historico", setHistorico);
+		return () => controle.abort();
+	}, [emergencia]);
+
+	// Trechos bloqueados no nível atual, mesma regra do mapa: cota do
+	// segmento convertida para a régua <= nível. Estimativa ±1,0 m (DEM).
+	const trechosBloqueados = useMemo(() => {
+		const nivel = numeroOuNull(cotaReal);
+		if (nivel === null || !Array.isArray(ruas) || ruas.length === 0) return null;
+		let total = 0;
+		for (const rua of ruas) {
+			let raw = rua?.coordenadas_json;
+			if (typeof raw === "string") {
+				try { raw = JSON.parse(raw); } catch { continue; }
+			}
+			const cotas =
+				Array.isArray(raw) && raw.length > 0 && typeof raw[0] === "object" && !Array.isArray(raw[0]) && raw[0]?.coords
+					? raw.map((seg) => seg?.cota ?? null)
+					: [rua?.cota_bloqueio ?? null];
+			for (const cota of cotas) {
+				const naRegua = converterElevacaoDemParaRegua(cota);
+				if (naRegua !== null && naRegua <= nivel) total += 1;
+			}
+		}
+		return total;
+	}, [ruas, cotaReal]);
+
+	const nivel = numeroOuNull(cotaReal);
+	const chuva24h = fmtBR(cotaAtual?.chuva_24h_mm, 1);
+	const chuva48h = fmtBR(cotaAtual?.chuva_48h_mm, 1);
+	const chuvaIntervalo = fmtBR(cotaAtual?.chuva_intervalo_mm, 1);
+	const vazaoEstimada = numeroOuNull(cotaAtual?.vazao_estimada_m3s);
+	const qualidadeOk = cotaAtual?.qualidade_ok;
+	const atrasoMin = numeroOuNull(cotaAtual?.atraso_telemetria_min);
+	const bateria = fmtBR(cotaAtual?.bateria_v, 1);
+	const tempAgua = fmtBR(cotaAtual?.temperatura_agua_c, 1);
+	const dataAtualizacao = parseDataLeitura(cotaAtual?.data_atualizacao);
+	const horaAtualizacao = dataAtualizacao
+		? dataAtualizacao.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Sao_Paulo" })
+		: null;
+
+	const limiares = [
+		{ rotulo: "Atenção", valor: LIMIARES_COTA.atencao, cor: "text-yellow-700" },
+		{ rotulo: "Alerta", valor: LIMIARES_COTA.alerta, cor: "text-orange-700" },
+		{ rotulo: "Inundação", valor: LIMIARES_COTA.inundacao, cor: "text-red-700" },
+	];
+
+	const estacoesMontante = (Array.isArray(montante?.estacoes) ? montante.estacoes : [])
+		.filter((e) => !e?.erro && numeroOuNull(e?.nivel_m) !== null);
+	const maiorChuvaMontante = estacoesMontante
+		.filter((e) => numeroOuNull(e.chuva_24h_mm) !== null)
+		.sort((a, b) => b.chuva_24h_mm - a.chuva_24h_mm)[0];
+	const maiorVazaoMontante = estacoesMontante
+		.filter((e) => numeroOuNull(e.vazao_m3s) !== null)
+		.sort((a, b) => b.vazao_m3s - a.vazao_m3s)[0];
+
+	const referenciaMaio24 = numeroOuNull(historico?.referencia_maio24?.pico_m) ?? LIMIARES_COTA.maio24;
+	const mesesHistorico = (Array.isArray(historico?.meses) ? historico.meses : [])
+		.filter((m) => numeroOuNull(m?.maxima_m) !== null)
+		.sort((a, b) => String(a.ano_mes).localeCompare(String(b.ano_mes)));
+	const mesRecente = mesesHistorico[mesesHistorico.length - 1];
+
+	return (
+		<div className="flex flex-col gap-y-3 pt-1 animate-in fade-in duration-300">
+			<span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
+				Estação Porto de Estrela (86879300)
+			</span>
+
+			{/* DISTÂNCIA AOS LIMIARES + TRECHOS BLOQUEADOS (FICAM NA EMERGÊNCIA) */}
+			<div className="grid grid-cols-2 gap-2.5">
+				<div className="bg-slate-50 border border-slate-200/80 rounded-2xl px-3 py-2.5">
+					<span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
+						Distância aos limiares
+					</span>
+					<ul className="mt-1 space-y-0.5">
+						{limiares.map((l) => (
+							<li key={l.rotulo} className="text-[12px] font-semibold text-slate-700 flex justify-between gap-2">
+								<span className={l.cor}>{fmtBR(l.valor, 0)} m {l.rotulo}</span>
+								<span className="tabular-nums">
+									{nivel === null
+										? "—"
+										: nivel >= l.valor
+											? "atingido"
+											: `faltam ${fmtBR(l.valor - nivel, 2)} m`}
+								</span>
+							</li>
+						))}
+					</ul>
+				</div>
+				<CartaoDado
+					titulo="Trechos bloqueados"
+					valor={trechosBloqueados === null ? "sem dado" : `${trechosBloqueados}`}
+					detalhe="no nível atual, estimativa ±1,0 m por trecho"
+				/>
+			</div>
+
+			{!emergencia && (
+				<>
+					{/* CHUVA E VAZÃO NA ESTAÇÃO */}
+					<div className="grid grid-cols-2 gap-2.5">
+						<CartaoDado
+							titulo="Chuva 24h na estação"
+							valor={chuva24h ? `${chuva24h} mm` : "sem dado"}
+							detalhe={[
+								chuva48h ? `48h: ${chuva48h} mm` : null,
+								chuvaIntervalo ? `último intervalo: ${chuvaIntervalo} mm` : null,
+							].filter(Boolean).join(" • ") || null}
+						/>
+						{vazaoEstimada !== null ? (
+							<CartaoDado
+								titulo="Vazão estimada"
+								valor={`${fmtBR(vazaoEstimada, vazaoEstimada >= 100 ? 0 : 1)} m³/s`}
+								detalhe="estimativa pela curva de descarga da estação"
+							/>
+						) : (
+							<CartaoDado
+								titulo="Vazão estimada"
+								valor="—"
+								detalhe={
+									nivel !== null && nivel > 34
+										? "fora da faixa da curva de descarga (14–34 m); sem extrapolar"
+										: "disponível a partir de 14 m pela curva de descarga"
+								}
+							/>
+						)}
+					</div>
+
+					{/* QUALIDADE, ATUALIZAÇÃO E SAÚDE DA ESTAÇÃO */}
+					<div className="grid grid-cols-2 gap-2.5">
+						<CartaoDado
+							titulo="Qualidade da leitura"
+							valor={
+								qualidadeOk === true ? "OK"
+								: qualidadeOk === false ? "Sinalizada pela ANA"
+								: "sem dado"
+							}
+							detalhe={[
+								horaAtualizacao ? `atualizado às ${horaAtualizacao}` : null,
+								atrasoMin !== null ? `atraso da telemetria: ${fmtBR(atrasoMin, 0)} min` : null,
+							].filter(Boolean).join(" • ") || null}
+						/>
+						<CartaoDado
+							titulo="Saúde da estação"
+							valor={bateria ? `Bateria ${bateria} V` : "sem dado"}
+							detalhe={tempAgua ? `temperatura da água: ${tempAgua} °C` : null}
+						/>
+					</div>
+
+					{/* RESUMO A MONTANTE */}
+					{estacoesMontante.length > 0 && (
+						<div className="bg-blue-50/60 border border-blue-100 rounded-2xl px-3 py-2.5">
+							<span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 block">
+								O que vem descendo
+							</span>
+							<ul className="mt-1 space-y-0.5 text-[12px] font-semibold text-slate-700">
+								{maiorChuvaMontante && (
+									<li>
+										Maior chuva 24h: {maiorChuvaMontante.nome} ({maiorChuvaMontante.rio}) — {fmtBR(maiorChuvaMontante.chuva_24h_mm, 1)} mm
+									</li>
+								)}
+								{maiorVazaoMontante && (
+									<li>
+										Maior vazão: {maiorVazaoMontante.nome} ({maiorVazaoMontante.rio}) — {fmtBR(maiorVazaoMontante.vazao_m3s, 0)} m³/s
+									</li>
+								)}
+								<li className="text-slate-500 font-medium">
+									{estacoesMontante.length} estações a montante respondendo; painel completo na página inicial. Não é previsão.
+								</li>
+							</ul>
+						</div>
+					)}
+
+					{/* REFERÊNCIA HISTÓRICA */}
+					<div className="grid grid-cols-2 gap-2.5">
+						<CartaoDado
+							titulo="Referência maio/2024"
+							valor={`${fmtBR(referenciaMaio24, 2)} m`}
+							detalhe={
+								nivel !== null
+									? `${fmtBR(referenciaMaio24 - nivel, 2)} m acima do nível atual`
+									: "pico histórico da régua"
+							}
+						/>
+						{mesRecente && (
+							<CartaoDado
+								titulo="Máxima do mês consolidado"
+								valor={`${fmtBR(mesRecente.maxima_m, 2)} m`}
+								detalhe={`${mesRecente.ano_mes} (histórico fecha com atraso)`}
+							/>
+						)}
+					</div>
+				</>
+			)}
+		</div>
+	);
+}
+
 
 const MetricsBottomSheet = ({
 	cotaReal = null,
@@ -770,6 +1015,16 @@ const MetricsBottomSheet = ({
 										</div>
 									);
 								})()}
+
+								{/* ÁREA EXPANDIDA: DADOS DA ESTAÇÃO DE ESTRELA */}
+								{isExpanded && (
+									<DadosExpandidosEstrela
+										cotaAtual={cotaAtual}
+										cotaReal={cotaReal}
+										ruas={ruas}
+										emergencia={cotaReal !== null && cotaReal !== undefined && cotaReal >= LIMIARES_COTA.alerta}
+									/>
+								)}
 							</div>
 						)}
 
