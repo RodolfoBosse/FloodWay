@@ -104,7 +104,7 @@ export default function PortalEditorialPage({
               <span>10m</span>
               <span className="text-yellow-600">{LIMIARES_COTA.atencao}m (Atenção)</span>
               <span className="text-orange-600">{LIMIARES_COTA.alerta}m (Alerta)</span>
-              <span className="text-red-600">29,8m (Maio/24)</span>
+              <span className="text-red-600">{LIMIARES_COTA.maio24.toFixed(2).replace(".", ",")}m (Maio/24)</span>
               <span>40m</span>
             </div>
             <p className="text-[11px] text-gray-500 font-medium mt-2">
