@@ -190,7 +190,7 @@ class TelemetryTracker {
 // Instância singleton
 export const telemetry = new TelemetryTracker();
 
-// Helpers rápidos para rastreamento de domínios específicos do FloodWay
+// Helpers rápidos para rastreamento de domínios específicos do Na Cota
 export function trackPageView(pageName) {
   telemetry.track('page_view', { page: pageName });
 }

@@ -25,7 +25,7 @@ export default function TermosUsoPage({ onVoltar }) {
               Termos e Condições de Uso
             </h1>
             <p className="text-xs text-slate-500 mt-1">
-              Última atualização: Novembro de 2026 • Condições gerais de navegação no FloodWay
+              Última atualização: Novembro de 2026 • Condições gerais de navegação no Na Cota
             </p>
           </div>
         </div>
@@ -36,7 +36,7 @@ export default function TermosUsoPage({ onVoltar }) {
               <CheckCircle size={20} className="text-purple-600" /> 1. Aceitação dos Termos
             </h2>
             <p>
-              Ao acessar ou utilizar a plataforma FloodWay em quaisquer de seus dispositivos (web, desktop ou mobile), você concorda expressamente com os presentes Termos e com a nossa Política de Privacidade. Se você não concordar com qualquer termo, recomendamos que descontinue o uso do serviço.
+              Ao acessar ou utilizar a plataforma Na Cota em quaisquer de seus dispositivos (web, desktop ou mobile), você concorda expressamente com os presentes Termos e com a nossa Política de Privacidade. Se você não concordar com qualquer termo, recomendamos que descontinue o uso do serviço.
             </p>
           </section>
 
@@ -45,7 +45,7 @@ export default function TermosUsoPage({ onVoltar }) {
               <AlertCircle size={20} className="text-amber-600" /> 2. Natureza Informativa e Limitação de Responsabilidade
             </h2>
             <p>
-              O FloodWay agrega dados de telemetria de sensores públicos (CPRM, ANA, Defesa Civil) e modelos digitais de elevação do terreno (DEM). Embora nos esforcemos ao máximo para garantir acurácia e atualização contínua:
+              O Na Cota agrega dados de telemetria de sensores públicos (CPRM, ANA, Defesa Civil) e modelos digitais de elevação do terreno (DEM). Embora nos esforcemos ao máximo para garantir acurácia e atualização contínua:
             </p>
             <ul className="list-disc pl-5 space-y-1.5 text-xs sm:text-sm">
               <li>
@@ -64,7 +64,7 @@ export default function TermosUsoPage({ onVoltar }) {
               <FileText size={20} className="text-purple-600" /> 3. Propriedade Intelectual e Uso Aceitável
             </h2>
             <p>
-              A marca FloodWay, código de interface, algoritmos de cálculo de rotas e identidade visual são protegidos por legislação de propriedade intelectual. É concedida ao usuário uma licença de uso pessoal, não comercial e gratuita para consulta individual e proteção comunitária.
+              A marca Na Cota, código de interface, algoritmos de cálculo de rotas e identidade visual são protegidos por legislação de propriedade intelectual. É concedida ao usuário uma licença de uso pessoal, não comercial e gratuita para consulta individual e proteção comunitária.
             </p>
           </section>
 
@@ -77,7 +77,7 @@ export default function TermosUsoPage({ onVoltar }) {
         </div>
 
         <div className="mt-8 pt-6 border-t border-slate-100 flex justify-between items-center text-xs text-slate-400">
-          <span>© 2026 FloodWay</span>
+          <span>© 2026 Na Cota</span>
           {onVoltar && (
             <button onClick={onVoltar} className="text-blue-600 hover:underline font-medium">
               Fechar e Voltar

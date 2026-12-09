@@ -63,7 +63,7 @@ export default function InstallPWABanner() {
       setMostraGuiaIOS(true);
     } else {
       // Dispositivos onde o navegador gerencia pelo menu
-      alert('Para instalar o FloodWay:\n1. Toque nos 3 pontinhos (⋮) do seu navegador.\n2. Escolha "Instalar aplicativo" ou "Adicionar à tela inicial".');
+      alert('Para instalar o Na Cota:\n1. Toque nos 3 pontinhos (⋮) do seu navegador.\n2. Escolha "Instalar aplicativo" ou "Adicionar à tela inicial".');
     }
   };
 
@@ -86,7 +86,7 @@ export default function InstallPWABanner() {
           </div>
           <div className="min-w-0">
             <h4 className="font-extrabold text-xs text-white leading-tight">
-              Instalar o FloodWay no Celular
+              Instalar o Na Cota no Celular
             </h4>
             <p className="text-[10px] text-blue-200 truncate mt-0.5">
               Acesso rápido com ícone e alertas em tempo real

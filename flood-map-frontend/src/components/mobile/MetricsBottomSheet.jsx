@@ -792,9 +792,11 @@ const MetricsBottomSheet = ({
 					className="w-full flex items-center justify-between cursor-pointer mb-3 transition-opacity duration-300"
 					style={{ opacity: isMinimized ? 0.5 : 1 }}>
 					<div className="flex items-center gap-2">
-						<h2 className="text-[26px] font-extrabold text-gray-900 tracking-tight">
-							Lajeado RS
-						</h2>
+						<img src="/icon-192.png" alt="" className="w-9 h-9 rounded-lg" />
+						<div>
+							<h2 className="text-[22px] font-black text-[#06406e] tracking-tight leading-none">Na Cota</h2>
+							<span className="text-xs font-bold text-[#0f766e]">olha na cota • Lajeado/Estrela</span>
+						</div>
 					</div>
 					<div className="flex items-center gap-3">
 						<button
@@ -831,7 +833,7 @@ const MetricsBottomSheet = ({
 										<span className="text-[11px] font-semibold tracking-wider uppercase text-slate-500 block mb-0.5">
 											Nível do Rio Taquari
 										</span>
-										<p className="text-[34px] font-extrabold text-slate-900 leading-none tracking-tight tabular-nums">
+										<p className="text-[56px] font-black text-slate-900 leading-none tracking-tight tabular-nums">
 											{cotaReal !== null && cotaReal !== undefined ? Number(cotaReal).toFixed(2) : "—"} <span className="text-xl font-bold text-slate-500">m</span>
 										</p>
 									</div>
@@ -853,7 +855,7 @@ const MetricsBottomSheet = ({
 								{/* RÉGUA COLORIDA DO NÍVEL DO RIO ATÉ 40M COM PONTOS DE INTERESSE */}
 								{(() => {
 									const minRuler = 10;
-									const maxRuler = 40;
+									const maxRuler = 20;
 									const range = maxRuler - minRuler;
 									const getPct = (cota) => Math.min(Math.max(((Number(cota) - minRuler) / range) * 100, 0), 100);
 
@@ -914,8 +916,8 @@ const MetricsBottomSheet = ({
 												);
 											})}
 
-											{/* BARRA COLORIDA (10m até 40m) */}
-											<div className="relative w-full h-3 bg-gradient-to-r from-emerald-500 via-yellow-400 via-50% via-orange-500 to-red-600 rounded-full overflow-visible shadow-inner">
+											{/* BARRA COLORIDA (10m até 20m) */}
+											<div className="relative w-full h-3 rounded-full overflow-visible shadow-inner" style={{ background: "linear-gradient(to right,#15803d 0 50%,#d97706 50% 70%,#ea580c 70% 90%,#b91c1c 90% 100%)" }}>
 												{/* PIN DA COTA ATUAL DO RIO */}
 												<div
 													className="absolute top-1/2 -translate-y-1/2 w-4 h-4 bg-white border-2 border-gray-900 rounded-full shadow-lg transition-all duration-500 z-20"
@@ -928,13 +930,14 @@ const MetricsBottomSheet = ({
 											</div>
 
 											{/* MARCAS DE REFERÊNCIA INFERIORES */}
-											<div className="relative w-full text-[10px] font-bold text-gray-400 mt-1 flex justify-between">
+											<div className="relative w-full text-xs font-bold text-slate-600 mt-1 flex justify-between">
 												<span>10m</span>
-												<span className="text-yellow-600/80">{LIMIARES_COTA.atencao}m (Atenção)</span>
-												<span className="text-orange-600/80">{LIMIARES_COTA.alerta}m (Alerta)</span>
-												<span className="text-red-600/80">33,67m (Maio/24)</span>
-												<span>40m</span>
+												<span className="text-amber-800">{LIMIARES_COTA.atencao} Atenção</span>
+												<span className="text-orange-800">{LIMIARES_COTA.alerta} Alerta</span>
+												<span className="text-red-800">{LIMIARES_COTA.inundacao} Inund.</span>
+												<span>20m</span>
 											</div>
+											<p className="text-xs text-slate-600 font-semibold mt-1">Referência histórica: maio/2024, 33,67 m.</p>
 										</div>
 									);
 								})()}

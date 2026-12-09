@@ -37,7 +37,7 @@ export default function PoliticaPrivacidadePage({ onVoltar }) {
               <Eye size={20} className="text-blue-600" /> 1. Introdução e Compromisso
             </h2>
             <p>
-              O <strong>FloodWay</strong> (disponível em floodway.vercel.app e domínios associados) é uma plataforma civil de utilidade pública dedicada ao monitoramento hidrológico do Rio Taquari (Lajeado e Estrela - RS), simulação preventiva de inundações e roteamento de fuga seguro. Nós respeitamos profundamente a privacidade de nossos usuários e tratamos seus dados pessoais com total transparência e segurança.
+              O <strong>Na Cota</strong> (disponível em floodway.vercel.app e domínios associados) é uma plataforma civil de utilidade pública dedicada ao monitoramento hidrológico do Rio Taquari (Lajeado e Estrela - RS), simulação preventiva de inundações e roteamento de fuga seguro. Nós respeitamos profundamente a privacidade de nossos usuários e tratamos seus dados pessoais com total transparência e segurança.
             </p>
           </section>
 
@@ -110,7 +110,7 @@ export default function PoliticaPrivacidadePage({ onVoltar }) {
         </div>
 
         <div className="mt-8 pt-6 border-t border-slate-100 flex justify-between items-center text-xs text-slate-400">
-          <span>© 2026 FloodWay • Lajeado/RS</span>
+          <span>© 2026 Na Cota • Lajeado/RS</span>
           {onVoltar && (
             <button onClick={onVoltar} className="text-blue-600 hover:underline font-medium">
               Fechar e Voltar

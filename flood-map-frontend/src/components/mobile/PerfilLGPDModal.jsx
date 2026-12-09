@@ -547,7 +547,7 @@ export default function PerfilLGPDModal({
               }}
               className="hover:text-slate-900 transition"
             >
-              Sobre o FloodWay
+              Sobre o Na Cota
             </button>
             <span>•</span>
             <button
