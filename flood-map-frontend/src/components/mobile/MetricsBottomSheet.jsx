@@ -792,7 +792,7 @@ const MetricsBottomSheet = ({
 					className="w-full flex items-center justify-between cursor-pointer mb-3 transition-opacity duration-300"
 					style={{ opacity: isMinimized ? 0.5 : 1 }}>
 					<div className="flex items-center gap-2">
-						<img src="/icon-192.png" alt="" className="w-9 h-9 rounded-lg" />
+						<img src="/logo-pin.svg" alt="" className="w-9 h-9 shrink-0" />
 						<div>
 							<h2 className="text-[22px] font-black text-[#06406e] tracking-tight leading-none">Na Cota</h2>
 							<span className="text-xs font-bold text-[#0f766e]">olha na cota • Lajeado/Estrela</span>

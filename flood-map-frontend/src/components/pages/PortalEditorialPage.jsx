@@ -504,7 +504,7 @@ export default function PortalEditorialPage({
       {/* BARRA SUPERIOR CLEAN NO PADRÃO DO APP */}
       <header className="w-full bg-white/95 backdrop-blur-md border-b border-gray-100 sticky top-0 z-30 px-4 py-3 flex items-center justify-between shadow-[0_1px_8px_rgba(0,0,0,0.03)]">
         <div className="flex items-center gap-2.5">
-          <img src="/icon-192.png" alt="" className="w-10 h-10 rounded-xl shadow-sm" />
+          <img src="/logo-pin.svg" alt="" className="w-10 h-10 shrink-0" />
           <div>
             <h1 className="font-black text-lg text-[#06406e] tracking-tight leading-none">
               Na Cota
