@@ -3,6 +3,20 @@ import { ShieldCheck, Mail, Lock, User, Phone, CheckCircle, AlertCircle, X, Chev
 import { API_BASE } from '../../services/config';
 import { solicitarPermissaoNotificacao, registrarWebPushServerSide } from '../../services/notificationService';
 
+
+// Resposta vazia/não-JSON ou falha de rede nunca vira erro técnico cru na tela
+const ERRO_CONEXAO = 'Não foi possível falar com o servidor agora. Tente de novo em instantes ou entre com o Google.';
+async function lerJsonSeguro(resp) {
+  const texto = await resp.text().catch(() => '');
+  if (!texto) return null;
+  try { return JSON.parse(texto); } catch { return null; }
+}
+function erroAmigavel(err, padrao) {
+  const msg = err?.message || '';
+  if (!msg || /unexpected|json|failed to fetch|network/i.test(msg)) return ERRO_CONEXAO;
+  return msg || padrao;
+}
+
 const GOOGLE_CLIENT_ID = "805141222292-s107aoun4h2d5vgrl2381t1iseivj28v.apps.googleusercontent.com";
 
 export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo = null }) {
@@ -112,9 +126,9 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
         body: JSON.stringify({ credential: response.credential }),
       });
 
-      const data = await resp.json();
-      if (!resp.ok) {
-        throw new Error(data.erro || 'Falha ao autenticar com o Google.');
+      const data = await lerJsonSeguro(resp);
+      if (!resp.ok || !data) {
+        throw new Error(data?.erro || ERRO_CONEXAO);
       }
 
       if (data.token) {
@@ -152,7 +166,7 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
       }
 
     } catch (err) {
-      setErro(err.message || 'Erro ao conectar com Google.');
+      setErro(erroAmigavel(err, 'Erro ao conectar com Google.'));
     } finally {
       setCarregando(false);
     }
@@ -200,10 +214,10 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
         body: JSON.stringify(payload),
       });
 
-      const data = await resp.json();
+      const data = await lerJsonSeguro(resp);
 
-      if (!resp.ok) {
-        throw new Error(data.erro || 'Falha ao processar a requisição.');
+      if (!resp.ok || !data) {
+        throw new Error(data?.erro || ERRO_CONEXAO);
       }
 
       if (data.token) {
@@ -228,7 +242,7 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
       }
 
     } catch (err) {
-      setErro(err.message || 'Erro de conexão com o servidor.');
+      setErro(erroAmigavel(err, 'Erro de conexão com o servidor.'));
     } finally {
       setCarregando(false);
     }

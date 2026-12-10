@@ -80,6 +80,14 @@
       "destination": "/api/rotas?action=excluir&id=$1"
     },
     {
+      "source": "/api/v1/auth/cadastro/",
+      "destination": "/api/auth?action=cadastro"
+    },
+    {
+      "source": "/api/v1/auth/login/",
+      "destination": "/api/auth?action=login"
+    },
+    {
       "source": "/api/v1/auth/google/",
       "destination": "/api/auth?action=google"
     },
