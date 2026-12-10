@@ -4,7 +4,7 @@
  * e disparar alertas Web Push para celulares com app fechado
  * nos 4 patamares solicitados: 2m, 1m, 0.5m e ATINGIU.
  */
-import webpush from 'web-push';
+import * as webpush from 'web-push';
 import { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, getVapidDetails } from '../_vapid.js';
 import { buscarCotaOficial, FONTE_OFICIAL_LABEL } from '../_cota-oficial.js';
 import { segredoConfere } from '../_security.js';
