@@ -6,6 +6,7 @@ import { buscarDestinosCalibrados, estimarCotaTerreno } from "../../services/loc
 import { API_BASE } from "../../services/config";
 import { dispararAlertaLocal, solicitarPermissaoNotificacao, registrarWebPushServerSide } from "../../services/notificationService";
 import { LIMIARES_COTA, converterElevacaoDemParaRegua, parseDataLeitura, statusCota, textoFonteHorario } from "../../services/cotas";
+import { rotuloRota } from "../../services/roteador";
 
 /* ------------------------------------------------------------------ */
 /* Área expandida do painel: dados da estação Porto de Estrela        */
@@ -542,7 +543,7 @@ const MetricsBottomSheet = ({
 			destino_nome: textoDestino,
 			destino_coords: pontoDestino,
 			distancia: dadosRota.distancia || "0",
-			tempo: dadosRota.tempo || 5,
+			tempo: dadosRota.tempo ?? 0,
 		};
 
 		const atualizadas = [novaRotaObj, ...rotasSalvas.filter((r) => r.id !== novaRotaObj.id)];
@@ -600,10 +601,29 @@ const MetricsBottomSheet = ({
 		setter(res || []);
 	};
 
-	const isInundacao = cotaReal >= cotaInundacao;
-	const temBloqueios = dadosRota?.bloqueada || isInundacao;
-	const qtdBloqueios =
-		dadosRota?.pontosBloqueio?.length || (isInundacao ? 22 : 0);
+	const nivelBanner = simulacaoAtiva && cotaSimulada !== null && cotaSimulada !== undefined
+		? Number(cotaSimulada)
+		: cotaReal;
+	const isInundacao = nivelBanner !== null && nivelBanner !== undefined && nivelBanner >= cotaInundacao;
+	// Contagem real de trechos bloqueados na malha calibrada neste
+	// nível — nenhum número inventado quando não há dado.
+	const qtdBloqueios = useMemo(() => {
+		if (nivelBanner === null || nivelBanner === undefined || !Number.isFinite(Number(nivelBanner))) return 0;
+		let total = 0;
+		for (const rua of ruas || []) {
+			let raw = rua.coordenadas_json;
+			if (typeof raw === "string") {
+				try { raw = JSON.parse(raw); } catch (e) { continue; }
+			}
+			if (!Array.isArray(raw)) continue;
+			for (const seg of raw) {
+				const cota = converterElevacaoDemParaRegua(seg?.cota ?? null);
+				if (cota !== null && cota - Number(nivelBanner) <= 0) total++;
+			}
+		}
+		return total;
+	}, [ruas, nivelBanner]);
+	const temBloqueios = isInundacao && qtdBloqueios > 0;
 
 	// Expandido nunca sobe para baixo da barra de busca (top-3 + ~52px):
 	// reserva busca + respiro no topo e a navegação inferior (bottom-14).
@@ -630,13 +650,14 @@ const MetricsBottomSheet = ({
 
 	const abrirGoogleMaps = () => {
 		if (!pontoOrigem || !pontoDestino) return;
-		const oLat = pontoOrigem[0].toFixed(5);
-		const oLon = pontoOrigem[1].toFixed(5);
+		const origemFinal = dadosRota?.pontoInicioRota || pontoOrigem;
+		const oLat = origemFinal[0].toFixed(5);
+		const oLon = origemFinal[1].toFixed(5);
 
 		// SE O DESTINO ESTIVER ILHADO:
 		// Navega até o Ponto Seguro de Parada / Desembarque para não levar o carro para a água!
 		let destinoFinal = pontoDestino;
-		if (dadosRota && !dadosRota.segura && dadosRota.pontoParada) {
+		if (dadosRota?.pontoParada) {
 			destinoFinal = dadosRota.pontoParada;
 		}
 
@@ -666,18 +687,8 @@ const MetricsBottomSheet = ({
 
 	const abrirWaze = () => {
 		if (!pontoDestino) return;
-		// Se houver parada intermediária no desvio seguro anti-enchente, orienta para o ponto chave do desvio antes do destino
-		let alvoLat = pontoDestino[0];
-		let alvoLon = pontoDestino[1];
-
-		if (dadosRota?.coords?.length >= 6) {
-			const total = dadosRota.coords.length;
-			const pDesvio = dadosRota.coords[Math.floor(total * 0.5)];
-			alvoLat = pDesvio[0];
-			alvoLon = pDesvio[1];
-		}
-
-		const url = `https://waze.com/ul?ll=${alvoLat},${alvoLon}&navigate=yes`;
+		const alvo = dadosRota?.pontoParada || pontoDestino;
+		const url = `https://waze.com/ul?ll=${alvo[0]},${alvo[1]}&navigate=yes`;
 		window.open(url, "_blank");
 	};
 
@@ -757,7 +768,7 @@ const MetricsBottomSheet = ({
 					onClick={onAbrirRotas}
 					className="fixed left-0 right-0 pointer-events-auto bg-red-600 text-white px-5 py-2.5 rounded-t-3xl flex items-center justify-between text-xs font-semibold shadow-lg cursor-pointer">
 					<span className="font-medium text-white tracking-wide">
-						Sua rota está com bloqueios
+						Trechos bloqueados neste nível
 					</span>
 					<span className="w-5 h-5 rounded-full bg-white text-red-600 flex items-center justify-center text-[11px] font-bold shadow-sm">
 						{qtdBloqueios}
@@ -1704,7 +1715,7 @@ const MetricsBottomSheet = ({
 											window.dispatchEvent(new CustomEvent("trigger-gerar-rota"));
 										}}>
 										{calculandoRota
-											? "Calculando rota segura..."
+											? "Calculando rota..."
 											: "Calcular Rota com Desvios"}
 									</button>
 									{!calculandoRota && (!pontoOrigem || !pontoDestino) && (
@@ -1756,28 +1767,23 @@ const MetricsBottomSheet = ({
 													? "bg-emerald-50 border-emerald-200 text-emerald-800" 
 													: "bg-amber-50 border-amber-200 text-amber-900"
 											}`}>
-											{dadosRota.segura ? (
-												<div className="font-semibold">
-													🛡️ Trajeto Seguro (Desvio pelas Vias Altas)
-												</div>
-											) : (
-												<div className="space-y-1">
-													<div className="font-bold text-amber-950 flex items-center justify-center gap-1">
-														<span>⚠️</span>
-														<span>Destino Ilhado: Acesso até o Ponto Seguro</span>
-													</div>
-													{dadosRota.pontoAncoraSegura ? (
-														<p className="text-[11px] text-amber-900 leading-tight">
-															Carro até <strong>{dadosRota.pontoAncoraSegura.nomeRua}</strong> (cota {dadosRota.pontoAncoraSegura.cota}m) + <strong>{dadosRota.distanciaPeMetros}m a pé</strong> até o destino.
-														</p>
-													) : (
-														<p className="text-[11px] text-amber-900 leading-tight">
-															Bloqueio na rota a <strong>{dadosRota.distanciaPeMetros || 150}m</strong> do destino.
-														</p>
-													)}
-												</div>
+										<div className="space-y-1">
+											<div className="font-bold flex items-center justify-center gap-1">
+												<span>{dadosRota.segura ? "🛡️" : "⚠️"}</span>
+												<span>{rotuloRota(dadosRota)}</span>
+											</div>
+											{dadosRota.pontoAncoraSegura && dadosRota.distanciaRestanteMetros > 0 && (
+												<p className="text-[11px] leading-tight">
+													Ponto seco{dadosRota.pontoAncoraSegura.nomeRua ? <> em <strong>{dadosRota.pontoAncoraSegura.nomeRua}</strong></> : ""}
+													{dadosRota.pontoAncoraSegura.cota !== null && dadosRota.pontoAncoraSegura.cota !== undefined ? <> (cota estimada {String(dadosRota.pontoAncoraSegura.cota).replace(".", ",")} m)</> : ""}
+													{" "}— restam <strong>{dadosRota.distanciaRestanteMetros} m em linha reta</strong> até o destino, trecho não transitável com segurança neste nível.
+												</p>
 											)}
+											{(dadosRota.avisos || []).map((aviso, idx) => (
+												<p key={idx} className="text-[11px] leading-tight">{aviso}</p>
+											))}
 										</div>
+									</div>
 
 										{/* BOTÕES NAVEGAÇÃO EXTERNA (GOOGLE MAPS) & SALVAR FAVORITA */}
 										<div className="flex gap-2 pt-1">
