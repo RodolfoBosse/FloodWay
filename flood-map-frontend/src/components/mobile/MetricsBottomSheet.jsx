@@ -4,7 +4,7 @@ import BannerPatrocinador from "./BannerPatrocinador";
 import GoogleAdBlock from "./GoogleAdBlock";
 import { buscarDestinosCalibrados, estimarCotaTerreno } from "../../services/locaisLajeado";
 import { API_BASE } from "../../services/config";
-import { dispararAlertaLocal, solicitarPermissaoNotificacao, registrarWebPushServerSide } from "../../services/notificationService";
+import { dispararAlertaLocal, solicitarPermissaoNotificacao, registrarWebPushServerSide, mensagemPermissao } from "../../services/notificationService";
 import { LIMIARES_COTA, converterElevacaoDemParaRegua, parseDataLeitura, statusCota, textoFonteHorario } from "../../services/cotas";
 import { rotuloRota } from "../../services/roteador";
 
@@ -305,6 +305,7 @@ const MetricsBottomSheet = ({
 	const [modalSalvarRotaAberto, setModalSalvarRotaAberto] = useState(false);
 	const [nomeNovaRota, setNomeNovaRota] = useState("");
 	const [rotaParaExcluir, setRotaParaExcluir] = useState(null);
+	const [feedbackAlertas, setFeedbackAlertas] = useState(null); // { tipo: "ok"|"erro", texto }
 
 	// Estado local do slider para resposta 60fps instantânea ao arrastar o dedo
 	const [cotaLocalSlider, setCotaLocalSlider] = useState(cotaSimulada || 13.0);
@@ -1398,27 +1399,30 @@ const MetricsBottomSheet = ({
 											if (!usuario) {
 												// Alerta push é o benefício do cadastro
 												if (onAbrirAuth) onAbrirAuth();
+												else setFeedbackAlertas({ tipo: "erro", texto: "Entre na sua conta para ativar os alertas neste aparelho." });
 												return;
 											}
+											setFeedbackAlertas(null);
 											const perm = await solicitarPermissaoNotificacao();
-											if (perm === "granted") {
-												// Registra a assinatura no servidor para o celular receber alertas com app fechado
-												const servidorRegistrado = await registrarWebPushServerSide(usuario);
-
-												const primeiroLocal = usuario?.residencia?.endereco
-													? `sua casa (${usuario.residencia.endereco})`
-													: "seus locais cadastrados";
-
-												await dispararAlertaLocal(
-													`Teste de notificação: Rio Taquari em ${Number(cotaSimulada).toFixed(1)}m`,
-													servidorRegistrado
-														? `Permissão registrada para ${primeiroLocal}. Alertas automáticos ainda em preparação.`
-														: `Notificação de teste neste navegador para ${primeiroLocal}. Alertas automáticos ainda em preparação.`,
-													"teste-usuario"
-												);
-											} else {
-												alert("Alertas automáticos ainda estão em preparação. Para deixar a permissão pronta, libere as notificações nas configurações do navegador.");
+											if (perm !== "granted") {
+												setFeedbackAlertas({ tipo: "erro", texto: mensagemPermissao(perm) });
+												return;
 											}
+											// Permissão concedida: registra a assinatura no servidor
+											const registro = await registrarWebPushServerSide(usuario);
+											if (!registro.ok) {
+												setFeedbackAlertas({ tipo: "erro", texto: registro.mensagem });
+												return;
+											}
+											const primeiroLocal = usuario?.residencia?.endereco
+												? `sua casa (${usuario.residencia.endereco})`
+												: "seus locais cadastrados";
+											setFeedbackAlertas({ tipo: "ok", texto: `Permissão e aparelho registrados para ${primeiroLocal}. Alertas automáticos ainda em preparação.` });
+											await dispararAlertaLocal(
+												`Teste de notificação: Rio Taquari em ${Number(cotaSimulada).toFixed(1)}m`,
+												`Permissão registrada para ${primeiroLocal}. Alertas automáticos ainda em preparação.`,
+												"teste-usuario"
+											);
 										}}
 										className="w-full py-2.5 px-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold transition flex items-center justify-center gap-2 active:scale-98 shadow-sm"
 									>
@@ -1426,6 +1430,11 @@ const MetricsBottomSheet = ({
 										<span>Alertas no celular em preparação</span>
 									</button>
 								</div>
+								{feedbackAlertas && (
+									<p className={`text-[11px] leading-relaxed rounded-xl px-3 py-2 border ${feedbackAlertas.tipo === "ok" ? "bg-emerald-50 border-emerald-200 text-emerald-800" : "bg-amber-50 border-amber-200 text-amber-800"}`}>
+										{feedbackAlertas.texto}
+									</p>
+								)}
 							</div>
 						)}
 

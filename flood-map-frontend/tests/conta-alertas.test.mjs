@@ -108,6 +108,8 @@ ok('perfil persiste no KV', r.body.perfil.endereco === 'Rua X, 1');
 
 // Push: sem sessão 401; com sessão grava no KV; local sem cota descartado
 const sub = { endpoint: 'https://push.ex.com/abc', keys: { p256dh: 'k', auth: 'a' } };
+r = mockRes(); await inscrever(req('GET', ''), r);
+ok('GET inscrição devolve chave VAPID configurada', r.statusCode === 200 && r.body.configurado === true && !!r.body.publicKey);
 r = mockRes(); await inscrever(req('POST', '', { subscription: sub, locais: [{ nome: 'Casa', cota: 18 }] }), r);
 ok('push sem sessão 401', r.statusCode === 401);
 r = mockRes(); await inscrever(req('POST', '', { subscription: sub, locais: [{ nome: 'Casa', cota: 18 }, { nome: 'Sem cota', cota: null }] }, tokenA), r);

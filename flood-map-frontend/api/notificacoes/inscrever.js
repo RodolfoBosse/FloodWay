@@ -5,7 +5,7 @@
  * GET devolve a chave pública VAPID.
  */
 import { setSecureCorsHeaders, checkRateLimit } from '../_security.js';
-import { VAPID_PUBLIC_KEY } from '../_vapid.js';
+import { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY } from '../_vapid.js';
 import { configKv, validarSessao, salvarAssinaturaPush, removerAssinaturaPush } from '../_conta.js';
 
 function sanitizarLocais(locais) {
@@ -29,8 +29,20 @@ export default async function handler(req, res) {
   setSecureCorsHeaders(req, res, 'GET,POST,OPTIONS,DELETE');
   if (req.method === 'OPTIONS') return res.status(200).end();
 
+  // Sem par VAPID no ambiente não existe assinatura possível: erro
+  // explícito em vez de publicKey vazia (que fazia o clique não fazer nada).
+  const vapidConfigurado = Boolean(VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY);
   if (req.method === 'GET') {
-    return res.status(200).json({ status: 'ok', publicKey: VAPID_PUBLIC_KEY });
+    if (!vapidConfigurado) {
+      return res.status(503).json({
+        erro: 'Os alertas ainda não estão configurados no servidor. Tente de novo mais tarde.',
+        configurado: false,
+      });
+    }
+    return res.status(200).json({ status: 'ok', publicKey: VAPID_PUBLIC_KEY, configurado: true });
+  }
+  if (!vapidConfigurado) {
+    return res.status(503).json({ erro: 'Os alertas ainda não estão configurados no servidor. Tente de novo mais tarde.' });
   }
 
   if (!checkRateLimit(req, 60, 60)) {

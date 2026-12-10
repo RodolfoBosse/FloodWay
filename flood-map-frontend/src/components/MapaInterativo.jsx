@@ -18,6 +18,7 @@ import AuthLGPDModal from "./mobile/AuthLGPDModal";
 import { buscarDestinosCalibrados, estimarCotaTerreno, LOCAIS_OFICIAIS_LAJEADO } from "../services/locaisLajeado";
 import { LIMIARES_COTA, converterElevacaoDemParaRegua, formatarMargemFaixa } from "../services/cotas";
 import { construirGrafo, calcularRota, avaliarRotaExterna, rotuloRota } from "../services/roteador";
+import { registrarWebPushServerSide, mensagemPermissao } from "../services/notificationService";
 
 const ESTILOS_RUA = {
 	alagada: { color: "#dc2626", weight: 5.5, opacity: 1.0, dashArray: "8,4" },
@@ -366,21 +367,26 @@ const MapaInterativo = ({
 
 	const ativarNotificacoesPush = async () => {
 		if (!("Notification" in window)) {
-			alert("Seu navegador não suporta notificações Push.");
+			alert(mensagemPermissao("unsupported"));
 			return;
 		}
-
 		const perm = await Notification.requestPermission();
 		setPermissaoPush(perm);
-
-		if (perm === "granted") {
-			dispararNotificacaoLocal(
-				"Permissão de notificação registrada",
-				"Alertas automáticos ainda estão em preparação e não estão ativos. A permissão fica pronta para quando ligarmos.",
-			);
-		} else {
-			alert("Permissão de notificações não autorizada no navegador.");
+		if (perm !== "granted") {
+			alert(mensagemPermissao(perm));
+			return;
 		}
+		// Permissão concedida não basta: assina e registra no servidor,
+		// com o motivo exato se algo faltar (nunca silêncio ao clicar).
+		const registro = await registrarWebPushServerSide(usuario);
+		if (!registro.ok) {
+			alert(registro.mensagem);
+			return;
+		}
+		dispararNotificacaoLocal(
+			"Permissão de notificação registrada",
+			"Aparelho registrado. Alertas automáticos ainda estão em preparação e não estão ativos.",
+		);
 	};
 
 	const dispararNotificacaoLocal = (titulo, mensagem) => {
