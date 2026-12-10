@@ -7,7 +7,8 @@
     "coords": [
       -29.44399,
       -51.95545
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Tombado",
@@ -17,7 +18,8 @@
     "coords": [
       -29.46686,
       -51.96251
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Farmácia Panvel",
@@ -27,7 +29,8 @@
     "coords": [
       -29.46428,
       -51.96449
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Carmelito e Beto",
@@ -37,7 +40,8 @@
     "coords": [
       -29.46693,
       -51.96274
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Garagem da Julyo",
@@ -47,7 +51,8 @@
     "coords": [
       -29.46606,
       -51.96297
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Polly Dog",
@@ -57,7 +62,8 @@
     "coords": [
       -29.46786,
       -51.96309
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Bombeiros",
@@ -67,7 +73,8 @@
     "coords": [
       -29.44826,
       -51.98151
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Weiand Turis Hotel",
@@ -77,7 +84,8 @@
     "coords": [
       -29.45941,
       -51.97712
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Pimentas Bar",
@@ -87,7 +95,8 @@
     "coords": [
       -29.45628,
       -51.96647
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Farol Lanches",
@@ -97,27 +106,30 @@
     "coords": [
       -29.45645,
       -51.96703
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Posto Pflug",
     "tipo": "posto",
     "categoria": "Posto de Combustível",
-    "detalhe": "Lajeado/RS (Posto de Combustível)",
+    "detalhe": "Estrela/RS (Posto de Combustível)",
     "coords": [
       -29.49051,
       -51.91438
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
-    "nome": "ES015 Igreja Católica Linha Novo Paraíso",
+    "nome": "Igreja Católica Linha Novo Paraíso",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.49634,
       -51.91846
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Zallon Hotel Executivo",
@@ -127,57 +139,63 @@
     "coords": [
       -29.45357,
       -51.96598
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Posto Tradição",
     "tipo": "posto",
     "categoria": "Posto de Combustível",
-    "detalhe": "Lajeado/RS (Posto de Combustível)",
+    "detalhe": "Estrela/RS (Posto de Combustível)",
     "coords": [
       -29.4917,
       -51.96012
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Igreja Adventista",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.48938,
       -51.96085
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Polícia Civil",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.49625,
       -51.96534
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Colégio Martin Luther",
     "tipo": "escola",
     "categoria": "Educação",
-    "detalhe": "Rua Nilo Pecanha, 104 - Oriental",
+    "detalhe": "Rua Nilo Pecanha, 104 - Oriental - Estrela/RS",
     "coords": [
       -29.49319,
       -51.96388
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Posto Charrua",
     "tipo": "posto",
     "categoria": "Posto de Combustível",
-    "detalhe": "Lajeado/RS (Posto de Combustível)",
+    "detalhe": "Estrela/RS (Posto de Combustível)",
     "coords": [
       -29.48864,
       -51.95923
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Ponto de táxi",
@@ -187,7 +205,8 @@
     "coords": [
       -29.46734,
       -51.96303
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Oi",
@@ -197,17 +216,19 @@
     "coords": [
       -29.47043,
       -51.96155
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Paróquia São Cristóvão",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.48636,
       -51.95326
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Caixa Econômica Federal",
@@ -217,7 +238,8 @@
     "coords": [
       -29.45767,
       -51.97276
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Farmácia Mais Econômica",
@@ -227,117 +249,129 @@
     "coords": [
       -29.46435,
       -51.96467
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Estação do Carro",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Avenida Rio Branco, 874 - Oriental",
+    "detalhe": "Avenida Rio Branco, 874 - Oriental - Estrela/RS",
     "coords": [
       -29.49102,
       -51.96033
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Ponto Econômico",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.49992,
       -51.96534
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Hermes e Leonardo",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.49856,
       -51.96381
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Banrisul",
     "tipo": "banco",
     "categoria": "Banco",
-    "detalhe": "Lajeado/RS (Banco)",
+    "detalhe": "Arroio do Meio/RS (Banco)",
     "coords": [
       -29.40027,
       -51.94562
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Correios",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Arroio do Meio/RS (Estabelecimento)",
     "coords": [
       -29.40248,
       -51.94404
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Sicredi",
     "tipo": "banco",
     "categoria": "Banco",
-    "detalhe": "Lajeado/RS (Banco)",
+    "detalhe": "Arroio do Meio/RS (Banco)",
     "coords": [
       -29.4018,
       -51.94392
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Banco do Brasil",
     "tipo": "banco",
     "categoria": "Banco",
-    "detalhe": "Lajeado/RS (Banco)",
+    "detalhe": "Arroio do Meio/RS (Banco)",
     "coords": [
       -29.40341,
       -51.94402
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Escola Estadual Guararapes",
     "tipo": "escola",
     "categoria": "Educação",
-    "detalhe": "Lajeado/RS (Educação)",
+    "detalhe": "Arroio do Meio/RS (Educação)",
     "coords": [
       -29.40007,
       -51.947
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Prefeitura Municipal de Arroio do Meio",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Arroio do Meio/RS (Estabelecimento)",
     "coords": [
       -29.40137,
       -51.94483
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Hotel Moinho da Luz",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Arroio do Meio/RS (Estabelecimento)",
     "coords": [
       -29.40337,
       -51.94244
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Mercado Arroiomeense",
     "tipo": "mercado",
     "categoria": "Supermercado",
-    "detalhe": "Lajeado/RS (Supermercado)",
+    "detalhe": "Arroio do Meio/RS (Supermercado)",
     "coords": [
       -29.40207,
       -51.94201
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Pipa Jhow",
@@ -347,47 +381,52 @@
     "coords": [
       -29.44364,
       -51.95717
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Comida caseira",
     "tipo": "restaurante",
     "categoria": "Alimentação",
-    "detalhe": "Lajeado/RS (Alimentação)",
+    "detalhe": "Estrela/RS (Alimentação)",
     "coords": [
       -29.48137,
       -51.96216
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Bar do Zé",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.4813,
       -51.96308
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Barden Eletromóveis",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Rua Doutor João Carlos Machado, 681",
+    "detalhe": "Rua Doutor João Carlos Machado, 681 - Arroio do Meio/RS",
     "coords": [
       -29.40122,
       -51.94456
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Loja Barden",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Rua Doutor João Carlos Machado, 647",
+    "detalhe": "Rua Doutor João Carlos Machado, 647 - Arroio do Meio/RS",
     "coords": [
       -29.40146,
       -51.94432
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Magia Íntima",
@@ -397,7 +436,8 @@
     "coords": [
       -29.44964,
       -51.96598
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Itaú",
@@ -407,27 +447,30 @@
     "coords": [
       -29.46585,
       -51.96376
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Mercado Bom Gosto",
     "tipo": "mercado",
     "categoria": "Supermercado",
-    "detalhe": "ERS-130",
+    "detalhe": "ERS-130 - Arroio do Meio/RS",
     "coords": [
       -29.41126,
       -51.96132
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "SLG KAR",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Rua São Cristóvão",
+    "detalhe": "Rua São Cristóvão - Arroio do Meio/RS",
     "coords": [
       -29.41129,
       -51.96171
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Agência de Correios Florestal",
@@ -437,7 +480,8 @@
     "coords": [
       -29.45027,
       -51.97552
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Agência de Correios Lajeado",
@@ -447,7 +491,8 @@
     "coords": [
       -29.46515,
       -51.96603
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Lajeado Rent a Car",
@@ -457,7 +502,8 @@
     "coords": [
       -29.45246,
       -51.96344
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Posto do Arco",
@@ -467,7 +513,8 @@
     "coords": [
       -29.44202,
       -51.97137
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Ultra",
@@ -477,17 +524,19 @@
     "coords": [
       -29.46409,
       -51.98844
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Oficina do Gerson",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Arroio do Meio/RS (Estabelecimento)",
     "coords": [
       -29.40406,
       -51.94274
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Off Lounge",
@@ -497,27 +546,30 @@
     "coords": [
       -29.44741,
       -51.9429
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Balneário da Cascalheira",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Arroio do Meio/RS (Estabelecimento)",
     "coords": [
       -29.41357,
       -51.91863
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Rodoviária de Arroio do Meio",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Rua João Carlos Machado, 489 - Centro",
+    "detalhe": "Rua João Carlos Machado, 489 - Centro - Arroio do Meio/RS",
     "coords": [
       -29.40243,
       -51.9432
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Itaú",
@@ -527,7 +579,8 @@
     "coords": [
       -29.46407,
       -51.96481
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Sicredi",
@@ -537,7 +590,8 @@
     "coords": [
       -29.44681,
       -51.96336
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Tombado",
@@ -547,7 +601,8 @@
     "coords": [
       -29.46673,
       -51.96246
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Polícia Rodoviária Federal",
@@ -557,27 +612,30 @@
     "coords": [
       -29.43299,
       -52.00866
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Lotário Thomas",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Arroio do Meio/RS (Estabelecimento)",
     "coords": [
       -29.41436,
       -51.96211
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Sorvecrem",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "ERS-130, 978",
+    "detalhe": "ERS-130, 978 - Arroio do Meio/RS",
     "coords": [
       -29.41317,
       -51.96307
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "LT Imóveis",
@@ -587,7 +645,8 @@
     "coords": [
       -29.45617,
       -51.97035
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Dom Lion Chocolates Finos",
@@ -597,7 +656,8 @@
     "coords": [
       -29.45112,
       -51.98296
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Arcoplex Cinemas",
@@ -607,117 +667,129 @@
     "coords": [
       -29.44941,
       -51.96895
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Bradesco",
     "tipo": "banco",
     "categoria": "Banco",
-    "detalhe": "Lajeado/RS (Banco)",
+    "detalhe": "Arroio do Meio/RS (Banco)",
     "coords": [
       -29.40065,
       -51.94701
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Cabeleireiro Henn",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Arroio do Meio/RS (Estabelecimento)",
     "coords": [
       -29.4022,
       -51.9435
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Farmácia Carisfarma",
     "tipo": "hospital",
     "categoria": "Saúde",
-    "detalhe": "Lajeado/RS (Saúde)",
+    "detalhe": "Arroio do Meio/RS (Saúde)",
     "coords": [
       -29.40194,
       -51.94187
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Farmácia Drogativa",
     "tipo": "hospital",
     "categoria": "Saúde",
-    "detalhe": "Lajeado/RS (Saúde)",
+    "detalhe": "Arroio do Meio/RS (Saúde)",
     "coords": [
       -29.40461,
       -51.94372
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Farmácia Agafarma",
     "tipo": "hospital",
     "categoria": "Saúde",
-    "detalhe": "Rua Júlio de Castilhos",
+    "detalhe": "Rua Júlio de Castilhos - Arroio do Meio/RS",
     "coords": [
       -29.40222,
       -51.94643
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Farmácia Noite e Dia",
     "tipo": "hospital",
     "categoria": "Saúde",
-    "detalhe": "Lajeado/RS (Saúde)",
+    "detalhe": "Arroio do Meio/RS (Saúde)",
     "coords": [
       -29.40051,
       -51.94535
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Hotel Central",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Arroio do Meio/RS (Estabelecimento)",
     "coords": [
       -29.40198,
       -51.94345
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Mercado Airton",
     "tipo": "mercado",
     "categoria": "Supermercado",
-    "detalhe": "Lajeado/RS (Supermercado)",
+    "detalhe": "Arroio do Meio/RS (Supermercado)",
     "coords": [
       -29.40015,
       -51.94759
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Kadernus",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Arroio do Meio/RS (Estabelecimento)",
     "coords": [
       -29.40212,
       -51.94359
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Agrícola Maná",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Arroio do Meio/RS (Estabelecimento)",
     "coords": [
       -29.41013,
       -51.96039
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Polícia Civil",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Arroio do Meio/RS (Estabelecimento)",
     "coords": [
       -29.40033,
       -51.94754
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Posto Codorna",
@@ -727,7 +799,8 @@
     "coords": [
       -29.4333,
       -52.01008
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Padaria Suiça",
@@ -737,107 +810,118 @@
     "coords": [
       -29.45869,
       -51.96971
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Lojas Bade",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Arroio do Meio/RS (Estabelecimento)",
     "coords": [
       -29.4003,
       -51.94597
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Loja Kist",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Arroio do Meio/RS (Estabelecimento)",
     "coords": [
       -29.40196,
       -51.94375
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Loja do Alemão",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Arroio do Meio/RS (Estabelecimento)",
     "coords": [
       -29.40171,
       -51.94351
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Lojas Lebes",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Arroio do Meio/RS (Estabelecimento)",
     "coords": [
       -29.4029,
       -51.94248
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Imobiliária Joner",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Arroio do Meio/RS (Estabelecimento)",
     "coords": [
       -29.40031,
       -51.94741
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Imobiliária Porte",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Arroio do Meio/RS (Estabelecimento)",
     "coords": [
       -29.4004,
       -51.9473
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Tabelionato",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Arroio do Meio/RS (Estabelecimento)",
     "coords": [
       -29.40047,
       -51.94723
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Registro de Imóveis Thomas",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Arroio do Meio/RS (Estabelecimento)",
     "coords": [
       -29.40109,
       -51.94617
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "CRVA",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Arroio do Meio/RS (Estabelecimento)",
     "coords": [
       -29.40101,
       -51.94628
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Centro Clínico São José",
     "tipo": "hospital",
     "categoria": "Saúde",
-    "detalhe": "Rua Júlio de Castilhos, 388 - Centro",
+    "detalhe": "Rua Júlio de Castilhos, 388 - Centro - Arroio do Meio/RS",
     "coords": [
       -29.40201,
       -51.9471
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Girazzi Peças",
@@ -847,37 +931,41 @@
     "coords": [
       -29.44035,
       -51.98931
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Pedrotti Padaria E Confeitaria",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Rua Visconde do Rio Branco, 636",
+    "detalhe": "Rua Visconde do Rio Branco, 636 - Arroio do Meio/RS",
     "coords": [
       -29.4021,
       -51.94541
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Museu Público Municipal de Arroio do Meio",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Arroio do Meio/RS (Estabelecimento)",
     "coords": [
       -29.40225,
       -51.94523
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Comercial Elétrica Scheibler",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Rua Nicolau Kaffer, 354 - Barra do Forqueta",
+    "detalhe": "Rua Nicolau Kaffer, 354 - Barra do Forqueta - Arroio do Meio/RS",
     "coords": [
       -29.41572,
       -51.95872
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Aspen Executive Hotel",
@@ -887,7 +975,8 @@
     "coords": [
       -29.45109,
       -51.96486
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Dillon Bohrer",
@@ -897,7 +986,8 @@
     "coords": [
       -29.44916,
       -51.9635
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Flores & Flores - Floricultura",
@@ -907,7 +997,8 @@
     "coords": [
       -29.45595,
       -51.96491
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "J.A. Spohr Lajeado",
@@ -917,7 +1008,8 @@
     "coords": [
       -29.45398,
       -51.95963
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Toyota Motolândia",
@@ -927,7 +1019,8 @@
     "coords": [
       -29.44264,
       -51.97016
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Motomecânica",
@@ -937,7 +1030,8 @@
     "coords": [
       -29.45256,
       -51.96693
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "O Pastelão",
@@ -947,7 +1041,8 @@
     "coords": [
       -29.46203,
       -51.96722
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Pramius",
@@ -957,7 +1052,8 @@
     "coords": [
       -29.46541,
       -51.96473
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Restaurante e Pizzaria Moenda",
@@ -967,7 +1063,8 @@
     "coords": [
       -29.4648,
       -51.96378
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Sicredi Vale do Taquari RS",
@@ -977,7 +1074,8 @@
     "coords": [
       -29.44706,
       -51.96451
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Unimed Vales do Taquari e Rio Pardo",
@@ -987,7 +1085,8 @@
     "coords": [
       -29.44677,
       -51.96522
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Valecross - Honda Dream",
@@ -997,7 +1096,8 @@
     "coords": [
       -29.45301,
       -51.96673
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Valecross",
@@ -1007,7 +1107,8 @@
     "coords": [
       -29.45458,
       -51.9673
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Academia Musical Êxitus",
@@ -1017,7 +1118,8 @@
     "coords": [
       -29.45452,
       -51.96431
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Motel Cascata da Pedra",
@@ -1027,7 +1129,8 @@
     "coords": [
       -29.45538,
       -51.96059
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "DEX Motos e Veículos",
@@ -1037,7 +1140,8 @@
     "coords": [
       -29.45443,
       -51.9644
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Lar Santa Rita de Cássia",
@@ -1047,7 +1151,8 @@
     "coords": [
       -29.45612,
       -51.95571
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Minato Mirai",
@@ -1057,7 +1162,8 @@
     "coords": [
       -29.46218,
       -51.95859
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Motel Monn Cherry",
@@ -1067,7 +1173,8 @@
     "coords": [
       -29.42618,
       -51.96774
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Sorvetes Kelly",
@@ -1077,7 +1184,8 @@
     "coords": [
       -29.43792,
       -51.97286
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Criah - Coletivo de Arte, Ecologia e Espiritualidade",
@@ -1087,17 +1195,19 @@
     "coords": [
       -29.46655,
       -51.96424
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Agripeças",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "ERS-130, 783",
+    "detalhe": "ERS-130, 783 - Arroio do Meio/RS",
     "coords": [
       -29.41382,
       -51.96213
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Restaurante Luigi",
@@ -1107,7 +1217,8 @@
     "coords": [
       -29.44486,
       -51.98082
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Matriz Lojas Benoit",
@@ -1117,7 +1228,8 @@
     "coords": [
       -29.45431,
       -51.96782
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Casa das Fechaduras",
@@ -1127,7 +1239,8 @@
     "coords": [
       -29.46609,
       -51.959
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Pastelaria do Rei",
@@ -1137,7 +1250,8 @@
     "coords": [
       -29.45565,
       -51.96776
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Lajevet",
@@ -1147,7 +1261,8 @@
     "coords": [
       -29.49533,
       -51.97381
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Posto de Lavagem Classe A",
@@ -1157,27 +1272,30 @@
     "coords": [
       -29.44596,
       -51.96309
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Restaurante do Baldo",
     "tipo": "restaurante",
     "categoria": "Alimentação",
-    "detalhe": "Lajeado/RS (Alimentação)",
+    "detalhe": "Arroio do Meio/RS (Alimentação)",
     "coords": [
       -29.40078,
       -51.94687
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Clínica Kerbes",
     "tipo": "hospital",
     "categoria": "Saúde",
-    "detalhe": "Lajeado/RS (Saúde)",
+    "detalhe": "Arroio do Meio/RS (Saúde)",
     "coords": [
       -29.40276,
       -51.94474
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "EMEF Campestre",
@@ -1187,17 +1305,19 @@
     "coords": [
       -29.43836,
       -51.97512
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Ki-Ponto Lanches",
     "tipo": "restaurante",
     "categoria": "Alimentação",
-    "detalhe": "Rua Visconde do Rio Branco",
+    "detalhe": "Rua Visconde do Rio Branco - Arroio do Meio/RS",
     "coords": [
       -29.40315,
       -51.94428
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Monumento ao Imigrante",
@@ -1207,37 +1327,41 @@
     "coords": [
       -29.45298,
       -51.96636
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Floricultura SM",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Arroio do Meio/RS (Estabelecimento)",
     "coords": [
       -29.40328,
       -51.94413
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Restaurante e Lancheria do Vale",
     "tipo": "restaurante",
     "categoria": "Alimentação",
-    "detalhe": "Rua José Wunibaldo Thomas",
+    "detalhe": "Rua José Wunibaldo Thomas - Arroio do Meio/RS",
     "coords": [
       -29.40431,
       -51.95876
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "LS Artesanatos",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Arroio do Meio/RS (Estabelecimento)",
     "coords": [
       -29.40977,
       -51.96406
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Iveco",
@@ -1247,7 +1371,8 @@
     "coords": [
       -29.43381,
       -52.00375
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Restaurante 22",
@@ -1257,47 +1382,52 @@
     "coords": [
       -29.44904,
       -51.94684
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Fruteira",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Arroio do Meio/RS (Estabelecimento)",
     "coords": [
       -29.41468,
       -51.96335
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Ellus Motel",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.47528,
       -51.88528
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Boate Flerte",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.47683,
       -51.88494
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Motel Fantasy",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.48884,
       -51.91014
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Salão do Reino das Testemunhas de Jeová",
@@ -1307,7 +1437,8 @@
     "coords": [
       -29.44553,
       -51.97354
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Buddha Sushi Lounge",
@@ -1317,17 +1448,19 @@
     "coords": [
       -29.44556,
       -51.94997
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Igreja Nossa Senhora do Rosário",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.48587,
       -51.8943
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Interact Bridges",
@@ -1337,7 +1470,8 @@
     "coords": [
       -29.44905,
       -51.94414
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Retta Tecnologia",
@@ -1347,7 +1481,8 @@
     "coords": [
       -29.44913,
       -51.94423
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Teatro Univates",
@@ -1357,7 +1492,8 @@
     "coords": [
       -29.44551,
       -51.95355
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Biblioteca Univates",
@@ -1367,47 +1503,52 @@
     "coords": [
       -29.44573,
       -51.95315
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "GZT",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Rua Coronel Mussnich, 10 - Centro",
+    "detalhe": "Rua Coronel Mussnich, 10 - Centro - Estrela/RS",
     "coords": [
       -29.49724,
       -51.96331
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Lojas Lebes",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Rua Coronel Mussnich, 18 - Centro",
+    "detalhe": "Rua Coronel Mussnich, 18 - Centro - Estrela/RS",
     "coords": [
       -29.49741,
       -51.96332
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Lojas Becker",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.49752,
       -51.96333
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Filtrobom Comércio Autopeças",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.49641,
       -51.95027
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "L’amour Motel",
@@ -1417,117 +1558,129 @@
     "coords": [
       -29.4654,
       -51.95167
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Lojas Benoit",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Rua Coronel Mussnich, 68 - Centro",
+    "detalhe": "Rua Coronel Mussnich, 68 - Centro - Estrela/RS",
     "coords": [
       -29.49808,
       -51.96345
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "A Mobília",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Rua Coronel Mussnich, 68 - Centro",
+    "detalhe": "Rua Coronel Mussnich, 68 - Centro - Estrela/RS",
     "coords": [
       -29.49823,
       -51.96347
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Salão Do Reino Das Testemunhas De Jeová",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Rua Coronel Britto, 496 - Centro",
+    "detalhe": "Rua Coronel Britto, 496 - Centro - Estrela/RS",
     "coords": [
       -29.49971,
       -51.95879
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Cachorrão Carmelito e Beto",
     "tipo": "restaurante",
     "categoria": "Alimentação",
-    "detalhe": "Avenida Rio Branco, 863 - Estados",
+    "detalhe": "Avenida Rio Branco, 863 - Estados - Estrela/RS",
     "coords": [
       -29.49136,
       -51.95993
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Bauru Lanches",
     "tipo": "restaurante",
     "categoria": "Alimentação",
-    "detalhe": "Rua Arnaldo Balve",
+    "detalhe": "Rua Arnaldo Balve - Estrela/RS",
     "coords": [
       -29.49289,
       -51.96126
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Farmácias São João",
     "tipo": "hospital",
     "categoria": "Saúde",
-    "detalhe": "Avenida Rio Branco",
+    "detalhe": "Avenida Rio Branco - Estrela/RS",
     "coords": [
       -29.49327,
       -51.96136
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Atacadão do Sorvete Eskimó",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Avenida Rio Branco, 662 - Oriental",
+    "detalhe": "Avenida Rio Branco, 662 - Oriental - Estrela/RS",
     "coords": [
       -29.49295,
       -51.96125
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Di Nápoli",
     "tipo": "restaurante",
     "categoria": "Alimentação",
-    "detalhe": "Avenida Rio Branco, 728 - Estados",
+    "detalhe": "Avenida Rio Branco, 728 - Estados - Estrela/RS",
     "coords": [
       -29.49277,
       -51.96074
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Restaurante Terraço",
     "tipo": "restaurante",
     "categoria": "Alimentação",
-    "detalhe": "Avenida Rio Branco, 461 - Estados",
+    "detalhe": "Avenida Rio Branco, 461 - Estados - Estrela/RS",
     "coords": [
       -29.49268,
       -51.96069
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Vilanova Auto Elétrica",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Avenida Rio Branco - Estados",
+    "detalhe": "Avenida Rio Branco - Estados - Estrela/RS",
     "coords": [
       -29.49233,
       -51.96046
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Mega Lancheria Pizzaria",
     "tipo": "restaurante",
     "categoria": "Alimentação",
-    "detalhe": "Avenida Rio Branco, 765 - Estados",
+    "detalhe": "Avenida Rio Branco, 765 - Estados - Estrela/RS",
     "coords": [
       -29.49238,
       -51.96047
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Restaurante Bocatto",
@@ -1537,7 +1690,8 @@
     "coords": [
       -29.44503,
       -51.95674
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Box Locadora Lajeado",
@@ -1547,7 +1701,8 @@
     "coords": [
       -29.45523,
       -51.96681
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Bendito Pub",
@@ -1557,7 +1712,8 @@
     "coords": [
       -29.44531,
       -51.94982
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Bierdron",
@@ -1567,7 +1723,8 @@
     "coords": [
       -29.45844,
       -51.97001
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Croasonho",
@@ -1577,7 +1734,8 @@
     "coords": [
       -29.46061,
       -51.96566
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Padaria, Confeitaria e Café Pão Quente",
@@ -1587,7 +1745,8 @@
     "coords": [
       -29.46118,
       -51.96506
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Restaurante Barranco",
@@ -1597,7 +1756,8 @@
     "coords": [
       -29.47037,
       -51.96152
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Amor Animal Pet Shop",
@@ -1607,7 +1767,8 @@
     "coords": [
       -29.43732,
       -51.97159
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "X Delivery Lajeado",
@@ -1617,17 +1778,19 @@
     "coords": [
       -29.45456,
       -51.96644
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Mercado e Açougue JL",
     "tipo": "mercado",
     "categoria": "Supermercado",
-    "detalhe": "Rua Afonso Schneider, 842 - Barra do Forqueta",
+    "detalhe": "Rua Afonso Schneider, 842 - Barra do Forqueta - Arroio do Meio/RS",
     "coords": [
       -29.40769,
       -51.9663
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Charrua",
@@ -1637,7 +1800,8 @@
     "coords": [
       -29.44127,
       -51.97285
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Pousada Vó Odete",
@@ -1647,7 +1811,8 @@
     "coords": [
       -29.46178,
       -51.97295
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Renova Bombas Injetoras LTDA",
@@ -1657,7 +1822,8 @@
     "coords": [
       -29.45035,
       -51.97601
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Wallerius Seguros",
@@ -1667,27 +1833,30 @@
     "coords": [
       -29.4552,
       -51.96417
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "EMEF Pinheiros",
     "tipo": "escola",
     "categoria": "Educação",
-    "detalhe": "Lajeado/RS (Educação)",
+    "detalhe": "Estrela/RS (Educação)",
     "coords": [
       -29.49592,
       -51.94711
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "EMEI Espaço de Sonhos",
     "tipo": "escola",
     "categoria": "Educação",
-    "detalhe": "Lajeado/RS (Educação)",
+    "detalhe": "Estrela/RS (Educação)",
     "coords": [
       -29.4956,
       -51.94488
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Escola Estadual de Ensino Médio Santo Antônio",
@@ -1697,17 +1866,19 @@
     "coords": [
       -29.48478,
       -51.98787
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Márcia Souza Espaço da Beleza",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Rua São Cristóvão, 686",
+    "detalhe": "Rua São Cristóvão, 686 - Arroio do Meio/RS",
     "coords": [
       -29.40802,
       -51.9672
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Mimado da Montanha Pet Shop",
@@ -1717,27 +1888,30 @@
     "coords": [
       -29.44788,
       -51.98305
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Comercial Gaúcha (FECHADO)",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.49051,
       -51.95961
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "CenterCar",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Rua Visconde do Rio Branco, 120",
+    "detalhe": "Rua Visconde do Rio Branco, 120 - Arroio do Meio/RS",
     "coords": [
       -29.40568,
       -51.94151
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Achei Fácil - Rede de Negócios",
@@ -1747,17 +1921,19 @@
     "coords": [
       -29.46809,
       -51.96429
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Lojas Certel",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Rua Doutor João Carlos Machado, 1114 - Centro",
+    "detalhe": "Rua Doutor João Carlos Machado, 1114 - Centro - Arroio do Meio/RS",
     "coords": [
       -29.40448,
       -51.94117
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Super Lojão - Ponto do Real",
@@ -1767,17 +1943,19 @@
     "coords": [
       -29.46606,
       -51.96556
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Consisa",
     "tipo": "escola",
     "categoria": "Educação",
-    "detalhe": "Rua Coronel Britto, 1005 - Imigrantes",
+    "detalhe": "Rua Coronel Britto, 1005 - Imigrantes - Estrela/RS",
     "coords": [
       -29.49667,
       -51.95635
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Bufalera",
@@ -1787,137 +1965,163 @@
     "coords": [
       -29.46195,
       -51.95858
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "ES196",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.44605,
       -51.88289
-    ]
+    ],
+    "cidade": "Estrela",
+    "oculto_busca": true
   },
   {
     "nome": "ES242",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.48878,
       -51.91016
-    ]
+    ],
+    "cidade": "Estrela",
+    "oculto_busca": true
   },
   {
     "nome": "ES241",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.47522,
       -51.88528
-    ]
+    ],
+    "cidade": "Estrela",
+    "oculto_busca": true
   },
   {
     "nome": "ES222",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.47672,
       -51.88512
-    ]
+    ],
+    "cidade": "Estrela",
+    "oculto_busca": true
   },
   {
     "nome": "ES221",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.48825,
       -51.90447
-    ]
+    ],
+    "cidade": "Estrela",
+    "oculto_busca": true
   },
   {
     "nome": "Himmel Bier",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Estrada Novo Paraíso, 533 - Novo Paraíso",
+    "detalhe": "Estrada Novo Paraíso, 533 - Novo Paraíso - Estrela/RS",
     "coords": [
       -29.49501,
       -51.92392
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "ES362",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.49366,
       -51.92711
-    ]
+    ],
+    "cidade": "Estrela",
+    "oculto_busca": true
   },
   {
     "nome": "ES382",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.49414,
       -51.9249
-    ]
+    ],
+    "cidade": "Estrela",
+    "oculto_busca": true
   },
   {
     "nome": "ES377",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.4988,
       -51.9103
-    ]
+    ],
+    "cidade": "Estrela",
+    "oculto_busca": true
   },
   {
     "nome": "ES017",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.49906,
       -51.90892
-    ]
+    ],
+    "cidade": "Estrela",
+    "oculto_busca": true
   },
   {
     "nome": "ES013",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.44848,
       -51.88388
-    ]
+    ],
+    "cidade": "Estrela",
+    "oculto_busca": true
   },
   {
     "nome": "ES011",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.49409,
       -51.92591
-    ]
+    ],
+    "cidade": "Estrela",
+    "oculto_busca": true
   },
   {
     "nome": "ES003",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.4961,
       -51.91765
-    ]
+    ],
+    "cidade": "Estrela",
+    "oculto_busca": true
   },
   {
     "nome": "Mimar Agropet",
@@ -1927,7 +2131,8 @@
     "coords": [
       -29.44927,
       -52.00204
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Ekipcar Rodas e Pneus",
@@ -1937,7 +2142,8 @@
     "coords": [
       -29.45189,
       -51.97828
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Barra Um",
@@ -1947,7 +2153,8 @@
     "coords": [
       -29.44284,
       -51.95722
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Diretoria",
@@ -1957,7 +2164,8 @@
     "coords": [
       -29.44297,
       -51.95691
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Pit Stop",
@@ -1967,7 +2175,8 @@
     "coords": [
       -29.44293,
       -51.95704
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Lojas Benoit",
@@ -1977,7 +2186,8 @@
     "coords": [
       -29.46085,
       -51.96684
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Uniasselvi Lajeado",
@@ -1987,7 +2197,8 @@
     "coords": [
       -29.45458,
       -51.97564
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Outlet das Tintas",
@@ -1997,7 +2208,8 @@
     "coords": [
       -29.45121,
       -51.98239
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Agropecuária Portaluppi",
@@ -2007,7 +2219,8 @@
     "coords": [
       -29.45121,
       -51.98247
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Auto-Elétrica Muskopf",
@@ -2017,7 +2230,8 @@
     "coords": [
       -29.43364,
       -52.00916
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Velho Bento St. Barbershop",
@@ -2027,7 +2241,8 @@
     "coords": [
       -29.46516,
       -51.96316
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Lendário Pub & Café",
@@ -2037,7 +2252,8 @@
     "coords": [
       -29.46191,
       -51.96497
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Linda Import",
@@ -2047,7 +2263,8 @@
     "coords": [
       -29.46155,
       -51.99327
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Casa Nostra Lajeado",
@@ -2057,7 +2274,8 @@
     "coords": [
       -29.45484,
       -51.96729
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Supermercado Passarela",
@@ -2067,7 +2285,8 @@
     "coords": [
       -29.44899,
       -51.9687
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Praça de Alimentação",
@@ -2077,7 +2296,8 @@
     "coords": [
       -29.4492,
       -51.96879
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Farmácia São João",
@@ -2087,7 +2307,8 @@
     "coords": [
       -29.4492,
       -51.9685
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Subway",
@@ -2097,7 +2318,8 @@
     "coords": [
       -29.44909,
       -51.969
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Burger King",
@@ -2107,7 +2329,8 @@
     "coords": [
       -29.44917,
       -51.96937
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Renner",
@@ -2117,7 +2340,8 @@
     "coords": [
       -29.44901,
       -51.96948
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Lojas Americanas",
@@ -2127,7 +2351,8 @@
     "coords": [
       -29.44937,
       -51.96851
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "ESF Montanha",
@@ -2137,7 +2362,8 @@
     "coords": [
       -29.45619,
       -51.98695
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Certel Energia",
@@ -2147,7 +2373,8 @@
     "coords": [
       -29.45054,
       -51.9847
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Cometa Livraria e Papelaria",
@@ -2157,7 +2384,8 @@
     "coords": [
       -29.46804,
       -51.96303
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Rufúgio Strong",
@@ -2167,7 +2395,8 @@
     "coords": [
       -29.46756,
       -51.96321
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Busto de Orlando Fett",
@@ -2177,7 +2406,8 @@
     "coords": [
       -29.46757,
       -51.96288
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Bar do Lula",
@@ -2187,7 +2417,8 @@
     "coords": [
       -29.46836,
       -51.96332
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Livraria Planetária",
@@ -2197,7 +2428,8 @@
     "coords": [
       -29.46789,
       -51.96196
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Tafarel Lanches",
@@ -2207,7 +2439,8 @@
     "coords": [
       -29.46793,
       -51.96206
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "PC Carnes",
@@ -2217,7 +2450,8 @@
     "coords": [
       -29.46802,
       -51.97519
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Merlin Gastropub",
@@ -2227,7 +2461,8 @@
     "coords": [
       -29.47023,
       -51.96087
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Gruta Nossa Senhora de Lourdes",
@@ -2237,7 +2472,8 @@
     "coords": [
       -29.45846,
       -51.96255
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Santander",
@@ -2247,7 +2483,8 @@
     "coords": [
       -29.44501,
       -51.95635
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Padaria e Cafeteria Moinhos",
@@ -2257,7 +2494,8 @@
     "coords": [
       -29.46208,
       -51.99065
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Lucasa Construtora",
@@ -2267,17 +2505,20 @@
     "coords": [
       -29.44553,
       -51.96193
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "ES580",
     "tipo": "escola",
     "categoria": "Educação",
-    "detalhe": "Lajeado/RS (Educação)",
+    "detalhe": "Estrela/RS (Educação)",
     "coords": [
       -29.43415,
       -51.91182
-    ]
+    ],
+    "cidade": "Estrela",
+    "oculto_busca": true
   },
   {
     "nome": "Lajeado",
@@ -2287,7 +2528,8 @@
     "coords": [
       -29.42206,
       -51.9669
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Posto Flex Lajeado",
@@ -2297,7 +2539,8 @@
     "coords": [
       -29.43577,
       -51.9971
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Posto Sim",
@@ -2307,7 +2550,8 @@
     "coords": [
       -29.45455,
       -51.97404
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Posto Fórmula",
@@ -2317,7 +2561,8 @@
     "coords": [
       -29.45553,
       -51.96683
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Feira do Produtor Rural",
@@ -2327,7 +2572,8 @@
     "coords": [
       -29.46508,
       -51.96693
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Posto Charrua",
@@ -2337,7 +2583,8 @@
     "coords": [
       -29.4667,
       -51.96221
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Posto Spohr Filho",
@@ -2347,7 +2594,8 @@
     "coords": [
       -29.46409,
       -51.98383
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Posto Fórmula",
@@ -2357,7 +2605,8 @@
     "coords": [
       -29.45016,
       -51.96517
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Estacionamento de Motos",
@@ -2367,7 +2616,8 @@
     "coords": [
       -29.44416,
       -51.95731
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Posto Via Quality",
@@ -2377,7 +2627,8 @@
     "coords": [
       -29.44928,
       -52.00222
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Inspesul",
@@ -2387,7 +2638,8 @@
     "coords": [
       -29.45085,
       -51.981
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Car Sul Veículos",
@@ -2397,7 +2649,8 @@
     "coords": [
       -29.45085,
       -51.98076
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Peixe Gás",
@@ -2407,7 +2660,8 @@
     "coords": [
       -29.45082,
       -51.9812
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Injeto Power",
@@ -2417,7 +2671,8 @@
     "coords": [
       -29.45088,
       -51.98089
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Casa do Açougueiro",
@@ -2427,7 +2682,8 @@
     "coords": [
       -29.45274,
       -51.97915
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Auto Som Kaupfmann",
@@ -2437,7 +2693,8 @@
     "coords": [
       -29.45254,
       -51.97912
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Misto Quente",
@@ -2447,7 +2704,8 @@
     "coords": [
       -29.45248,
       -51.97911
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "BR",
@@ -2457,17 +2715,19 @@
     "coords": [
       -29.46564,
       -51.95655
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Casa do Peixe",
     "tipo": "restaurante",
     "categoria": "Alimentação",
-    "detalhe": "Lajeado/RS (Alimentação)",
+    "detalhe": "Arroio do Meio/RS (Alimentação)",
     "coords": [
       -29.40621,
       -51.94042
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Clínica Tostes",
@@ -2477,27 +2737,30 @@
     "coords": [
       -29.45894,
       -51.97032
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Congregação Cristã no Brasil",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.49899,
       -51.9528
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "AMBI",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Rua Henrique Uebel, 1045 - Moinhos",
+    "detalhe": "Rua Henrique Uebel, 1045 - Moinhos - Estrela/RS",
     "coords": [
       -29.48205,
       -51.96676
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Posto Médico-Legal de Lajeado",
@@ -2507,7 +2770,8 @@
     "coords": [
       -29.46566,
       -51.96654
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Posto do Arco Caminhões",
@@ -2517,7 +2781,8 @@
     "coords": [
       -29.44136,
       -51.97127
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Csn Suplementos",
@@ -2527,247 +2792,272 @@
     "coords": [
       -29.45693,
       -51.97222
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Igreja Evangélica Assembleia de Deus",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.48489,
       -51.95679
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Igreja Batista",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.48448,
       -51.95954
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Conceito Materiais de Construção",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.48599,
       -51.95715
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "A Igreja de Jesus Cristo dos Santos dos Últimos Dias",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.48803,
       -51.95877
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "D'Pedó Móveis",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.48779,
       -51.95901
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Canto do Churrasco",
     "tipo": "mercado",
     "categoria": "Supermercado",
-    "detalhe": "Lajeado/RS (Supermercado)",
+    "detalhe": "Estrela/RS (Supermercado)",
     "coords": [
       -29.48622,
       -51.95782
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Super Esquinão",
     "tipo": "mercado",
     "categoria": "Supermercado",
-    "detalhe": "Rua João Lino Braun",
+    "detalhe": "Rua João Lino Braun - Estrela/RS",
     "coords": [
       -29.48263,
       -51.95154
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Samaq Massey Ferguson",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.488,
       -51.95434
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "EEEB Nicolau Müssnich",
     "tipo": "escola",
     "categoria": "Educação",
-    "detalhe": "Rua Professora Nelly Müller",
+    "detalhe": "Rua Professora Nelly Müller - Estrela/RS",
     "coords": [
       -29.48801,
       -51.95197
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Univale Distribuidora de Bebidas",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.48898,
       -51.95621
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "JL Moto Peças",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.4892,
       -51.95993
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Floricultura Rio Branco",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.48977,
       -51.95957
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Stop Car Multimarcas",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.48964,
       -51.95949
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "EEEF Moinhos (FECHADA)",
     "tipo": "escola",
     "categoria": "Educação",
-    "detalhe": "Rua dos Marinheiros",
+    "detalhe": "Rua dos Marinheiros - Estrela/RS",
     "coords": [
       -29.48449,
       -51.97506
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Colégio Martin Luther Júnior",
     "tipo": "escola",
     "categoria": "Educação",
-    "detalhe": "Lajeado/RS (Educação)",
+    "detalhe": "Estrela/RS (Educação)",
     "coords": [
       -29.49417,
       -51.9631
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Mercado Preço Baixo",
     "tipo": "mercado",
     "categoria": "Supermercado",
-    "detalhe": "Lajeado/RS (Supermercado)",
+    "detalhe": "Estrela/RS (Supermercado)",
     "coords": [
       -29.4988,
       -51.96529
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Creche Colméia",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Rua Doutor Lauro Reinaldo Müller",
+    "detalhe": "Rua Doutor Lauro Reinaldo Müller - Estrela/RS",
     "coords": [
       -29.4875,
       -51.9528
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Farmácia Bom Retiro",
     "tipo": "hospital",
     "categoria": "Saúde",
-    "detalhe": "Lajeado/RS (Saúde)",
+    "detalhe": "Estrela/RS (Saúde)",
     "coords": [
       -29.48649,
       -51.95089
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Maxxi Econômica",
     "tipo": "hospital",
     "categoria": "Saúde",
-    "detalhe": "Lajeado/RS (Saúde)",
+    "detalhe": "Estrela/RS (Saúde)",
     "coords": [
       -29.48645,
       -51.95132
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Da Boa União Fruteira",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.48636,
       -51.95085
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Mercado Zart",
     "tipo": "mercado",
     "categoria": "Supermercado",
-    "detalhe": "Rua São Jorge",
+    "detalhe": "Rua São Jorge - Estrela/RS",
     "coords": [
       -29.49925,
       -51.95209
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Panela de Ferro",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.48838,
       -51.9584
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Bombeiros Estrela",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.48973,
       -51.95612
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Salão do Reino Testemunhas de Jeová",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.49024,
       -51.95618
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Elyza Zart Terapia Ocupacional",
@@ -2777,7 +3067,8 @@
     "coords": [
       -29.45203,
       -51.94998
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Presídio estadual de Lajeado",
@@ -2787,7 +3078,8 @@
     "coords": [
       -29.45192,
       -51.97761
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Selaria Lajeadense - Artigos Gauchescos",
@@ -2797,17 +3089,19 @@
     "coords": [
       -29.44779,
       -51.98276
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Igreja Evangélica Novo Paraíso",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.49918,
       -51.90897
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Anfiteatro Univates",
@@ -2817,7 +3111,8 @@
     "coords": [
       -29.44485,
       -51.95595
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Parque do Imigrante",
@@ -2827,7 +3122,8 @@
     "coords": [
       -29.455,
       -51.9544
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Atacadão",
@@ -2837,7 +3133,8 @@
     "coords": [
       -29.44803,
       -51.96519
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "São Cristóvão",
@@ -2847,7 +3144,8 @@
     "coords": [
       -29.44967,
       -51.96523
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Posto Fascina",
@@ -2857,7 +3155,8 @@
     "coords": [
       -29.44938,
       -51.96436
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "JamRock Skate Lounge",
@@ -2867,7 +3166,8 @@
     "coords": [
       -29.45686,
       -51.98062
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Grupo Independente",
@@ -2877,7 +3177,8 @@
     "coords": [
       -29.45479,
       -51.95641
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Desco",
@@ -2887,7 +3188,8 @@
     "coords": [
       -29.45491,
       -51.96597
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Colégio Evangélico Alberto Torres",
@@ -2897,7 +3199,8 @@
     "coords": [
       -29.46217,
       -51.96269
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Centro Comunitário Evangélico",
@@ -2907,7 +3210,8 @@
     "coords": [
       -29.46153,
       -51.96241
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Igreja Matriz Santo Inácio de Loyola",
@@ -2917,7 +3221,8 @@
     "coords": [
       -29.46718,
       -51.96171
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Castelinho",
@@ -2927,7 +3232,8 @@
     "coords": [
       -29.46768,
       -51.9614
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Hospital Bruno Born",
@@ -2937,77 +3243,85 @@
     "coords": [
       -29.46289,
       -51.96625
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Prioridade 10",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.49118,
       -51.96042
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Panvel Farmácias",
     "tipo": "hospital",
     "categoria": "Saúde",
-    "detalhe": "Lajeado/RS (Saúde)",
+    "detalhe": "Estrela/RS (Saúde)",
     "coords": [
       -29.49969,
       -51.96565
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Floricultura D'Maio",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Rua Coronel Mussnich, 90 - Centro",
+    "detalhe": "Rua Coronel Mussnich, 90 - Centro - Estrela/RS",
     "coords": [
       -29.49845,
       -51.96343
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Auto peças Apollo",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.49083,
       -51.96028
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Banrisul",
     "tipo": "banco",
     "categoria": "Banco",
-    "detalhe": "Lajeado/RS (Banco)",
+    "detalhe": "Estrela/RS (Banco)",
     "coords": [
       -29.49975,
       -51.96526
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Igreja Universal",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.49432,
       -51.96199
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Farmácia Mais Econômica",
     "tipo": "hospital",
     "categoria": "Saúde",
-    "detalhe": "Lajeado/RS (Saúde)",
+    "detalhe": "Estrela/RS (Saúde)",
     "coords": [
       -29.5001,
       -51.96605
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "STR Lajeado",
@@ -3017,7 +3331,8 @@
     "coords": [
       -29.46471,
       -51.96265
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Associação Rural de Lajeado",
@@ -3027,7 +3342,8 @@
     "coords": [
       -29.46438,
       -51.96279
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Colégio Gustavo Adolfo",
@@ -3037,7 +3353,8 @@
     "coords": [
       -29.44981,
       -51.9602
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Colégio João Batista de Mello",
@@ -3047,7 +3364,8 @@
     "coords": [
       -29.45988,
       -51.97125
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Faleiro Shell Select",
@@ -3057,7 +3375,8 @@
     "coords": [
       -29.46005,
       -51.9681
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Imec",
@@ -3067,7 +3386,8 @@
     "coords": [
       -29.46052,
       -51.96638
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "ABC Atacado",
@@ -3077,7 +3397,8 @@
     "coords": [
       -29.46135,
       -51.95513
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Posto Fórmula",
@@ -3087,7 +3408,8 @@
     "coords": [
       -29.45948,
       -51.95549
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Churrascaria Boi e Brasa",
@@ -3097,17 +3419,19 @@
     "coords": [
       -29.45852,
       -51.95596
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Casa Santo Nono",
     "tipo": "mercado",
     "categoria": "Supermercado",
-    "detalhe": "Lajeado/RS (Supermercado)",
+    "detalhe": "Estrela/RS (Supermercado)",
     "coords": [
       -29.49885,
       -51.96389
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "BR Mania",
@@ -3117,7 +3441,8 @@
     "coords": [
       -29.45016,
       -51.96531
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Imec",
@@ -3127,7 +3452,8 @@
     "coords": [
       -29.44558,
       -51.96309
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Apomedil Veículos",
@@ -3137,7 +3463,8 @@
     "coords": [
       -29.46429,
       -51.95465
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Weicolo",
@@ -3147,7 +3474,8 @@
     "coords": [
       -29.46237,
       -51.9551
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Panorâmico",
@@ -3157,7 +3485,8 @@
     "coords": [
       -29.45552,
       -51.95524
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Moises Cândido Veloso",
@@ -3167,7 +3496,8 @@
     "coords": [
       -29.46263,
       -51.95747
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Lojas Becker",
@@ -3177,7 +3507,8 @@
     "coords": [
       -29.46086,
       -51.96631
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Garden Festas e Eventos",
@@ -3187,7 +3518,8 @@
     "coords": [
       -29.45744,
       -51.9564
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Estação Rodoviária de Lajeado",
@@ -3197,7 +3529,8 @@
     "coords": [
       -29.45276,
       -51.97853
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Banco do Brasil",
@@ -3207,7 +3540,8 @@
     "coords": [
       -29.46366,
       -51.96512
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Casas Bahia",
@@ -3217,7 +3551,8 @@
     "coords": [
       -29.46112,
       -51.96669
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Bradesco",
@@ -3227,7 +3562,8 @@
     "coords": [
       -29.46132,
       -51.96653
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Droga Raia",
@@ -3237,7 +3573,8 @@
     "coords": [
       -29.46064,
       -51.967
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Banrisul",
@@ -3247,7 +3584,8 @@
     "coords": [
       -29.4656,
       -51.96377
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Prefeitura Municipal de Lajeado",
@@ -3257,7 +3595,8 @@
     "coords": [
       -29.46658,
       -51.96324
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Sicredi",
@@ -3267,7 +3606,8 @@
     "coords": [
       -29.46439,
       -51.96397
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Caixa Econômica Federal",
@@ -3277,7 +3617,8 @@
     "coords": [
       -29.46183,
       -51.96568
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Kikão Lanches",
@@ -3287,7 +3628,8 @@
     "coords": [
       -29.45615,
       -51.9669
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Posto Giovanella",
@@ -3297,17 +3639,19 @@
     "coords": [
       -29.45558,
       -51.96743
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Lojas Colombo",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Rua Coronel Mussnich, 36",
+    "detalhe": "Rua Coronel Mussnich, 36 - Estrela/RS",
     "coords": [
       -29.49774,
       -51.96328
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "EMEF São João",
@@ -3317,7 +3661,8 @@
     "coords": [
       -29.46095,
       -51.99518
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "CFC Delazeri",
@@ -3327,7 +3672,8 @@
     "coords": [
       -29.46279,
       -51.9685
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Mercado e açougue ARZ",
@@ -3337,17 +3683,19 @@
     "coords": [
       -29.46148,
       -51.99185
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Bar do Martins",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Rua Arcelo Jose Diehl, 160 - Oriental",
+    "detalhe": "Rua Arcelo Jose Diehl, 160 - Oriental - Estrela/RS",
     "coords": [
       -29.48996,
       -51.96379
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Rede Polo",
@@ -3357,27 +3705,30 @@
     "coords": [
       -29.47173,
       -51.96765
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Supermercado Dom Aldino",
     "tipo": "mercado",
     "categoria": "Supermercado",
-    "detalhe": "Rua Nilo Pecanha - Oriental",
+    "detalhe": "Rua Nilo Pecanha - Oriental - Estrela/RS",
     "coords": [
       -29.49471,
       -51.9632
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Colégio Vinte de Maio",
     "tipo": "escola",
     "categoria": "Educação",
-    "detalhe": "Rua Balduino Pedro Vier - Oriental",
+    "detalhe": "Rua Balduino Pedro Vier - Oriental - Estrela/RS",
     "coords": [
       -29.49073,
       -51.96258
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Univates - Centro Cultural",
@@ -3387,27 +3738,30 @@
     "coords": [
       -29.44565,
       -51.95341
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Mecânica Gregory",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.4919,
       -51.93576
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Supermercado Noeli Caio",
     "tipo": "mercado",
     "categoria": "Supermercado",
-    "detalhe": "Lajeado/RS (Supermercado)",
+    "detalhe": "Estrela/RS (Supermercado)",
     "coords": [
       -29.48125,
       -51.95998
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Top Records",
@@ -3417,7 +3771,8 @@
     "coords": [
       -29.43673,
       -51.95033
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Moraes E Maia Coleta de Eletrônicos",
@@ -3427,7 +3782,8 @@
     "coords": [
       -29.44166,
       -51.9894
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Posto Montanha",
@@ -3437,7 +3793,8 @@
     "coords": [
       -29.45108,
       -51.98319
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Instituto Federal de Educação, Ciência e Tecnologia Sul-rio-grandense",
@@ -3447,7 +3804,8 @@
     "coords": [
       -29.43696,
       -51.98692
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Savana Motel",
@@ -3457,7 +3815,8 @@
     "coords": [
       -29.48821,
       -51.99849
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Posto Moinhos",
@@ -3467,7 +3826,8 @@
     "coords": [
       -29.46599,
       -51.98068
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "CC - Country Club",
@@ -3477,7 +3837,8 @@
     "coords": [
       -29.44116,
       -51.9874
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Posto Nevoeiro",
@@ -3487,7 +3848,8 @@
     "coords": [
       -29.45221,
       -51.97872
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Fórmula",
@@ -3497,7 +3859,8 @@
     "coords": [
       -29.45732,
       -51.97253
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "IMEC Florestal",
@@ -3507,7 +3870,8 @@
     "coords": [
       -29.45825,
       -51.97263
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Boate Champagne",
@@ -3517,7 +3881,8 @@
     "coords": [
       -29.44233,
       -51.98541
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Scooby Doo Lanches",
@@ -3527,17 +3892,19 @@
     "coords": [
       -29.43479,
       -51.99078
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Fabi Compensados",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Cruzeiro do Sul/RS (Estabelecimento)",
     "coords": [
       -29.47827,
       -52.01463
-    ]
+    ],
+    "cidade": "Cruzeiro do Sul"
   },
   {
     "nome": "Sushi Bar",
@@ -3547,7 +3914,8 @@
     "coords": [
       -29.46062,
       -51.95737
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Centro Clínico Univates - Prédio 22",
@@ -3557,7 +3925,8 @@
     "coords": [
       -29.44893,
       -51.94699
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Univates",
@@ -3567,7 +3936,8 @@
     "coords": [
       -29.44905,
       -51.94656
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Escola de Música Josélia Jantsch Ferla",
@@ -3577,7 +3947,8 @@
     "coords": [
       -29.46397,
       -51.95851
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Posto de Saúde Municipal",
@@ -3587,7 +3958,8 @@
     "coords": [
       -29.48018,
       -51.98079
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Sicredi",
@@ -3597,7 +3969,8 @@
     "coords": [
       -29.44697,
       -51.96453
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "São João",
@@ -3607,7 +3980,8 @@
     "coords": [
       -29.44733,
       -51.96422
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Biblioteca Pública Municipal João Frederico Schaan",
@@ -3617,7 +3991,8 @@
     "coords": [
       -29.46693,
       -51.96319
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Genes Work & Shop",
@@ -3627,7 +4002,8 @@
     "coords": [
       -29.46517,
       -51.96623
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Quiosque dos Dick",
@@ -3637,7 +4013,8 @@
     "coords": [
       -29.46639,
       -51.97022
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Aquarela das Flores",
@@ -3647,7 +4024,8 @@
     "coords": [
       -29.45964,
       -51.95736
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Champs-Élysées",
@@ -3657,7 +4035,8 @@
     "coords": [
       -29.4647,
       -51.95612
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Lancheira da Cascata",
@@ -3667,17 +4046,19 @@
     "coords": [
       -29.4608,
       -51.99659
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Suivale",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "ERS-130, 988",
+    "detalhe": "ERS-130, 988 - Arroio do Meio/RS",
     "coords": [
       -29.41309,
       -51.96289
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Saborear Restaurante",
@@ -3687,7 +4068,8 @@
     "coords": [
       -29.44913,
       -51.96378
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Costaneira",
@@ -3697,7 +4079,8 @@
     "coords": [
       -29.44745,
       -51.96703
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Comunidade Nossa Senhora de Lurdes",
@@ -3707,7 +4090,8 @@
     "coords": [
       -29.44043,
       -51.95321
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Igreja pentecostal Novo caminho",
@@ -3717,137 +4101,151 @@
     "coords": [
       -29.43894,
       -51.96013
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Atacadão",
     "tipo": "mercado",
     "categoria": "Supermercado",
-    "detalhe": "Lajeado/RS (Supermercado)",
+    "detalhe": "Estrela/RS (Supermercado)",
     "coords": [
       -29.47927,
       -51.95512
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "CTG Raça Gaudéria",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Rua Andreas Goellner, 378 - Boa União",
+    "detalhe": "Rua Andreas Goellner, 378 - Boa União - Estrela/RS",
     "coords": [
       -29.48481,
       -51.94167
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "EMEF Professora Ruth Markus Huber",
     "tipo": "escola",
     "categoria": "Educação",
-    "detalhe": "Rua Adão Henrique Fett, 596 - Boa União",
+    "detalhe": "Rua Adão Henrique Fett, 596 - Boa União - Estrela/RS",
     "coords": [
       -29.48361,
       -51.94301
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Lojas Quero-Quero",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Rua Coronel Mussnich, 25 - Centro",
+    "detalhe": "Rua Coronel Mussnich, 25 - Centro - Estrela/RS",
     "coords": [
       -29.49753,
       -51.96384
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Posto Buffon",
     "tipo": "posto",
     "categoria": "Posto de Combustível",
-    "detalhe": "Rodovia Governador Leonel de Moura Brizola",
+    "detalhe": "Rodovia Governador Leonel de Moura Brizola - Estrela/RS",
     "coords": [
       -29.49674,
       -51.95028
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Auto Elétrica e Baterias Petry",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Rodovia Governador Leonel de Moura Brizola, 2828 - Imigrantes",
+    "detalhe": "Rodovia Governador Leonel de Moura Brizola, 2828 - Imigrantes - Estrela/RS",
     "coords": [
       -29.49651,
       -51.9503
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Restaurante JF",
     "tipo": "restaurante",
     "categoria": "Alimentação",
-    "detalhe": "Rodovia Governador Leonel de Moura Brizola",
+    "detalhe": "Rodovia Governador Leonel de Moura Brizola - Estrela/RS",
     "coords": [
       -29.49684,
       -51.95013
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Antônio J. Mendes",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.49626,
       -51.95021
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Destak Materiais de Construção",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Rua Coronel Britto, 530 - Centro",
+    "detalhe": "Rua Coronel Britto, 530 - Centro - Estrela/RS",
     "coords": [
       -29.49995,
       -51.95868
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Cristo Vive",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.49861,
       -51.96037
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Fülber Pneus",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Rua Coronel Britto, 396 - Centro",
+    "detalhe": "Rua Coronel Britto, 396 - Centro - Estrela/RS",
     "coords": [
       -29.49991,
       -51.95983
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Joe's Bar e Restaurante",
     "tipo": "restaurante",
     "categoria": "Alimentação",
-    "detalhe": "Avenida Rio Branco, 775 - Estados",
+    "detalhe": "Avenida Rio Branco, 775 - Estados - Estrela/RS",
     "coords": [
       -29.49224,
       -51.96033
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Mundial Igreja do Poder de Deus",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Avenida Rio Branco, 751 - Estados",
+    "detalhe": "Avenida Rio Branco, 751 - Estados - Estrela/RS",
     "coords": [
       -29.49253,
       -51.96046
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Associação Espírita Ramatís",
@@ -3857,7 +4255,8 @@
     "coords": [
       -29.44339,
       -51.96831
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Restaurante Casa da Montanha",
@@ -3867,7 +4266,8 @@
     "coords": [
       -29.4508,
       -51.98243
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Lojas GZT",
@@ -3877,17 +4277,19 @@
     "coords": [
       -29.46529,
       -51.96362
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Mecânica do Sílvio",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.45782,
       -51.9252
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Droga Raia",
@@ -3897,7 +4299,8 @@
     "coords": [
       -29.45315,
       -51.976
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Esquinão Express",
@@ -3907,7 +4310,8 @@
     "coords": [
       -29.44957,
       -52.00217
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "McDonald's",
@@ -3917,7 +4321,8 @@
     "coords": [
       -29.45396,
       -51.96659
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "McDonald's Sobremesas",
@@ -3927,7 +4332,8 @@
     "coords": [
       -29.45407,
       -51.96676
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Unidade de Pronto Atendimento - UPA",
@@ -3937,7 +4343,8 @@
     "coords": [
       -29.46105,
       -51.997
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Lojas taQi",
@@ -3947,7 +4354,8 @@
     "coords": [
       -29.45854,
       -51.97242
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Hélio Automóveis",
@@ -3957,7 +4365,8 @@
     "coords": [
       -29.45858,
       -51.97199
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "CeiCar",
@@ -3967,7 +4376,8 @@
     "coords": [
       -29.46588,
       -51.97937
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Bambo Kids",
@@ -3977,7 +4387,8 @@
     "coords": [
       -29.4514,
       -51.98091
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "IMEC Montanha",
@@ -3987,7 +4398,8 @@
     "coords": [
       -29.45031,
       -51.98119
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Ely Automóveis",
@@ -3997,7 +4409,8 @@
     "coords": [
       -29.45241,
       -51.97654
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Madeireira Trevo",
@@ -4007,7 +4420,8 @@
     "coords": [
       -29.45138,
       -51.9784
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Brigada Militar",
@@ -4017,7 +4431,8 @@
     "coords": [
       -29.46658,
       -51.96457
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Havan",
@@ -4027,7 +4442,8 @@
     "coords": [
       -29.46776,
       -51.95563
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Concha Acústica",
@@ -4037,7 +4453,8 @@
     "coords": [
       -29.46698,
       -51.97119
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Justiça do Trabalho",
@@ -4047,7 +4464,8 @@
     "coords": [
       -29.45634,
       -51.98068
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Fórum de Lajeado",
@@ -4057,7 +4475,8 @@
     "coords": [
       -29.45643,
       -51.97973
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Presídio Feminino de Lajeado",
@@ -4067,7 +4486,8 @@
     "coords": [
       -29.45214,
       -51.97704
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "São João",
@@ -4077,7 +4497,8 @@
     "coords": [
       -29.45671,
       -51.973
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "São João",
@@ -4087,7 +4508,8 @@
     "coords": [
       -29.45689,
       -51.9736
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "TK Pneus",
@@ -4097,7 +4519,8 @@
     "coords": [
       -29.45313,
       -51.97474
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Distribuidora Titaniun",
@@ -4107,7 +4530,8 @@
     "coords": [
       -29.45362,
       -51.97544
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Apolo Auto Peças",
@@ -4117,7 +4541,8 @@
     "coords": [
       -29.45335,
       -51.97549
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Quinta Roda",
@@ -4127,7 +4552,8 @@
     "coords": [
       -29.45388,
       -51.97551
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Autec",
@@ -4137,7 +4563,8 @@
     "coords": [
       -29.45418,
       -51.97608
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Residencial Geriatrico Aliança",
@@ -4147,7 +4574,8 @@
     "coords": [
       -29.46153,
       -51.97616
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Beer Dog",
@@ -4157,7 +4585,8 @@
     "coords": [
       -29.45728,
       -51.97321
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Panvel",
@@ -4167,7 +4596,8 @@
     "coords": [
       -29.45806,
       -51.97201
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Mega Compra",
@@ -4177,7 +4607,8 @@
     "coords": [
       -29.45979,
       -51.96921
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Brincasa Lajeado",
@@ -4187,7 +4618,8 @@
     "coords": [
       -29.45968,
       -51.96941
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Lojas Lebes",
@@ -4197,7 +4629,8 @@
     "coords": [
       -29.45998,
       -51.96918
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Banrisul",
@@ -4207,7 +4640,8 @@
     "coords": [
       -29.45916,
       -51.96906
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Florestal Pneus",
@@ -4217,7 +4651,8 @@
     "coords": [
       -29.45531,
       -51.97383
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Sicredi",
@@ -4227,7 +4662,8 @@
     "coords": [
       -29.45544,
       -51.97329
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "AS Pneus",
@@ -4237,7 +4673,8 @@
     "coords": [
       -29.45417,
       -51.97351
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Marreta",
@@ -4247,7 +4684,8 @@
     "coords": [
       -29.45612,
       -51.96628
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "GT Pneus",
@@ -4257,7 +4695,8 @@
     "coords": [
       -29.45274,
       -51.96656
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Giraffas",
@@ -4267,7 +4706,8 @@
     "coords": [
       -29.44908,
       -51.96502
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Zé Pneus",
@@ -4277,7 +4717,8 @@
     "coords": [
       -29.4488,
       -51.96494
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Red Container",
@@ -4287,7 +4728,8 @@
     "coords": [
       -29.44383,
       -51.95478
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Panvel",
@@ -4297,7 +4739,8 @@
     "coords": [
       -29.46177,
       -51.9663
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "São João",
@@ -4307,7 +4750,8 @@
     "coords": [
       -29.46238,
       -51.96533
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Lojas Colombo",
@@ -4317,7 +4761,8 @@
     "coords": [
       -29.46219,
       -51.96548
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Tio Hélio",
@@ -4327,7 +4772,8 @@
     "coords": [
       -29.46811,
       -51.96245
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Comando de Polícia Ostensiva do Vale do Taquari",
@@ -4337,7 +4783,8 @@
     "coords": [
       -29.46803,
       -51.96226
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Crisales",
@@ -4347,7 +4794,8 @@
     "coords": [
       -29.45397,
       -51.98323
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Maxxi Econômica Fármacias",
@@ -4357,7 +4805,8 @@
     "coords": [
       -29.45039,
       -51.9852
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Lancheria Fogo de Chão",
@@ -4367,7 +4816,8 @@
     "coords": [
       -29.4501,
       -51.98954
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Animal Center",
@@ -4377,7 +4827,8 @@
     "coords": [
       -29.45038,
       -51.98957
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "São João",
@@ -4387,7 +4838,8 @@
     "coords": [
       -29.46803,
       -51.9749
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Escola Municipal Ensino Infantil Aprender Brincando",
@@ -4397,7 +4849,8 @@
     "coords": [
       -29.46325,
       -51.98801
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Skol",
@@ -4407,7 +4860,8 @@
     "coords": [
       -29.46026,
       -51.96795
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Posto Faleiro",
@@ -4417,7 +4871,8 @@
     "coords": [
       -29.46006,
       -51.96794
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "BR Mania",
@@ -4427,7 +4882,8 @@
     "coords": [
       -29.45537,
       -51.96678
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "ampm",
@@ -4437,7 +4893,8 @@
     "coords": [
       -29.46566,
       -51.96532
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Farmácia São João",
@@ -4447,7 +4904,8 @@
     "coords": [
       -29.45431,
       -51.96661
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Sicoob",
@@ -4457,7 +4915,8 @@
     "coords": [
       -29.44767,
       -51.96437
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Escola Municipal de Educação Infantil Saber, Educar e Respeitar",
@@ -4467,7 +4926,8 @@
     "coords": [
       -29.48353,
       -51.98763
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Lothar Johann",
@@ -4477,7 +4937,8 @@
     "coords": [
       -29.45138,
       -51.98135
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Casttini",
@@ -4487,7 +4948,8 @@
     "coords": [
       -29.45138,
       -51.98124
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Vithall",
@@ -4497,7 +4959,8 @@
     "coords": [
       -29.45139,
       -51.98113
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Mais Lux",
@@ -4507,7 +4970,8 @@
     "coords": [
       -29.4514,
       -51.98102
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Dutra's & MotorMonkeys",
@@ -4517,7 +4981,8 @@
     "coords": [
       -29.45041,
       -51.99037
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Fam Car Select",
@@ -4527,7 +4992,8 @@
     "coords": [
       -29.45042,
       -51.99024
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "VidaCard",
@@ -4537,7 +5003,8 @@
     "coords": [
       -29.45708,
       -51.97326
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Oral Sim",
@@ -4547,7 +5014,8 @@
     "coords": [
       -29.45971,
       -51.96926
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Delegacia de Polícia de Lajeado",
@@ -4557,7 +5025,8 @@
     "coords": [
       -29.46559,
       -51.96679
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "O Boticário",
@@ -4567,7 +5036,8 @@
     "coords": [
       -29.46358,
       -51.96476
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Lojas Benoit filial Lajeado III",
@@ -4577,7 +5047,8 @@
     "coords": [
       -29.45962,
       -51.96793
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Subway",
@@ -4587,7 +5058,8 @@
     "coords": [
       -29.4597,
       -51.96729
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Chiquinho Sorvetes",
@@ -4597,7 +5069,8 @@
     "coords": [
       -29.45987,
       -51.96705
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Safe Park",
@@ -4607,7 +5080,8 @@
     "coords": [
       -29.46397,
       -51.96753
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Vovó Faz Bolo",
@@ -4617,7 +5091,8 @@
     "coords": [
       -29.46122,
       -51.96531
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Banrisul",
@@ -4627,7 +5102,8 @@
     "coords": [
       -29.4484,
       -51.96395
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Tubétio",
@@ -4637,7 +5113,8 @@
     "coords": [
       -29.44868,
       -51.96401
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Meu Escritório Gourmet",
@@ -4647,7 +5124,8 @@
     "coords": [
       -29.44683,
       -51.96628
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Rabaioli Compagnoni",
@@ -4657,7 +5135,8 @@
     "coords": [
       -29.44093,
       -51.98818
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Shopping Lajeado",
@@ -4667,7 +5146,8 @@
     "coords": [
       -29.44939,
       -51.96902
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Atacarejo Rede Polo",
@@ -4677,7 +5157,8 @@
     "coords": [
       -29.45435,
       -51.96205
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "EEEF Pedro Scherer",
@@ -4687,7 +5168,8 @@
     "coords": [
       -29.4434,
       -51.9859
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Escola de Educação Infantil Arco-Íris",
@@ -4697,7 +5179,8 @@
     "coords": [
       -29.4503,
       -51.98682
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "EMEI Pequeno Cidadão",
@@ -4707,7 +5190,8 @@
     "coords": [
       -29.45089,
       -51.98758
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "EMEI Jeito de Criança",
@@ -4717,7 +5201,8 @@
     "coords": [
       -29.45292,
       -52.00391
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Círculo das Águas",
@@ -4727,7 +5212,8 @@
     "coords": [
       -29.4696,
       -51.96062
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Tecnicar Martelinho de Ouro",
@@ -4737,7 +5223,8 @@
     "coords": [
       -29.46796,
       -51.96654
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Supermercado Montanha",
@@ -4747,7 +5234,8 @@
     "coords": [
       -29.45343,
       -51.98664
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Alternativa Veículos",
@@ -4757,7 +5245,8 @@
     "coords": [
       -29.45757,
       -51.97293
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Roque Tratores",
@@ -4767,7 +5256,8 @@
     "coords": [
       -29.47448,
       -52.0113
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "EMEI Sonho de Criança",
@@ -4777,37 +5267,41 @@
     "coords": [
       -29.43833,
       -52.00455
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Mercado Redefort",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Arroio do Meio/RS (Estabelecimento)",
     "coords": [
       -29.4036,
       -51.94369
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Igreja Matriz",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Arroio do Meio/RS (Estabelecimento)",
     "coords": [
       -29.40145,
       -51.94515
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Hospital São José",
     "tipo": "hospital",
     "categoria": "Saúde",
-    "detalhe": "Rua Júlio de Castilhos, 314",
+    "detalhe": "Rua Júlio de Castilhos, 314 - Arroio do Meio/RS",
     "coords": [
       -29.40255,
       -51.94656
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Restaurante Dois Irmãos",
@@ -4817,7 +5311,8 @@
     "coords": [
       -29.43483,
       -52.00609
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Autoglass",
@@ -4827,7 +5322,8 @@
     "coords": [
       -29.43532,
       -51.99741
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Centro Pedro Albino Müller de Atendimento à Criança e ao Adolescente",
@@ -4837,7 +5333,8 @@
     "coords": [
       -29.48939,
       -51.98583
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Saidan",
@@ -4847,77 +5344,85 @@
     "coords": [
       -29.49116,
       -51.98615
-    ]
+    ],
+    "cidade": "Lajeado"
   },
   {
     "nome": "Au Au Banho e Tosa",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.49258,
       -51.96145
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Orca Confecções",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.49258,
       -51.96108
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Rei da Bike",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.49247,
       -51.96101
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "EMEI São João",
     "tipo": "escola",
     "categoria": "Educação",
-    "detalhe": "Lajeado/RS (Educação)",
+    "detalhe": "Estrela/RS (Educação)",
     "coords": [
       -29.49357,
       -51.96294
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Rota Indústria Gráfica",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Lajeado/RS (Estabelecimento)",
+    "detalhe": "Estrela/RS (Estabelecimento)",
     "coords": [
       -29.49408,
       -51.9501
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Rodoviária de Estrela",
     "tipo": "comercio",
     "categoria": "Estabelecimento",
-    "detalhe": "Avenida dos Estados, 310 - Estados",
+    "detalhe": "Avenida dos Estados, 310 - Estados - Estrela/RS",
     "coords": [
       -29.48885,
       -51.95639
-    ]
+    ],
+    "cidade": "Estrela"
   },
   {
     "nome": "Colégio São Miguel",
     "tipo": "escola",
     "categoria": "Educação",
-    "detalhe": "Rua Júlio de Castilhos, 414 - Centro",
+    "detalhe": "Rua Júlio de Castilhos, 414 - Centro - Arroio do Meio/RS",
     "coords": [
       -29.40172,
       -51.94762
-    ]
+    ],
+    "cidade": "Arroio do Meio"
   },
   {
     "nome": "Associação Galpão dos Patrões",
@@ -4927,6 +5432,7 @@
     "coords": [
       -29.42607,
       -51.9641
-    ]
+    ],
+    "cidade": "Lajeado"
   }
 ]
