@@ -63,9 +63,13 @@ export const LOCAIS_OFICIAIS_LAJEADO = [
 		nome: "EEEF Manuel Bandeira",
 		tipo: "escola",
 		detalhe: "Rua Dona Theresa Christina, 598 - Florestal",
-		coords: [-29.4580, -51.9695],
+		// Endereço confirmado pela SEDUC-RS (Dona Theresa Christina, 598,
+		// Florestal); coordenada do local da escola (-29.452608,
+		// -51.970432), sobre a rua declarada na malha. O ponto anterior
+		// (-29.4580, -51.9695) caía ~606 m ao sul, fora do Florestal.
+		coords: [-29.452608, -51.970432],
 		aliases: ["manuel bandeira", "escola manuel bandeira", "eeef manuel bandeira"],
-		cota: 45.0,
+		cota: 55.57, // segmento da Dona Theresa Christina a 8 m na malha calibrada
 	},
 	{
 		nome: "SENAI Lajeado",
@@ -208,10 +212,15 @@ export const LOCAIS_OFICIAIS_LAJEADO = [
 	{
 		nome: "SESC Lajeado",
 		tipo: "estabelecimento",
-		detalhe: "Rua Silva Jardim, 135 - Centro",
-		coords: [-29.4678, -51.9620],
+		detalhe: "Av. Senador Alberto Pasqualini, 335 - Americano",
+		// Endereço atual na página oficial do Sesc-RS (Av. Alberto
+		// Pasqualini, 335, Americano); coordenada do local
+		// (-29.457706, -51.96719), sobre a avenida na malha. O cadastro
+		// anterior (Rua Silva Jardim, 135, Centro) era o endereço antigo
+		// e o ponto caía ~144 m fora daquela rua, ~1,2 km da unidade atual.
+		coords: [-29.457706, -51.96719],
 		aliases: ["sesc", "sesc lajeado", "academia sesc"],
-		cota: 32.0,
+		cota: 55.93, // segmento da Av. Pasqualini a 8 m na malha calibrada
 	},
 
 	// --- SUPERMERCADOS E ATACAREJOS ---
