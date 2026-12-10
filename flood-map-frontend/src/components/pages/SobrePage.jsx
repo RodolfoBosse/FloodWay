@@ -22,7 +22,7 @@ export default function SobrePage({ onVoltar }) {
           </div>
           <div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-              Sobre o FloodWay & Monitoramento do Rio Taquari
+              Sobre o Na Cota & Monitoramento do Rio Taquari
             </h1>
             <p className="text-xs text-slate-500 mt-1">
               Guia informativo, dados hidrológicos oficiais e prevenção de inundações em Lajeado e Estrela - RS
@@ -34,13 +34,13 @@ export default function SobrePage({ onVoltar }) {
         <div className="prose prose-slate max-w-none text-sm sm:text-base leading-relaxed space-y-6">
           <section>
             <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-              <Compass size={20} className="text-blue-600" /> A Missão do FloodWay
+              <Compass size={20} className="text-blue-600" /> A Missão do Na Cota
             </h2>
             <p>
-              O <strong>FloodWay</strong> nasceu com o propósito de transformar dados hidrológicos complexos e cotas de inundação em informações simples, visuais e acessíveis para os moradores, empresários e socorristas da Bacia Hidrográfica do Rio Taquari-Antas, com foco especial na conurbação urbana de Lajeado e Estrela.
+              O <strong>Na Cota</strong> nasceu com o propósito de transformar dados hidrológicos complexos e cotas de inundação em informações simples, visuais e acessíveis para os moradores, empresários e socorristas da Bacia Hidrográfica do Rio Taquari-Antas, com foco especial na conurbação urbana de Lajeado e Estrela.
             </p>
             <p>
-              Durante eventos de cheias e inundações bruscas, a principal dúvida de um cidadão não é apenas quantos metros o rio subiu na régua da balsa, mas sim: <em>"A água alcançará a minha rua? E por qual caminho seguro consigo sair ou evacuar?"</em>. O FloodWay resolve esse desafio integrando telemetria em tempo real, altimetria oficial do relevo e algoritmos de cálculo de rotas seguras por cotas elevadas.
+              Durante eventos de cheias e inundações bruscas, a principal dúvida de um cidadão não é apenas quantos metros o rio subiu na régua da balsa, mas sim: <em>"A água alcançará a minha rua? E por qual caminho seguro consigo sair ou evacuar?"</em>. O Na Cota ajuda nessa decisão cruzando a telemetria oficial da ANA/SGB com a cota estimada de cada trecho de rua — estimativa a partir de modelo de terreno, com margem de cerca de ±1,0 m — e calculando rotas por vias mais altas.
             </p>
           </section>
 
@@ -73,10 +73,10 @@ export default function SobrePage({ onVoltar }) {
 
           <section>
             <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
-              <MapPin size={20} className="text-blue-600" /> Como o FloodWay Calcula as Rotas Seguras?
+              <MapPin size={20} className="text-blue-600" /> Como o Na Cota Calcula as Rotas Seguras?
             </h2>
             <p>
-              Ao traçar uma rota segura pelo FloodWay, o sistema não busca apenas a menor distância geográfica. Ele analisa a <strong>cota altimétrica mínima de cada segmento de rua</strong> pelo qual o veículo passaria. Se o rio atingir ou estiver prestes a atingir o nível do asfalto em um determinado cruzamento, aquele trecho é imediatamente bloqueado na malha de navegação, forçando o trajeto pelas vias de cumeada e morros (desvios seguros pelas colinas).
+              Ao traçar uma rota segura pelo Na Cota, o sistema não busca apenas a menor distância geográfica. Ele compara o nível do rio com a <strong>cota estimada de cada trecho de rua</strong> do trajeto (margem de cerca de ±1,0 m). Trechos estimados como bloqueados saem do cálculo, e a rota é desviada por vias mais altas. É uma estimativa de apoio à decisão, não uma garantia de passagem.
             </p>
           </section>
 
@@ -90,18 +90,18 @@ export default function SobrePage({ onVoltar }) {
             <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm">
               <li><strong>SGB / CPRM</strong> - Serviço Geológico do Brasil (Sistema de Alerta Hidrológico da Bacia do Taquari);</li>
               <li><strong>ANA</strong> - Agência Nacional de Águas e Saneamento Básico;</li>
-              <li><strong>Defesa Civil de Lajeado e Governo do Estado do RS</strong>;</li>
+              <li><strong>ANADEM (IPH/UFRGS e ANA)</strong> - modelo digital de terreno usado na estimativa das cotas das ruas;</li>
               <li><strong>OpenStreetMap (OSM) & Open-Meteo</strong> para malha cartográfica e dados meteorológicos.</li>
             </ul>
           </section>
 
           <section className="bg-amber-50 p-4 rounded-xl border border-amber-200 text-xs sm:text-sm text-amber-900">
-            <strong>Aviso de Utilidade e Responsabilidade:</strong> O FloodWay é uma ferramenta de suporte à decisão e planejamento preventivo. Em situações de emergência severa com risco iminente à vida, siga rigorosamente as ordens de evacuação emitidas pelas autoridades oficiais e ligue para a Defesa Civil (199) ou Corpo de Bombeiros (193).
+            <strong>Aviso de Utilidade e Responsabilidade:</strong> O Na Cota é uma ferramenta de suporte à decisão e planejamento preventivo. Em situações de emergência severa com risco iminente à vida, siga rigorosamente as ordens de evacuação emitidas pelas autoridades oficiais e ligue para a Defesa Civil (199) ou Corpo de Bombeiros (193).
           </section>
         </div>
 
         <div className="mt-8 pt-6 border-t border-slate-100 flex justify-between items-center text-xs text-slate-400">
-          <span>© 2026 FloodWay • Plataforma Comunitária de Alerta</span>
+          <span>© 2026 Na Cota • Plataforma Comunitária de Alerta</span>
           {onVoltar && (
             <button onClick={onVoltar} className="text-blue-600 hover:underline font-medium">
               Fechar e Voltar

@@ -1,29 +1,36 @@
 {
-  "name": "FloodWay - Monitor de Enchentes Lajeado",
-  "short_name": "FloodWay",
-  "description": "Monitoramento em tempo real do Rio Taquari, cálculo de rotas seguras e alertas preditivos.",
+  "name": "Na Cota — nível do rio e rotas seguras",
+  "short_name": "Na Cota",
+  "description": "Tá quanto o rio? Olha na cota. Nível do Rio Taquari, chuva e rotas seguras em Lajeado e Estrela.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0f172a",
-  "theme_color": "#1e3a8a",
+  "background_color": "#f4f8f7",
+  "theme_color": "#06406e",
   "orientation": "portrait-primary",
   "icons": [
     {
       "src": "/icon-192.png",
       "type": "image/png",
-      "sizes": "192x192"
-    },
-    {
-      "src": "/icon-512.png",
-      "type": "image/png",
-      "sizes": "512x512"
+      "sizes": "192x192",
+      "purpose": "any"
     },
     {
       "src": "/icon-512.png",
       "type": "image/png",
       "sizes": "512x512",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-pwa-512.png",
+      "type": "image/png",
+      "sizes": "512x512",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/logo-pin.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any"
     }
   ]
 }
-

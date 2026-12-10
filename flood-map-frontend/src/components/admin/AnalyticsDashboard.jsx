@@ -105,7 +105,7 @@ export default function AnalyticsDashboard({ onVoltar }) {
             </div>
             <h2 className="text-xl font-bold text-white tracking-tight">Painel Reservado</h2>
             <p className="text-xs text-slate-400">
-              Digite a chave mestre de administrador para acessar a telemetria e o tráfego do FloodWay.
+              Digite a chave mestre de administrador para acessar a telemetria e o tráfego do Na Cota.
             </p>
           </div>
 
@@ -149,7 +149,7 @@ export default function AnalyticsDashboard({ onVoltar }) {
               className="text-xs text-slate-500 hover:text-slate-300 transition flex items-center gap-1.5 mx-auto cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Voltar ao FloodWay</span>
+              <span>Voltar ao Na Cota</span>
             </button>
           </div>
 
@@ -179,7 +179,7 @@ export default function AnalyticsDashboard({ onVoltar }) {
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-base sm:text-lg font-bold text-white tracking-tight">
-                  FloodWay Analytics & Telemetria
+                  Na Cota Analytics & Telemetria
                 </h1>
                 <span className="text-[10px] font-semibold bg-blue-500/20 text-blue-400 border border-blue-500/30 px-2 py-0.5 rounded-full">
                   Admin Restrito

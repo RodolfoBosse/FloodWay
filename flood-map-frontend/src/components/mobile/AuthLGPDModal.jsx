@@ -3,6 +3,20 @@ import { ShieldCheck, Mail, Lock, User, Phone, CheckCircle, AlertCircle, X, Chev
 import { API_BASE } from '../../services/config';
 import { solicitarPermissaoNotificacao, registrarWebPushServerSide } from '../../services/notificationService';
 
+
+// Resposta vazia/não-JSON ou falha de rede nunca vira erro técnico cru na tela
+const ERRO_CONEXAO = 'Não foi possível falar com o servidor agora. Tente de novo em instantes ou entre com o Google.';
+async function lerJsonSeguro(resp) {
+  const texto = await resp.text().catch(() => '');
+  if (!texto) return null;
+  try { return JSON.parse(texto); } catch { return null; }
+}
+function erroAmigavel(err, padrao) {
+  const msg = err?.message || '';
+  if (!msg || /unexpected|json|failed to fetch|network/i.test(msg)) return ERRO_CONEXAO;
+  return msg || padrao;
+}
+
 const GOOGLE_CLIENT_ID = "805141222292-s107aoun4h2d5vgrl2381t1iseivj28v.apps.googleusercontent.com";
 
 export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo = null }) {
@@ -112,9 +126,9 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
         body: JSON.stringify({ credential: response.credential }),
       });
 
-      const data = await resp.json();
-      if (!resp.ok) {
-        throw new Error(data.erro || 'Falha ao autenticar com o Google.');
+      const data = await lerJsonSeguro(resp);
+      if (!resp.ok || !data) {
+        throw new Error(data?.erro || ERRO_CONEXAO);
       }
 
       if (data.token) {
@@ -152,7 +166,7 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
       }
 
     } catch (err) {
-      setErro(err.message || 'Erro ao conectar com Google.');
+      setErro(erroAmigavel(err, 'Erro ao conectar com Google.'));
     } finally {
       setCarregando(false);
     }
@@ -200,10 +214,10 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
         body: JSON.stringify(payload),
       });
 
-      const data = await resp.json();
+      const data = await lerJsonSeguro(resp);
 
-      if (!resp.ok) {
-        throw new Error(data.erro || 'Falha ao processar a requisição.');
+      if (!resp.ok || !data) {
+        throw new Error(data?.erro || ERRO_CONEXAO);
       }
 
       if (data.token) {
@@ -228,7 +242,7 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
       }
 
     } catch (err) {
-      setErro(err.message || 'Erro de conexão com o servidor.');
+      setErro(erroAmigavel(err, 'Erro de conexão com o servidor.'));
     } finally {
       setCarregando(false);
     }
@@ -242,7 +256,7 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
         <div className="flex justify-between items-center pb-3 border-b border-slate-100">
           <div>
             <h3 className="font-semibold text-slate-900 text-base leading-tight">
-              {modo === 'login' ? 'Entrar no FloodWay' : modo === 'cadastro' ? 'Criar Conta' : modo === 'alertas' ? 'Ativar Alertas no Celular' : 'Termos & Privacidade'}
+              {modo === 'login' ? 'Entrar no Na Cota' : modo === 'cadastro' ? 'Criar Conta' : modo === 'alertas' ? 'Ativar Alertas no Celular' : 'Termos & Privacidade'}
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
               {motivo === 'alertas'
@@ -269,7 +283,7 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
             )}
             <p className="text-xs text-gray-600 leading-relaxed">
               Para o alerta chegar com o app fechado, faltam dois passos rápidos:
-              {!isStandalone && ' instalar o FloodWay na tela inicial e'} permitir as notificações neste celular.
+              {!isStandalone && ' instalar o Na Cota na tela inicial e'} permitir as notificações neste celular.
             </p>
 
             {!isStandalone && installPrompt && (
@@ -284,7 +298,7 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
             )}
             {!isStandalone && !installPrompt && isIOS && (
               <p className="text-[11px] text-gray-500 bg-gray-50 border border-gray-200 rounded-xl p-2.5 leading-relaxed">
-                1. No Safari, toque em <strong>Compartilhar</strong> e depois em <strong>Adicionar à Tela de Início</strong>. Abra o FloodWay pelo ícone para ativar os alertas.
+                1. No Safari, toque em <strong>Compartilhar</strong> e depois em <strong>Adicionar à Tela de Início</strong>. Abra o Na Cota pelo ícone para ativar os alertas.
               </p>
             )}
 
@@ -306,7 +320,7 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
 
             {pushStatus === 'negado' && (
               <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-2.5 leading-relaxed">
-                A permissão foi negada. Você pode liberá-la depois nas configurações do navegador/app, na seção de notificações do FloodWay.
+                A permissão foi negada. Você pode liberá-la depois nas configurações do navegador/app, na seção de notificações do Na Cota.
               </p>
             )}
             {pushStatus === 'erro' && (
@@ -331,13 +345,13 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
             </div>
             <div className="bg-gray-50 p-3.5 rounded-xl border border-gray-200 max-h-60 overflow-y-auto space-y-2.5 text-[11px] leading-relaxed">
               <p>
-                <strong>1. Compromisso com sua Privacidade:</strong> Em conformidade com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018 - LGPD), o FloodWay coleta exclusivamente as informações estritamente necessárias para a prestação de serviços de alerta preventivo contra enchentes e cálculo de rotas seguras.
+                <strong>1. Compromisso com sua Privacidade:</strong> Em conformidade com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018 - LGPD), o Na Cota coleta exclusivamente as informações estritamente necessárias para a prestação de serviços de alerta preventivo contra enchentes e cálculo de rotas seguras.
               </p>
               <p>
                 <strong>2. Dados Coletados:</strong> Nome, e-mail para autenticação, número de WhatsApp (opcional, para avisos de emergência quando o rio atinge a cota de atenção) e localização da residência/empresa para comparação com a altimetria do terreno.
               </p>
               <p>
-                <strong>3. Cookies e Google AdSense:</strong> O FloodWay veicula anúncios institucionais por meio do Google AdSense. O Google utiliza cookies para veicular anúncios com base em visitas anteriores. Os usuários podem desativar a personalização de anúncios acessando as Configurações de Anúncios do Google.
+                <strong>3. Cookies e Google AdSense:</strong> O Na Cota veicula anúncios institucionais por meio do Google AdSense. O Google utiliza cookies para veicular anúncios com base em visitas anteriores. Os usuários podem desativar a personalização de anúncios acessando as Configurações de Anúncios do Google.
               </p>
               <p>
                 <strong>4. Segurança e Criptografia:</strong> Suas credenciais são armazenadas com hash criptográfico irreversível. Nenhuma informação pessoal ou de localização é comercializada ou compartilhada com terceiros para fins de marketing.

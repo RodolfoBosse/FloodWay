@@ -30,7 +30,7 @@ self.addEventListener('message', function(event) {
 // Push Notifications
 self.addEventListener('push', function(event) {
   const data = event.data ? event.data.json() : {};
-  const title = data.title || '🚨 ALERTA FLOODWAY - NÍVEL DO RIO';
+  const title = data.title || '🚨 ALERTA NA COTA - NÍVEL DO RIO';
   const options = {
     body: data.body || 'Atenção: o nível do Rio Taquari atingiu a cota de atenção para sua localidade.',
     icon: '/icon-192.png',

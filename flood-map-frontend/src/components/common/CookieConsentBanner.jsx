@@ -77,7 +77,7 @@ export default function CookieConsentBanner({ onAbrirPolitica }) {
             </div>
             
             <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
-              O <strong>FloodWay</strong> utiliza cookies e telemetria anônima para compreender as áreas de maior risco simuladas em Lajeado, otimizar rotas e melhorar o tempo de resposta em enchentes. Seus dados nunca são vendidos.
+              O <strong>Na Cota</strong> utiliza cookies e telemetria anônima para compreender as áreas de maior risco simuladas em Lajeado, otimizar rotas e melhorar o tempo de resposta em enchentes. Seus dados nunca são vendidos.
             </p>
 
             {/* Alternar detalhes */}

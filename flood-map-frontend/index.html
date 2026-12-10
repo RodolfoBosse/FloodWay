@@ -2,29 +2,44 @@
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/favicon.png" />
+    <link rel="icon" type="image/svg+xml" href="/logo-pin.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     
     <!-- Metatags e SEO para Google AdSense e Crawlers -->
-    <title>FloodWay - Monitoramento do Nível do Rio Taquari e Rotas Seguras em Lajeado/RS</title>
+    <title>Na Cota — nível do rio e rotas seguras | olha na cota</title>
     <meta name="google-adsense-account" content="ca-pub-3566074526946852" />
-    <meta name="description" content="Portal oficial FloodWay: monitoramento em tempo real do nível do Rio Taquari em Lajeado/RS, cotas de inundação por rua, rotas seguras de desvio e histórico das cheias." />
+    <meta name="description" content="Na Cota: nível do Rio Taquari em Lajeado e Estrela, chuva, estações a montante, cotas por rua e rotas seguras. Tá quanto o rio? Olha na cota." />
     <meta name="keywords" content="Rio Taquari, Lajeado, enchente, cota de inundação, nível do rio, rotas seguras, defesa civil lajeado, mapa de enchente" />
-    <meta name="author" content="FloodWay Brasil" />
+    <meta name="author" content="Na Cota" />
 
     <!-- PWA e Ícone de App Mobile -->
     <link rel="manifest" href="/manifest.json" />
-    <meta name="theme-color" content="#1e3a8a" />
+    <meta name="theme-color" content="#06406e" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="FloodWay" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="icon" type="image/png" href="/icon-192.png" />
+    <meta name="apple-mobile-web-app-title" content="Na Cota" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/logo-pin.svg" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
     
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Na Cota" />
+    <meta property="og:title" content="Na Cota — nível do rio e rotas seguras" />
+    <meta property="og:description" content="Tá quanto o rio? Olha na cota. Nível do Rio Taquari, chuva e rotas seguras em Lajeado e Estrela." />
+    <meta property="og:image" content="/og-nacota.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Na Cota — olha na cota" />
+    <meta name="twitter:image" content="/og-nacota.jpg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet" />
     <!-- Leaflet CSS -->
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 
-    <!-- Google Tag Manager / Google Analytics 4 (Oficial FloodWay) -->
+    <!-- Google Tag Manager / Google Analytics 4 (Oficial Na Cota) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=GTM-NDTDQ2PM"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
@@ -52,26 +67,27 @@
   <body class="bg-gray-50">
     <!-- Conteúdo editorial inicial para rastreadores (Googlebot, AdSense Crawler) -->
     <noscript>
-      <header style="padding: 24px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f172a; color: white;">
-        <h1>FloodWay - Monitor Hidrológico e Rotas Seguras no Rio Taquari</h1>
+      <header style="padding: 24px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #06406e; color: white;">
+        <h1>Na Cota — nível do rio e rotas seguras</h1>
+        <p>olha na cota</p>
         <p>Sistema comunitário de prevenção a inundações, cotas de alagamento por rua e rotas de fuga em Lajeado e Estrela / RS.</p>
       </header>
       <main style="padding: 24px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 860px; line-height: 1.7; color: #1e293b;">
-        <h2>Sobre o FloodWay & Prevenção no Vale do Taquari</h2>
-        <p>O <strong>FloodWay</strong> é um portal e ferramenta de utilidade pública desenvolvido para a população da Bacia Hidrográfica do Rio Taquari-Antas. O sistema monitora as medições dos sensores fluviométricos do Serviço Geológico do Brasil (SGB/CPRM) e Agência Nacional de Águas (ANA), correlacionando as cotas do rio com o modelo digital de elevação (DEM) e altimetria de cada logradouro de Lajeado e cidades vizinhas.</p>
+        <h2>Sobre o Na Cota & Prevenção no Vale do Taquari</h2>
+        <p>O <strong>Na Cota</strong> é um portal e ferramenta de utilidade pública desenvolvido para a população da Bacia Hidrográfica do Rio Taquari-Antas. O sistema monitora as medições dos sensores fluviométricos do Serviço Geológico do Brasil (SGB/CPRM) e Agência Nacional de Águas (ANA), comparando o nível do rio com a cota estimada de cada trecho de rua de Lajeado e Estrela, a partir de modelo digital de terreno, com margem de cerca de ±1,0 m.</p>
         
         <h2>Tabela de Cotas Oficiais de Inundação</h2>
         <ul>
-          <li><strong>Até 15,00m:</strong> Nível Normal / Estável (sem riscos urbanos)</li>
+          <li><strong>Até 15,00m:</strong> Nível Normal</li>
           <li><strong>15,00m:</strong> Cota de Atenção (Defesa Civil aciona estado de prontidão)</li>
           <li><strong>17,00m:</strong> Cota de Alerta (famílias em áreas baixas devem preparar desocupação)</li>
           <li><strong>19,00m:</strong> Cota de Inundação (saída de áreas baixas recomendada)</li>
-          <li><strong>19,80m:</strong> Início do alagamento de vias públicas (Rua Décio Martins Costa e Parque Piraí)</li>
+          <li><strong>19,80m:</strong> Observação de rua: alagamento na Rua Décio Martins Costa</li>
           <li><strong>33,67m:</strong> Maior enchente da história registrada (Maio de 2024, registro oficial SGB/ANA)</li>
         </ul>
 
         <h2>Como Funcionam as Rotas Seguras Anti-Enchente</h2>
-        <p>Durante a elevação do rio, as vias que atingem sua cota de alagamento são desativadas dinamicamente na malha viária, calculando trajetos de desvio exclusivamente por colinas e pontos altos não inundáveis.</p>
+        <p>Quando o rio sobe, trechos estimados como bloqueados saem do cálculo de rotas, que passa a preferir vias mais altas. As cotas das ruas são estimativas (margem de cerca de ±1,0 m), não garantia de passagem.</p>
 
         <nav style="margin-top: 30px; padding-top: 15px; border-top: 1px solid #e2e8f0;">
           <a href="/" style="color: #2563eb; font-weight: bold; margin-right: 15px;">Início / Portal</a>

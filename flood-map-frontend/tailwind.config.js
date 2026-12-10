@@ -6,10 +6,13 @@ export default {
   ],
   theme: {
     extend: {
+      fontFamily: { sans: ['Nunito','ui-rounded','system-ui','sans-serif'] },
       colors: {
-        'flood-normal': '#10b981',    // Green
-        'flood-alert': '#f59e0b',     // Amber
-        'flood-critical': '#ef4444',  // Red
+        'flood-normal': '#15803d',
+        'flood-alert': '#b45309',
+        'nacota-navy': '#06406e',
+        'nacota-teal': '#0f766e',
+        'flood-critical': '#b91c1c',
         'flood-severe': '#7c2d12',    // Dark red
       },
       animation: {

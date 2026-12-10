@@ -471,10 +471,10 @@ export default function PortalEditorialPage({
   const nivelRio = numero(cotaAtual?.nivel);
   const statusRio = nivelRio === null ? "Carregando" : statusCota(nivelRio);
   const classeStatusRio =
-    statusRio === "Inundação" ? "bg-red-100 text-red-700"
-    : statusRio === "Alerta" ? "bg-orange-100 text-orange-700"
-    : statusRio === "Atenção" ? "bg-yellow-100 text-yellow-700"
-    : "bg-emerald-100 text-emerald-700";
+    statusRio === "Inundação" ? "bg-red-100 text-red-800"
+    : statusRio === "Alerta" ? "bg-orange-100 text-orange-800"
+    : statusRio === "Atenção" ? "bg-amber-100 text-amber-900"
+    : "bg-emerald-100 text-emerald-800";
   const tendenciStatus = cotaAtual?.velocidade_formatada || "aguardando leitura oficial";
 
   // Emergência (Alerta/Inundação): a marca recua. Ficam nível, status,
@@ -504,14 +504,12 @@ export default function PortalEditorialPage({
       {/* BARRA SUPERIOR CLEAN NO PADRÃO DO APP */}
       <header className="w-full bg-white/95 backdrop-blur-md border-b border-gray-100 sticky top-0 z-30 px-4 py-3 flex items-center justify-between shadow-[0_1px_8px_rgba(0,0,0,0.03)]">
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-xl bg-gradient-to-tr from-blue-600 to-cyan-500 flex items-center justify-center text-white shadow-sm font-black text-sm">
-            FW
-          </div>
+          <img src="/logo-pin.svg" alt="" className="w-10 h-10 shrink-0" />
           <div>
-            <h1 className="font-extrabold text-base text-gray-900 tracking-tight leading-none">
-              FloodWay
+            <h1 className="font-black text-lg text-[#06406e] tracking-tight leading-none">
+              Na Cota
             </h1>
-            <span className="text-[10px] text-gray-500 font-medium">Lajeado & Estrela / RS</span>
+            <span className="text-xs text-[#0f766e] font-bold">{emergencia ? "nível do rio e rotas seguras" : "olha na cota"}</span>
           </div>
         </div>
 
@@ -535,7 +533,7 @@ export default function PortalEditorialPage({
                 Nível do Rio Taquari
               </span>
               <div className="flex items-baseline gap-2">
-                <span className="text-4xl sm:text-5xl font-black text-gray-900 tracking-tight">
+                <span className="text-6xl sm:text-7xl font-black text-[#102a3a] tabular-nums tracking-tight">
                   {nivelRio === null ? "—" : `${fmt(nivelRio, 2)} m`}
                 </span>
               </div>
@@ -567,6 +565,11 @@ export default function PortalEditorialPage({
             </p>
           )}
 
+          {!emergencia && nivelRio !== null && (
+            <p className="text-base font-extrabold text-[#14532d]">
+              {statusRio === "Atenção" ? "Rio na cota de atenção: acompanhe de perto." : "Rio abaixo da cota de atenção."}
+            </p>
+          )}
           {/* CHUVA E VAZÃO JUNTO DO NÍVEL (RECUAM NA EMERGÊNCIA) */}
           {!emergencia && (chuva24h || vazaoEstimada) && (
             <div className="grid grid-cols-2 gap-2.5">
@@ -605,23 +608,24 @@ export default function PortalEditorialPage({
 
           {/* RÉGUA VISUAL DE COTAS */}
           <div className="pt-2">
-            <div className="relative w-full h-2.5 bg-gradient-to-r from-emerald-500 via-yellow-400 via-50% via-orange-500 to-red-600 rounded-full shadow-inner">
+            <div className="relative w-full h-3 rounded-full shadow-inner" style={{ background: "linear-gradient(to right,#15803d 0 50%,#d97706 50% 70%,#ea580c 70% 90%,#b91c1c 90% 100%)" }}>
               <div
                 className="absolute top-1/2 -translate-y-1/2 w-4 h-4 bg-white border-2 border-gray-900 rounded-full shadow-md transition-all"
                 style={{
-                  left: `${nivelRio === null ? 0 : Math.min(Math.max(((nivelRio - 10) / 30) * 100, 0), 100)}%`,
+                  left: `${nivelRio === null ? 0 : Math.min(Math.max(((nivelRio - 10) / 10) * 100, 0), 100)}%`,
                   opacity: nivelRio === null ? 0 : 1,
                   marginLeft: "-8px",
                 }}
               />
             </div>
-            <div className="flex justify-between text-[10px] font-bold text-gray-400 mt-2">
+            <div className="flex justify-between text-xs font-bold text-slate-600 mt-2">
               <span>10 m</span>
-              <span className="text-yellow-600">{fmt(LIMIARES_COTA.atencao, 0)} m (Atenção)</span>
-              <span className="text-orange-600">{fmt(LIMIARES_COTA.alerta, 0)} m (Alerta)</span>
-              <span className="text-red-600">{fmt(LIMIARES_COTA.maio24, 2)} m (Maio/24)</span>
-              <span>40 m</span>
+              <span className="text-amber-800">{fmt(LIMIARES_COTA.atencao, 0)} Atenção</span>
+              <span className="text-orange-800">{fmt(LIMIARES_COTA.alerta, 0)} Alerta</span>
+              <span className="text-red-800">{fmt(LIMIARES_COTA.inundacao, 0)} Inund.</span>
+              <span>20 m</span>
             </div>
+            <p className="text-xs text-slate-600 font-semibold mt-1">Referência histórica: pico de maio/2024 em {fmt(LIMIARES_COTA.maio24, 2)} m.</p>
             <p className="text-[11px] text-gray-500 font-medium mt-2">
               {textoFonteHorario(cotaAtual)}
             </p>
@@ -663,7 +667,7 @@ export default function PortalEditorialPage({
               onClick={onIniciarNavegacao}
               className="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-bold text-sm py-3 px-4 rounded-2xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
             >
-              <span>Abrir Mapa Interativo de Ruas</span>
+              <span>{emergencia ? "Ver rota segura" : "Abrir Mapa Interativo de Ruas"}</span>
               <ArrowRight size={16} />
             </button>
           </div>
@@ -708,30 +712,30 @@ export default function PortalEditorialPage({
             {/* HISTÓRICO CONSOLIDADO */}
             <SecaoHistorico />
 
-            {/* ARTIGO EDITORIAL 1: O QUE É O FLOODWAY */}
+            {/* ARTIGO EDITORIAL 1: O QUE É O NA COTA */}
             <section className="bg-white rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-gray-100 space-y-3">
               <div className="flex items-center gap-2 text-blue-600 font-extrabold text-sm">
                 <Compass size={18} />
                 <span>Sobre a Plataforma</span>
               </div>
               <h2 className="text-lg font-black text-gray-900 leading-snug">
-                Monitoramento de cheias e rotas de desvio pelas colinas
+                Nível do rio e rotas seguras em Lajeado e Estrela
               </h2>
               <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
-                O <strong>FloodWay</strong> é um serviço de utilidade pública criado para transformar números brutos de réguas fluviométricas em decisões práticas para os moradores de Lajeado e Estrela. Ao cruzar as medições oficiais do Rio Taquari com a altimetria precisa de cada rua, o sistema calcula quais vias estão seguras e projeta caminhos livres de alagamento por vias mais altas.
+                O <strong>Na Cota</strong> é um serviço de utilidade pública criado para transformar números brutos de réguas fluviométricas em decisões práticas para os moradores de Lajeado e Estrela. Ao cruzar a medição oficial do Rio Taquari (ANA/SGB) com a cota estimada de cada trecho de rua — estimativa com margem de cerca de ±1,0 m —, o sistema indica quais vias tendem a bloquear e sugere caminhos por vias mais altas.
               </p>
 
               <div className="grid grid-cols-2 gap-2.5 pt-2">
                 <div className="bg-gray-50 p-3 rounded-2xl border border-gray-100">
                   <span className="text-xs font-bold text-gray-900 block mb-1">Rotas Seguras</span>
                   <p className="text-[11px] text-gray-500">
-                    Desvios automáticos evitando cruzamentos que atingiram cota de bloqueio.
+                    Desvios que evitam trechos estimados como bloqueados no nível atual do rio.
                   </p>
                 </div>
                 <div className="bg-gray-50 p-3 rounded-2xl border border-gray-100">
                   <span className="text-xs font-bold text-gray-900 block mb-1">Cota por Residência</span>
                   <p className="text-[11px] text-gray-500">
-                    Altimetria calibrada por número predial e margem de segurança ao vivo.
+                    Cota estimada do endereço, com margem de cerca de ±1,0 m, comparada ao nível do rio.
                   </p>
                 </div>
               </div>
@@ -819,7 +823,7 @@ export default function PortalEditorialPage({
             </button>
           </div>
           <span className="text-[11px] text-gray-400">
-            © 2026 FloodWay • Plataforma de Prevenção e Rotas no Vale do Taquari
+            © 2026 Na Cota • Plataforma de Prevenção e Rotas no Vale do Taquari
           </span>
         </div>
       </footer>

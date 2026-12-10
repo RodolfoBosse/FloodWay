@@ -16,7 +16,7 @@ import PoliticaPrivacidadePage from "./components/pages/PoliticaPrivacidadePage"
 import SobrePage from "./components/pages/SobrePage";
 import TermosUsoPage from "./components/pages/TermosUsoPage";
 import PortalEditorialPage from "./components/pages/PortalEditorialPage";
-import { estimarCotaTerreno } from "./services/locaisLajeado";
+import { estimarCotaTerreno, carregarRuasCalibradasLajeado } from "./services/locaisLajeado";
 import { trackPageView, trackSimulacao } from "./services/telemetryTracker";
 import { normalizarTendencia, comIdadeRecalculada, parseDataLeitura } from "./services/cotas";
 
@@ -220,9 +220,8 @@ function App() {
 	const carregarRuas = async () => {
 		// 1. Carrega imediatamente o JSON local estático (/ruas_calibradas.json) que é servido pela CDN da Vercel em milissegundos
 		try {
-			const localResp = await fetch("/ruas_calibradas.json");
-			if (localResp.ok) {
-				const localData = await localResp.json();
+			const localData = await carregarRuasCalibradasLajeado();
+			if (localData) {
 				if (Array.isArray(localData) && localData.length > 0) {
 					setRuas(localData);
 

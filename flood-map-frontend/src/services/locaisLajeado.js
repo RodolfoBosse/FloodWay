@@ -63,9 +63,13 @@ export const LOCAIS_OFICIAIS_LAJEADO = [
 		nome: "EEEF Manuel Bandeira",
 		tipo: "escola",
 		detalhe: "Rua Dona Theresa Christina, 598 - Florestal",
-		coords: [-29.4580, -51.9695],
+		// Endereço confirmado pela SEDUC-RS (Dona Theresa Christina, 598,
+		// Florestal); coordenada do local da escola (-29.452608,
+		// -51.970432), sobre a rua declarada na malha. O ponto anterior
+		// (-29.4580, -51.9695) caía ~606 m ao sul, fora do Florestal.
+		coords: [-29.452608, -51.970432],
 		aliases: ["manuel bandeira", "escola manuel bandeira", "eeef manuel bandeira"],
-		cota: 45.0,
+		cota: 55.57, // segmento da Dona Theresa Christina a 8 m na malha calibrada
 	},
 	{
 		nome: "SENAI Lajeado",
@@ -172,10 +176,14 @@ export const LOCAIS_OFICIAIS_LAJEADO = [
 	{
 		nome: "Parque Professor Theobaldo Dick (Parque do Dick)",
 		tipo: "estabelecimento",
-		detalhe: "Rua Santos Filho - Centro",
-		coords: [-29.4644, -51.9646],
-		aliases: ["parque do dick", "dick", "parque dick", "parque theobaldo dick", "lago do dick"],
-		cota: 26.5,
+		detalhe: "Rua Santos Filho - Centro/Moinhos",
+		// Ponto dentro do parque: Quiosque dos Dick na base OSM local
+		// (estabelecimentos_lajeado.json). O ponto anterior (-29.4644,
+		// -51.9646) caía no Centro, ~580 m a leste do parque. Endereço
+		// Rua Santos Filho confirmado pela Prefeitura de Lajeado.
+		coords: [-29.46639, -51.97022],
+		aliases: ["parque professor theobaldo dick", "parque dos dick", "parque do dick", "dick", "parque dick", "parque theobaldo dick", "lago do dick"],
+		cota: null, // sem cota verificada do parque; não herdar número antigo
 	},
 	{
 		nome: "Parque Histórico de Lajeado",
@@ -204,10 +212,15 @@ export const LOCAIS_OFICIAIS_LAJEADO = [
 	{
 		nome: "SESC Lajeado",
 		tipo: "estabelecimento",
-		detalhe: "Rua Silva Jardim, 135 - Centro",
-		coords: [-29.4678, -51.9620],
+		detalhe: "Av. Senador Alberto Pasqualini, 335 - Americano",
+		// Endereço atual na página oficial do Sesc-RS (Av. Alberto
+		// Pasqualini, 335, Americano); coordenada do local
+		// (-29.457706, -51.96719), sobre a avenida na malha. O cadastro
+		// anterior (Rua Silva Jardim, 135, Centro) era o endereço antigo
+		// e o ponto caía ~144 m fora daquela rua, ~1,2 km da unidade atual.
+		coords: [-29.457706, -51.96719],
 		aliases: ["sesc", "sesc lajeado", "academia sesc"],
-		cota: 32.0,
+		cota: 55.93, // segmento da Av. Pasqualini a 8 m na malha calibrada
 	},
 
 	// --- SUPERMERCADOS E ATACAREJOS ---
@@ -489,7 +502,7 @@ async function buscarPhoton(termo, { cidadeDetectada = null, numPredial = null, 
 		const features = json.features || [];
 		const cidadesAceitas = ["lajeado", "estrela", "arroio do meio", "cruzeiro do sul", "bom retiro do sul", "colinas", "imigrante", "venancio aires"];
 		const tokensBusca = tokensIdentidade(removerNumeroPredial(termo, numPredial))
-			.filter((t) => !["lajeado", "estrela", "rs", "bairro"].includes(t));
+			.filter((t) => !["lajeado", "estrela", "arroio", "meio", "cruzeiro", "sul", "rs", "bairro"].includes(t));
 
 		const resultados = [];
 		for (const f of features) {
@@ -606,7 +619,27 @@ export async function carregarRuasCalibradasLajeado() {
 			const res = await fetch("/ruas_calibradas.json");
 			if (!res.ok) throw new Error("Falha ao buscar ruas calibradas");
 			const dados = await res.json();
-			_cacheRuasCalibradas = Array.isArray(dados) ? dados : [];
+			let todas = Array.isArray(dados) ? dados : [];
+			// Complementacao da malha urbana em partes (ver
+			// flood-map-backend/completar_malha_urbana.py).
+			try {
+				const idx = await fetch("/ruas_malha_indice.json");
+				if (idx.ok) {
+					const partes = await idx.json();
+					const listas = await Promise.all(
+						(partes || []).map(async (nome) => {
+							const r = await fetch(`/${nome}`);
+							return r.ok ? r.json() : [];
+						})
+					);
+					for (const lista of listas) {
+						if (Array.isArray(lista)) todas = todas.concat(lista);
+					}
+				}
+			} catch (e) {
+				console.warn("Partes da malha nao carregadas:", e);
+			}
+			_cacheRuasCalibradas = todas;
 			return _cacheRuasCalibradas;
 		} catch (e) {
 			console.warn("Não foi possível carregar ruas_calibradas.json:", e);
@@ -780,12 +813,18 @@ export async function buscarDestinosCalibrados(termo, listaRuas = []) {
 	const numPredial = extrairNumeroPredial(termo);
 	// Preserva números do nome da rua ("7 de Setembro"); remove só o predial.
 	const tSemNumero = normalizarTexto(removerNumeroPredial(termo, numPredial))
-		.replace(/\b(lajeado|estrela|rs)\b/g, "").replace(/\s+/g, " ").trim();
-	const cidadeDetectada = /\bEstrela\b/i.test(termo)
-		? "Estrela"
-		: /\bLajeado\b/i.test(termo)
-			? "Lajeado"
-			: null;
+		.replace(/\b(arroio do meio|cruzeiro do sul|lajeado|estrela|rs)\b/g, "").replace(/\s+/g, " ").trim();
+	// Base de estabelecimentos cobre tambem Arroio do Meio/Cruzeiro do Sul
+	// (rotulo por malha IBGE; malha de cotas segue so Lajeado/Estrela).
+	const cidadeDetectada = /\bArroio do Meio\b/i.test(termo)
+		? "Arroio do Meio"
+		: /\bCruzeiro do Sul\b/i.test(termo)
+			? "Cruzeiro do Sul"
+			: /\bEstrela\b/i.test(termo)
+				? "Estrela"
+				: /\bLajeado\b/i.test(termo)
+					? "Lajeado"
+					: null;
 	const tokensBusca = tokensIdentidade(tSemNumero).filter((t) => t !== "bairro");
 	// Busca de endereço = começa com tipo de via ou traz número predial.
 	// Nesse caso só vale quem confere rua (+número), nunca POI pelo nome.
@@ -827,8 +866,8 @@ export async function buscarDestinosCalibrados(termo, listaRuas = []) {
 	// POI vizinho nunca vencem local oficial nem endereço conferido.
 
 	// 1. Marcos e locais oficiais de Lajeado (Univates, CEAT, HBB, etc.)
-	// Busca explícita em Estrela não casa com local/estabelecimento de Lajeado.
-	for (const loc of cidadeDetectada === "Estrela" ? [] : LOCAIS_OFICIAIS_LAJEADO) {
+	// Busca explícita em outra cidade não casa com local oficial de Lajeado.
+	for (const loc of cidadeDetectada && cidadeDetectada !== "Lajeado" ? [] : LOCAIS_OFICIAIS_LAJEADO) {
 		const nNorm = normalizarTexto(loc.nome);
 		const aliasesNorm = (loc.aliases || []).map(normalizarTexto);
 		const endereco = enderecoDoDetalhe(loc.detalhe);
@@ -853,6 +892,7 @@ export async function buscarDestinosCalibrados(termo, listaRuas = []) {
 			tipo: loc.tipo || "local",
 			detalhe: loc.detalhe,
 			coords: loc.coords,
+			cidade: "lajeado",
 			cota: converterElevacaoDemParaRegua(loc.cota),
 			prioridade: enderecoConfere ? 0.05 : aliasExato ? 0.1 : aliasContido ? 0.2 : ruaSemNumeroConfere ? 1.7 : 0.7,
 			precisao: "verificada",
@@ -860,17 +900,26 @@ export async function buscarDestinosCalibrados(termo, listaRuas = []) {
 		});
 	}
 
-	// 2. Estabelecimentos de Lajeado (OSM): pelo nome, ou pelo endereço declarado.
+	// 2. Estabelecimentos (OSM), com cidade rotulada pela malha IBGE
+	// (Lajeado/Estrela/Arroio do Meio/Cruzeiro do Sul): pelo nome, ou pelo
+	// endereço declarado. Cidade explícita na busca filtra; nome-código
+	// ES### (oculto_busca) fica na base, fora da busca.
 	try {
-		const listaEstab = cidadeDetectada === "Estrela" ? [] : await carregarEstabelecimentosLajeado();
+		const listaEstab = await carregarEstabelecimentosLajeado();
 		let adicionados = 0;
 		for (const est of listaEstab) {
 			if (adicionados >= 5) break;
+			if (est.oculto_busca) continue;
+			if (cidadeDetectada && normalizarTexto(est.cidade || "") !== normalizarTexto(cidadeDetectada)) continue;
 			const endereco = enderecoDoDetalhe(est.detalhe || "");
 			const enderecoConfere = Boolean(numPredial && endereco.numero === numPredial && ruaConfere(endereco.tokens));
 			const tokensNome = tokensIdentidade(est.nome || "");
-			const nomeExato = tokensBusca.length > 0 && tokensBusca.length === tokensNome.length &&
-				tokensBusca.every((t) => tokensNome.includes(t));
+			// "Prefeitura Municipal de Arroio do Meio": cidade no nome não
+			// quebra o nome exato (a busca já removeu a cidade do termo).
+			const tokensCidade = tokensIdentidade(est.cidade || "");
+			const tokensNomeSemCidade = tokensNome.filter((t) => !tokensCidade.includes(t));
+			const nomeExato = tokensBusca.length > 0 && tokensBusca.length === tokensNomeSemCidade.length &&
+				tokensBusca.every((t) => tokensNomeSemCidade.includes(t));
 			const nomeConfere = tokensBusca.length > 0 && tokensBusca.every((t) => tokensNome.includes(t));
 			if (buscaBairro) continue;
 			if (buscaEndereco ? !enderecoConfere : !nomeConfere) continue;
@@ -878,10 +927,19 @@ export async function buscarDestinosCalibrados(termo, listaRuas = []) {
 			adicionar({
 				nome: est.nome,
 				tipo: est.tipo || "comercio",
-				detalhe: `${est.detalhe} • ${est.categoria || "Lajeado"}`,
+				// Detalhe genérico já traz "(Categoria)"; não duplicar.
+				detalhe: est.categoria && !(est.detalhe || "").includes(`(${est.categoria})`)
+					? `${est.detalhe} • ${est.categoria}`
+					: est.detalhe,
 				coords: est.coords,
+				cidade: est.cidade ? normalizarTexto(est.cidade) : null,
 				cota: null, // base de estabelecimentos não tem cota; não herdar de segmento distante
-				prioridade: enderecoConfere ? 0.7 : nomeExato ? 1.4 : 2.8,
+				// Sem cidade na busca, Lajeado é o padrão (como nas ruas):
+				// Estrela depois, fora da malha de cotas (Arroio/Cruzeiro)
+				// por último; rota lá cai no aviso de cobertura.
+				prioridade: (enderecoConfere ? 0.7 : nomeExato ? 1.4 : 2.8) +
+					(!cidadeDetectada && normalizarTexto(est.cidade || "") === "estrela" ? 0.35
+						: !cidadeDetectada && !["lajeado", "estrela"].includes(normalizarTexto(est.cidade || "")) ? 0.55 : 0),
 				precisao: "verificada",
 				fonte: "local-estabelecimento",
 			});

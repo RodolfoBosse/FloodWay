@@ -1,11 +1,12 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo, startTransition } from "react";
-import { CloudRain, MoreHorizontal, Trash2, Bookmark, Star, Check, Navigation, X, Plus, Minus, Bell, BellRing, Play, Pause, RotateCcw } from "lucide-react";
+import { CloudRain, MoreHorizontal, Trash2, Bookmark, Star, Check, Navigation, X, Plus, Minus, Bell, BellRing, Play, Pause, RotateCcw, ChevronDown } from "lucide-react";
 import BannerPatrocinador from "./BannerPatrocinador";
 import GoogleAdBlock from "./GoogleAdBlock";
 import { buscarDestinosCalibrados, estimarCotaTerreno } from "../../services/locaisLajeado";
 import { API_BASE } from "../../services/config";
 import { dispararAlertaLocal, solicitarPermissaoNotificacao, registrarWebPushServerSide } from "../../services/notificationService";
 import { LIMIARES_COTA, converterElevacaoDemParaRegua, parseDataLeitura, statusCota, textoFonteHorario } from "../../services/cotas";
+import { rotuloRota } from "../../services/roteador";
 
 /* ------------------------------------------------------------------ */
 /* Área expandida do painel: dados da estação Porto de Estrela        */
@@ -542,7 +543,7 @@ const MetricsBottomSheet = ({
 			destino_nome: textoDestino,
 			destino_coords: pontoDestino,
 			distancia: dadosRota.distancia || "0",
-			tempo: dadosRota.tempo || 5,
+			tempo: dadosRota.tempo ?? 0,
 		};
 
 		const atualizadas = [novaRotaObj, ...rotasSalvas.filter((r) => r.id !== novaRotaObj.id)];
@@ -600,16 +601,39 @@ const MetricsBottomSheet = ({
 		setter(res || []);
 	};
 
-	const isInundacao = cotaReal >= cotaInundacao;
-	const temBloqueios = dadosRota?.bloqueada || isInundacao;
-	const qtdBloqueios =
-		dadosRota?.pontosBloqueio?.length || (isInundacao ? 22 : 0);
+	const nivelBanner = simulacaoAtiva && cotaSimulada !== null && cotaSimulada !== undefined
+		? Number(cotaSimulada)
+		: cotaReal;
+	const isInundacao = nivelBanner !== null && nivelBanner !== undefined && nivelBanner >= cotaInundacao;
+	// Contagem real de trechos bloqueados na malha calibrada neste
+	// nível — nenhum número inventado quando não há dado.
+	const qtdBloqueios = useMemo(() => {
+		if (nivelBanner === null || nivelBanner === undefined || !Number.isFinite(Number(nivelBanner))) return 0;
+		let total = 0;
+		for (const rua of ruas || []) {
+			let raw = rua.coordenadas_json;
+			if (typeof raw === "string") {
+				try { raw = JSON.parse(raw); } catch (e) { continue; }
+			}
+			if (!Array.isArray(raw)) continue;
+			for (const seg of raw) {
+				const cota = converterElevacaoDemParaRegua(seg?.cota ?? null);
+				if (cota !== null && cota - Number(nivelBanner) <= 0) total++;
+			}
+		}
+		return total;
+	}, [ruas, nivelBanner]);
+	const temBloqueios = isInundacao && qtdBloqueios > 0;
 
-	const getMaxHeight = () => Math.round(window.innerHeight * 0.90);
+	// Expandido nunca sobe para baixo da barra de busca (top-3 + ~52px):
+	// reserva busca + respiro no topo e a navegação inferior (bottom-14).
+	const getMaxHeight = () =>
+		Math.max(getMidHeight(), Math.min(Math.round(window.innerHeight * 0.82), window.innerHeight - 140));
 	const getMidHeight = () => {
 		if (abaAtiva === "rotas") return dadosRota ? 620 : 460;
 		if (abaAtiva === "simular") return 320;
-		return 335;
+		// Recolhido precisa caber nível + régua + tendência + fonte sem rolagem
+		return Math.min(352, Math.max(312, Math.round(window.innerHeight * 0.48)));
 	};
 	const getMinHeight = () => 60;
 
@@ -620,19 +644,20 @@ const MetricsBottomSheet = ({
 		} else if (abaAtiva === "simular") {
 			setCurrentHeight(320);
 		} else {
-			setCurrentHeight(335);
+			setCurrentHeight(Math.min(352, Math.max(312, Math.round(window.innerHeight * 0.48))));
 		}
 	}, [abaAtiva, !!dadosRota]);
 
 	const abrirGoogleMaps = () => {
 		if (!pontoOrigem || !pontoDestino) return;
-		const oLat = pontoOrigem[0].toFixed(5);
-		const oLon = pontoOrigem[1].toFixed(5);
+		const origemFinal = dadosRota?.pontoInicioRota || pontoOrigem;
+		const oLat = origemFinal[0].toFixed(5);
+		const oLon = origemFinal[1].toFixed(5);
 
 		// SE O DESTINO ESTIVER ILHADO:
 		// Navega até o Ponto Seguro de Parada / Desembarque para não levar o carro para a água!
 		let destinoFinal = pontoDestino;
-		if (dadosRota && !dadosRota.segura && dadosRota.pontoParada) {
+		if (dadosRota?.pontoParada) {
 			destinoFinal = dadosRota.pontoParada;
 		}
 
@@ -662,18 +687,8 @@ const MetricsBottomSheet = ({
 
 	const abrirWaze = () => {
 		if (!pontoDestino) return;
-		// Se houver parada intermediária no desvio seguro anti-enchente, orienta para o ponto chave do desvio antes do destino
-		let alvoLat = pontoDestino[0];
-		let alvoLon = pontoDestino[1];
-
-		if (dadosRota?.coords?.length >= 6) {
-			const total = dadosRota.coords.length;
-			const pDesvio = dadosRota.coords[Math.floor(total * 0.5)];
-			alvoLat = pDesvio[0];
-			alvoLon = pDesvio[1];
-		}
-
-		const url = `https://waze.com/ul?ll=${alvoLat},${alvoLon}&navigate=yes`;
+		const alvo = dadosRota?.pontoParada || pontoDestino;
+		const url = `https://waze.com/ul?ll=${alvo[0]},${alvo[1]}&navigate=yes`;
 		window.open(url, "_blank");
 	};
 
@@ -735,7 +750,7 @@ const MetricsBottomSheet = ({
 		}
 	};
 
-	const isExpanded = currentHeight > 380;
+	const isExpanded = currentHeight > getMidHeight() + 40;
 	const isMinimized = currentHeight < 100;
 
 	return (
@@ -753,10 +768,10 @@ const MetricsBottomSheet = ({
 					onClick={onAbrirRotas}
 					className="fixed left-0 right-0 pointer-events-auto bg-red-600 text-white px-5 py-2.5 rounded-t-3xl flex items-center justify-between text-xs font-semibold shadow-lg cursor-pointer">
 					<span className="font-medium text-white tracking-wide">
-						Sua rota está com bloqueios
+						Trechos bloqueados neste nível
 					</span>
-					<span className="w-5 h-5 rounded-full bg-white text-red-600 flex items-center justify-center text-[11px] font-bold shadow-sm">
-						{qtdBloqueios}
+					<span className="min-w-5 h-5 px-1.5 shrink-0 rounded-full bg-white text-red-600 flex items-center justify-center text-[11px] font-bold tabular-nums shadow-sm">
+						{Number(qtdBloqueios).toLocaleString("pt-BR")}
 					</span>
 				</div>
 			)}
@@ -770,7 +785,7 @@ const MetricsBottomSheet = ({
 						? "none"
 						: "height 0.3s cubic-bezier(0.2, 0.8, 0.2, 1)",
 				}}
-				className="fixed bottom-14 left-0 right-0 bg-white/90 backdrop-blur-xl rounded-t-[32px] shadow-[0_-12px_40px_rgba(0,0,0,0.1)] border-t border-white/20 px-6 pt-2 pb-5 pointer-events-auto select-none overflow-hidden flex flex-col">
+				className="fixed bottom-14 left-0 right-0 bg-white/90 backdrop-blur-xl rounded-t-[32px] shadow-[0_-12px_40px_rgba(0,0,0,0.1)] border-t border-white/20 px-5 pt-1 pb-3 pointer-events-auto select-none overflow-hidden flex flex-col">
 				{/* ÁREA DE ARRASTO (HANDLE) */}
 				<div
 					onTouchStart={handleTouchStart}
@@ -780,21 +795,30 @@ const MetricsBottomSheet = ({
 					onMouseMove={handleTouchMove}
 					onMouseUp={handleTouchEnd}
 					onClick={toggleSnap}
-					className="w-full py-3 flex justify-center cursor-grab active:cursor-grabbing touch-none">
+					role="button"
+					aria-label={isExpanded ? "Recolher painel" : "Expandir painel"}
+					className="relative w-full min-h-[38px] py-2 flex items-center justify-center cursor-grab active:cursor-grabbing touch-none shrink-0">
 					<div
 						className={`w-12 h-1.5 rounded-full transition-all duration-300 ${isDragging ? "bg-blue-500 w-16" : "bg-gray-300 hover:bg-gray-400"}`}
 					/>
+					{isExpanded && (
+						<span className="absolute right-0 flex items-center gap-1 text-xs font-bold text-slate-600 bg-slate-100 border border-slate-200 rounded-full pl-2.5 pr-2 py-1.5">
+							Recolher <ChevronDown size={16} />
+						</span>
+					)}
 				</div>
 
 				{/* CABEÇALHO (Lajeado RS + Clima) */}
 				<div
 					onClick={toggleSnap}
-					className="w-full flex items-center justify-between cursor-pointer mb-3 transition-opacity duration-300"
+					className="w-full flex items-center justify-between cursor-pointer mb-2 shrink-0 transition-opacity duration-300"
 					style={{ opacity: isMinimized ? 0.5 : 1 }}>
 					<div className="flex items-center gap-2">
-						<h2 className="text-[26px] font-extrabold text-gray-900 tracking-tight">
-							Lajeado RS
-						</h2>
+						<img src="/logo-pin.svg" alt="" className="w-8 h-8 shrink-0" />
+						<div>
+							<h2 className="text-[20px] font-black text-[#06406e] tracking-tight leading-none">Na Cota</h2>
+							<span className="text-xs font-bold text-[#0f766e]">olha na cota • Lajeado/Estrela</span>
+						</div>
 					</div>
 					<div className="flex items-center gap-3">
 						<button
@@ -822,16 +846,16 @@ const MetricsBottomSheet = ({
 
 				{/* MÉTRICAS PRINCIPAIS (ESTILO NOVO LAYOUT) */}
 				{!isMinimized && (
-					<div className="flex-1 overflow-y-auto pr-1 flex flex-col gap-y-3.5 pt-0.5">
+					<div className={`flex-1 pr-1 flex flex-col gap-y-2.5 pt-0.5 ${abaAtiva === "mapa" && !isExpanded ? "overflow-hidden" : "overflow-y-auto"}`}>
 						{/* VISTA 1: MÉTRICAS (Aba Mapa) */}
 						{abaAtiva === "mapa" && (
-							<div className="flex flex-col gap-y-3.5 animate-in fade-in duration-300">
+							<div className="flex flex-col gap-y-2 animate-in fade-in duration-300">
 								<div className="flex justify-between items-baseline">
 									<div>
 										<span className="text-[11px] font-semibold tracking-wider uppercase text-slate-500 block mb-0.5">
 											Nível do Rio Taquari
 										</span>
-										<p className="text-[34px] font-extrabold text-slate-900 leading-none tracking-tight tabular-nums">
+										<p className="text-[42px] font-black text-slate-900 leading-none tracking-tight tabular-nums">
 											{cotaReal !== null && cotaReal !== undefined ? Number(cotaReal).toFixed(2) : "—"} <span className="text-xl font-bold text-slate-500">m</span>
 										</p>
 									</div>
@@ -853,7 +877,7 @@ const MetricsBottomSheet = ({
 								{/* RÉGUA COLORIDA DO NÍVEL DO RIO ATÉ 40M COM PONTOS DE INTERESSE */}
 								{(() => {
 									const minRuler = 10;
-									const maxRuler = 40;
+									const maxRuler = 20;
 									const range = maxRuler - minRuler;
 									const getPct = (cota) => Math.min(Math.max(((Number(cota) - minRuler) / range) * 100, 0), 100);
 
@@ -892,7 +916,7 @@ const MetricsBottomSheet = ({
 									}
 
 									return (
-										<div className="relative w-full pt-4 pb-2">
+										<div className={`relative w-full pb-1 ${pontosMarcadores.length ? "pt-5" : "pt-1"}`}>
 											{/* PONTOS DE INTERESSE / CASA EM CIMA DA RÉGUA */}
 											{pontosMarcadores.map((m) => {
 												const pct = getPct(m.cota);
@@ -914,8 +938,8 @@ const MetricsBottomSheet = ({
 												);
 											})}
 
-											{/* BARRA COLORIDA (10m até 40m) */}
-											<div className="relative w-full h-3 bg-gradient-to-r from-emerald-500 via-yellow-400 via-50% via-orange-500 to-red-600 rounded-full overflow-visible shadow-inner">
+											{/* BARRA COLORIDA (10m até 20m) */}
+											<div className="relative w-full h-3 rounded-full overflow-visible shadow-inner" style={{ background: "linear-gradient(to right,#15803d 0 50%,#d97706 50% 70%,#ea580c 70% 90%,#b91c1c 90% 100%)" }}>
 												{/* PIN DA COTA ATUAL DO RIO */}
 												<div
 													className="absolute top-1/2 -translate-y-1/2 w-4 h-4 bg-white border-2 border-gray-900 rounded-full shadow-lg transition-all duration-500 z-20"
@@ -928,13 +952,14 @@ const MetricsBottomSheet = ({
 											</div>
 
 											{/* MARCAS DE REFERÊNCIA INFERIORES */}
-											<div className="relative w-full text-[10px] font-bold text-gray-400 mt-1 flex justify-between">
+											<div className="relative w-full text-xs font-bold text-slate-600 mt-1 flex justify-between">
 												<span>10m</span>
-												<span className="text-yellow-600/80">{LIMIARES_COTA.atencao}m (Atenção)</span>
-												<span className="text-orange-600/80">{LIMIARES_COTA.alerta}m (Alerta)</span>
-												<span className="text-red-600/80">33,67m (Maio/24)</span>
-												<span>40m</span>
+												<span className="text-amber-800">{LIMIARES_COTA.atencao} Atenção</span>
+												<span className="text-orange-800">{LIMIARES_COTA.alerta} Alerta</span>
+												<span className="text-red-800">{LIMIARES_COTA.inundacao} Inund.</span>
+												<span>20m</span>
 											</div>
+											<p className="text-[11px] text-slate-600 font-semibold mt-0.5">Referência histórica: maio/2024, 33,67 m.</p>
 										</div>
 									);
 								})()}
@@ -1690,7 +1715,7 @@ const MetricsBottomSheet = ({
 											window.dispatchEvent(new CustomEvent("trigger-gerar-rota"));
 										}}>
 										{calculandoRota
-											? "Calculando rota segura..."
+											? "Calculando rota..."
 											: "Calcular Rota com Desvios"}
 									</button>
 									{!calculandoRota && (!pontoOrigem || !pontoDestino) && (
@@ -1742,28 +1767,23 @@ const MetricsBottomSheet = ({
 													? "bg-emerald-50 border-emerald-200 text-emerald-800" 
 													: "bg-amber-50 border-amber-200 text-amber-900"
 											}`}>
-											{dadosRota.segura ? (
-												<div className="font-semibold">
-													🛡️ Trajeto Seguro (Desvio pelas Vias Altas)
-												</div>
-											) : (
-												<div className="space-y-1">
-													<div className="font-bold text-amber-950 flex items-center justify-center gap-1">
-														<span>⚠️</span>
-														<span>Destino Ilhado: Acesso até o Ponto Seguro</span>
-													</div>
-													{dadosRota.pontoAncoraSegura ? (
-														<p className="text-[11px] text-amber-900 leading-tight">
-															Carro até <strong>{dadosRota.pontoAncoraSegura.nomeRua}</strong> (cota {dadosRota.pontoAncoraSegura.cota}m) + <strong>{dadosRota.distanciaPeMetros}m a pé</strong> até o destino.
-														</p>
-													) : (
-														<p className="text-[11px] text-amber-900 leading-tight">
-															Bloqueio na rota a <strong>{dadosRota.distanciaPeMetros || 150}m</strong> do destino.
-														</p>
-													)}
-												</div>
+										<div className="space-y-1">
+											<div className="font-bold flex items-center justify-center gap-1">
+												<span>{dadosRota.segura ? "🛡️" : "⚠️"}</span>
+												<span>{rotuloRota(dadosRota)}</span>
+											</div>
+											{dadosRota.pontoAncoraSegura && dadosRota.distanciaRestanteMetros > 0 && (
+												<p className="text-[11px] leading-tight">
+													Ponto seco{dadosRota.pontoAncoraSegura.nomeRua ? <> em <strong>{dadosRota.pontoAncoraSegura.nomeRua}</strong></> : ""}
+													{dadosRota.pontoAncoraSegura.cota !== null && dadosRota.pontoAncoraSegura.cota !== undefined ? <> (cota estimada {String(dadosRota.pontoAncoraSegura.cota).replace(".", ",")} m)</> : ""}
+													{" "}— restam <strong>{dadosRota.distanciaRestanteMetros} m em linha reta</strong> até o destino, trecho não transitável com segurança neste nível.
+												</p>
 											)}
+											{(dadosRota.avisos || []).map((aviso, idx) => (
+												<p key={idx} className="text-[11px] leading-tight">{aviso}</p>
+											))}
 										</div>
+									</div>
 
 										{/* BOTÕES NAVEGAÇÃO EXTERNA (GOOGLE MAPS) & SALVAR FAVORITA */}
 										<div className="flex gap-2 pt-1">
