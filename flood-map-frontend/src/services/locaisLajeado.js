@@ -172,10 +172,14 @@ export const LOCAIS_OFICIAIS_LAJEADO = [
 	{
 		nome: "Parque Professor Theobaldo Dick (Parque do Dick)",
 		tipo: "estabelecimento",
-		detalhe: "Rua Santos Filho - Centro",
-		coords: [-29.4644, -51.9646],
-		aliases: ["parque do dick", "dick", "parque dick", "parque theobaldo dick", "lago do dick"],
-		cota: 26.5,
+		detalhe: "Rua Santos Filho - Centro/Moinhos",
+		// Ponto dentro do parque: Quiosque dos Dick na base OSM local
+		// (estabelecimentos_lajeado.json). O ponto anterior (-29.4644,
+		// -51.9646) caía no Centro, ~580 m a leste do parque. Endereço
+		// Rua Santos Filho confirmado pela Prefeitura de Lajeado.
+		coords: [-29.46639, -51.97022],
+		aliases: ["parque professor theobaldo dick", "parque dos dick", "parque do dick", "dick", "parque dick", "parque theobaldo dick", "lago do dick"],
+		cota: null, // sem cota verificada do parque; não herdar número antigo
 	},
 	{
 		nome: "Parque Histórico de Lajeado",

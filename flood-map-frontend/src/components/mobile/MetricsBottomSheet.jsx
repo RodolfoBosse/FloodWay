@@ -633,7 +633,7 @@ const MetricsBottomSheet = ({
 		if (abaAtiva === "rotas") return dadosRota ? 620 : 460;
 		if (abaAtiva === "simular") return 320;
 		// Recolhido precisa caber nível + régua + tendência + fonte sem rolagem
-		return Math.min(400, Math.round(window.innerHeight * 0.52));
+		return Math.min(352, Math.max(312, Math.round(window.innerHeight * 0.48)));
 	};
 	const getMinHeight = () => 60;
 
@@ -644,7 +644,7 @@ const MetricsBottomSheet = ({
 		} else if (abaAtiva === "simular") {
 			setCurrentHeight(320);
 		} else {
-			setCurrentHeight(Math.min(400, Math.round(window.innerHeight * 0.52)));
+			setCurrentHeight(Math.min(352, Math.max(312, Math.round(window.innerHeight * 0.48))));
 		}
 	}, [abaAtiva, !!dadosRota]);
 
@@ -797,7 +797,7 @@ const MetricsBottomSheet = ({
 					onClick={toggleSnap}
 					role="button"
 					aria-label={isExpanded ? "Recolher painel" : "Expandir painel"}
-					className="relative w-full min-h-[44px] py-2.5 flex items-center justify-center cursor-grab active:cursor-grabbing touch-none shrink-0">
+					className="relative w-full min-h-[38px] py-2 flex items-center justify-center cursor-grab active:cursor-grabbing touch-none shrink-0">
 					<div
 						className={`w-12 h-1.5 rounded-full transition-all duration-300 ${isDragging ? "bg-blue-500 w-16" : "bg-gray-300 hover:bg-gray-400"}`}
 					/>
@@ -855,7 +855,7 @@ const MetricsBottomSheet = ({
 										<span className="text-[11px] font-semibold tracking-wider uppercase text-slate-500 block mb-0.5">
 											Nível do Rio Taquari
 										</span>
-										<p className="text-[46px] font-black text-slate-900 leading-none tracking-tight tabular-nums">
+										<p className="text-[42px] font-black text-slate-900 leading-none tracking-tight tabular-nums">
 											{cotaReal !== null && cotaReal !== undefined ? Number(cotaReal).toFixed(2) : "—"} <span className="text-xl font-bold text-slate-500">m</span>
 										</p>
 									</div>
