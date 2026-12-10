@@ -21,7 +21,9 @@ export default async function handler(req, res) {
       const data = req.body || {};
       const { email, nome, whatsapp, endereco_completo, bairro, latitude, longitude, cota_terreno } = data;
 
-      const cota = cota_terreno && parseFloat(cota_terreno) > 0 ? parseFloat(cota_terreno) : 29.2;
+      // Cota ausente = sem dado (null). Nunca assumir valor inventado.
+      const cotaNum = parseFloat(cota_terreno);
+      const cota = Number.isFinite(cotaNum) && cotaNum > 0 ? Math.round(cotaNum * 10) / 10 : null;
 
       return res.status(200).json({
         status: 'sucesso',
@@ -33,11 +35,12 @@ export default async function handler(req, res) {
           bairro: String(bairro || '').substring(0, 80),
           latitude: latitude || null,
           longitude: longitude || null,
-          cota_terreno: Math.round(cota * 10) / 10
+          cota_terreno: cota
         }
       });
     } catch (err) {
-      return res.status(500).json({ erro: err.message });
+      console.error('Erro ao salvar perfil:', err);
+      return res.status(500).json({ erro: 'Erro interno. Tente novamente.' });
     }
   }
 

@@ -3,9 +3,8 @@
  * Agrupa Ingestão (POST) e Leitura/Dashboard (GET) no MESMO arquivo/container Serverless,
  * garantindo que toda a telemetria, visitas e demografia fiquem 100% sincronizadas.
  */
-import { setSecureCorsHeaders, checkRateLimit } from './_security.js';
+import { setSecureCorsHeaders, checkRateLimit, segredoConfere } from './_security.js';
 
-const ADMIN_SECRET = process.env.ANALYTICS_ADMIN_KEY || 'floodway2026admin';
 
 // Armazenamento em memória compartilhada dentro da instância
 const store = globalThis.__floodway_telemetry_shared_store || {
@@ -132,8 +131,11 @@ export default async function handler(req, res) {
     const authHeader = req.headers['authorization'] || '';
     const token = authHeader.replace(/^Bearer\s+/i, '').trim();
 
-    if (!token || token !== ADMIN_SECRET) {
-      return res.status(401).json({ error: 'Não autorizado. Senha de administrador inválida.' });
+    if (!process.env.ANALYTICS_ADMIN_KEY) {
+      return res.status(503).json({ error: 'Serviço indisponível.' });
+    }
+    if (!segredoConfere(token, process.env.ANALYTICS_ADMIN_KEY)) {
+      return res.status(401).json({ error: 'Não autorizado.' });
     }
 
     const totalGeral = store.totalEvents;

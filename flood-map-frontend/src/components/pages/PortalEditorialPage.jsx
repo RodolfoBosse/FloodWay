@@ -701,7 +701,7 @@ export default function PortalEditorialPage({
                 onClick={onAbrirAlertas}
                 className="w-full bg-amber-50 hover:bg-amber-100 active:scale-[0.98] border border-amber-200 text-amber-900 font-bold text-sm py-3 px-4 rounded-2xl shadow-sm transition flex items-center justify-center gap-2 cursor-pointer"
               >
-                <span>Receber alertas no celular quando o rio subir</span>
+                <span>Criar conta para salvar endereços</span>
                 <ArrowRight size={16} />
               </button>
             )}

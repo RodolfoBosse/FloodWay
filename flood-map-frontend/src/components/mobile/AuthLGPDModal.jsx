@@ -256,12 +256,12 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
         <div className="flex justify-between items-center pb-3 border-b border-slate-100">
           <div>
             <h3 className="font-semibold text-slate-900 text-base leading-tight">
-              {modo === 'login' ? 'Entrar no Na Cota' : modo === 'cadastro' ? 'Criar Conta' : modo === 'alertas' ? 'Ativar Alertas no Celular' : 'Termos & Privacidade'}
+              {modo === 'login' ? 'Entrar no Na Cota' : modo === 'cadastro' ? 'Criar Conta' : modo === 'alertas' ? 'Alertas no Celular (em preparação)' : 'Termos & Privacidade'}
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
               {motivo === 'alertas'
-                ? 'Consulta e rotas são livres, sem cadastro. A conta serve para alertas e endereços salvos.'
-                : 'Alertas hidrológicos e rotas seguras em Lajeado'}
+                ? 'Consulta e rotas são livres, sem cadastro. A conta serve para endereços salvos. Alertas no celular estão em preparação e ainda não estão ativos.'
+                : 'Nível do rio e rotas seguras em Lajeado e Estrela'}
             </p>
           </div>
           <button 
@@ -282,7 +282,7 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
               </div>
             )}
             <p className="text-xs text-gray-600 leading-relaxed">
-              Para o alerta chegar com o app fechado, faltam dois passos rápidos:
+              Os alertas no celular estão em preparação e ainda não estão ativos. Se quiser deixar tudo pronto para quando ligarmos, faltam dois passos rápidos:
               {!isStandalone && ' instalar o Na Cota na tela inicial e'} permitir as notificações neste celular.
             </p>
 
@@ -298,7 +298,7 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
             )}
             {!isStandalone && !installPrompt && isIOS && (
               <p className="text-[11px] text-gray-500 bg-gray-50 border border-gray-200 rounded-xl p-2.5 leading-relaxed">
-                1. No Safari, toque em <strong>Compartilhar</strong> e depois em <strong>Adicionar à Tela de Início</strong>. Abra o Na Cota pelo ícone para ativar os alertas.
+                1. No Safari, toque em <strong>Compartilhar</strong> e depois em <strong>Adicionar à Tela de Início</strong>. Abra o Na Cota pelo ícone.
               </p>
             )}
 
@@ -311,9 +311,9 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
               <BellRing className="w-4 h-4 text-amber-400" />
               <span>
                 {pushStatus === 'ativo'
-                  ? 'Alertas ativados neste celular'
+                  ? 'Permissão registrada neste celular'
                   : pushStatus === 'ativando'
-                    ? 'Ativando alertas...'
+                    ? 'Registrando permissão...'
                     : `${isStandalone ? '' : '2. '}Permitir notificações de alerta`}
               </span>
             </button>

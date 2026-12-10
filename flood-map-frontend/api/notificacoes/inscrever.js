@@ -64,7 +64,8 @@ export default async function handler(req, res) {
         totalAssinantes: assinaturasPushMemoria.length
       });
     } catch (err) {
-      return res.status(500).json({ erro: err.message });
+      console.error('Erro interno:', err);
+      return res.status(500).json({ erro: 'Erro interno. Tente novamente.' });
     }
   }
 

@@ -60,7 +60,8 @@ export default async function handler(req, res) {
 
       return res.status(201).json({ status: 'sucesso', rota: novaRota });
     } catch (err) {
-      return res.status(500).json({ erro: err.message });
+      console.error('Erro interno:', err);
+      return res.status(500).json({ erro: 'Erro interno. Tente novamente.' });
     }
   }
 

@@ -1319,7 +1319,7 @@ const MetricsBottomSheet = ({
 														onClick={onAbrirAuth}
 														className="bg-slate-900 hover:bg-slate-800 text-white font-semibold py-1.5 px-3 rounded-lg text-[11px] transition active:scale-95"
 													>
-														Criar conta para alertas no celular
+														Criar conta para salvar endereços
 													</button>
 												)}
 											</div>
@@ -1410,20 +1410,20 @@ const MetricsBottomSheet = ({
 													: "seus locais cadastrados";
 
 												await dispararAlertaLocal(
-													`🚨 Alertas Ativos: Rio Taquari em ${Number(cotaSimulada).toFixed(1)}m!`,
+													`Teste de notificação: Rio Taquari em ${Number(cotaSimulada).toFixed(1)}m`,
 													servidorRegistrado
-														? `Alertas em segundo plano confirmados para ${primeiroLocal} (2m, 1m, 0.5m e cota de corte).`
-														: `Alertas ativos no navegador para ${primeiroLocal}.`,
+														? `Permissão registrada para ${primeiroLocal}. Alertas automáticos ainda em preparação.`
+														: `Notificação de teste neste navegador para ${primeiroLocal}. Alertas automáticos ainda em preparação.`,
 													"teste-usuario"
 												);
 											} else {
-												alert("Para receber alertas na tela do celular, permita as notificações nas configurações do seu navegador.");
+												alert("Alertas automáticos ainda estão em preparação. Para deixar a permissão pronta, libere as notificações nas configurações do navegador.");
 											}
 										}}
 										className="w-full py-2.5 px-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold transition flex items-center justify-center gap-2 active:scale-98 shadow-sm"
 									>
 										<BellRing size={14} className="text-amber-400 animate-pulse" />
-										<span>Ativar / Testar Alerta no Celular</span>
+										<span>Alertas no celular em preparação</span>
 									</button>
 								</div>
 							</div>
@@ -1465,7 +1465,7 @@ const MetricsBottomSheet = ({
 										onClick={onAbrirAuth}
 										className="w-full text-left bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 rounded-xl px-3 py-2 text-[11px] font-medium transition active:scale-[0.99]"
 									>
-										Consulta e rota são livres. Crie uma conta para salvar endereços e receber alertas no celular quando o rio subir.
+										Consulta e rota são livres. Crie uma conta para salvar endereços. Alertas no celular estão em preparação.
 									</button>
 								)}
 
@@ -1819,7 +1819,7 @@ const MetricsBottomSheet = ({
 											) : (
 												<>
 													<Star size={14} className="text-amber-500 fill-amber-500" />
-													<span>{usuario ? "Salvar como Rota Frequente" : "Criar conta para salvar e receber alertas"}</span>
+													<span>{usuario ? "Salvar como Rota Frequente" : "Criar conta para salvar"}</span>
 												</>
 											)}
 										</button>

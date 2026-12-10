@@ -270,25 +270,28 @@ export default function PerfilLGPDModal({
                   {usuario.residencia?.endereco || usuario.endereco}
                 </p>
                 <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                  <span className="bg-white text-slate-700 px-2.5 py-0.5 rounded-md font-medium border border-slate-200">
-                    Altitude: <strong>{(usuario.residencia?.cota || usuario.cota_terreno || 20.0).toFixed(1)}m</strong>
-                  </span>
-                  <span className={`px-2.5 py-0.5 rounded-md font-medium ${
-                    ((usuario.residencia?.cota || 20.0) - cotaAtual) > 2.0
-                      ? 'bg-emerald-50 text-emerald-800 border border-emerald-200/80'
-                      : ((usuario.residencia?.cota || 20.0) - cotaAtual) > 0
-                        ? 'bg-amber-50 text-amber-800 border border-amber-200/80'
-                        : 'bg-rose-50 text-rose-800 border border-rose-200/80'
-                  }`}>
-                    {((usuario.residencia?.cota || 20.0) - cotaAtual) > 0
-                      ? `Seguro (+${((usuario.residencia?.cota || 20.0) - cotaAtual).toFixed(1)}m de margem)`
-                      : `Atenção (${Math.abs((usuario.residencia?.cota || 20.0) - cotaAtual).toFixed(1)}m submerso)`}
-                  </span>
+                  {(() => {
+                    const cotaCasa = usuario.residencia?.cota ?? usuario.cota_terreno ?? null;
+                    if (cotaCasa === null || !Number.isFinite(Number(cotaCasa))) {
+                      return <span className="bg-white text-slate-700 px-2.5 py-0.5 rounded-md font-medium border border-slate-200">Altitude: <strong>sem dado</strong></span>;
+                    }
+                    const margem = cotaAtual === null || cotaAtual === undefined ? null : Number(cotaCasa) - cotaAtual;
+                    return (<>
+                      <span className="bg-white text-slate-700 px-2.5 py-0.5 rounded-md font-medium border border-slate-200">
+                        Altitude estimada: <strong>{Number(cotaCasa).toFixed(1)}m</strong>
+                      </span>
+                      {margem !== null && (
+                        <span className={`px-2.5 py-0.5 rounded-md font-medium ${margem > 2.0 ? 'bg-emerald-50 text-emerald-800 border border-emerald-200/80' : margem > 0 ? 'bg-amber-50 text-amber-800 border border-amber-200/80' : 'bg-rose-50 text-rose-800 border border-rose-200/80'}`}>
+                          {margem > 0 ? `Margem estimada (+${margem.toFixed(1)}m)` : `Atenção (${Math.abs(margem).toFixed(1)}m abaixo do nível)`}
+                        </span>
+                      )}
+                    </>);
+                  })()}
                 </div>
               </div>
             ) : (
               <p className="text-[11px] text-slate-500">
-                Nenhum endereço salvo. Clique em <strong>+ Cadastrar</strong> para vincular sua residência aos alertas em tempo real.
+                Nenhum endereço salvo. Clique em <strong>+ Cadastrar</strong> para salvar sua residência.
               </p>
             )}
           </div>

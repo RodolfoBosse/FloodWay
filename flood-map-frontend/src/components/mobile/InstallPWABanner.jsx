@@ -89,7 +89,7 @@ export default function InstallPWABanner() {
               Instalar o Na Cota no Celular
             </h4>
             <p className="text-[10px] text-blue-200 truncate mt-0.5">
-              Acesso rápido com ícone e alertas em tempo real
+              Acesso rápido pelo ícone, direto da tela inicial
             </p>
           </div>
         </div>

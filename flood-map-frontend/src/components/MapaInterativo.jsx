@@ -375,8 +375,8 @@ const MapaInterativo = ({
 
 		if (perm === "granted") {
 			dispararNotificacaoLocal(
-				"🔔 Alertas Ativados com Sucesso!",
-				"Você receberá avisos automáticos na tela do seu celular se o Rio Taquari subir em direção à sua casa ou locais salvos.",
+				"Permissão de notificação registrada",
+				"Alertas automáticos ainda estão em preparação e não estão ativos. A permissão fica pronta para quando ligarmos.",
 			);
 		} else {
 			alert("Permissão de notificações não autorizada no navegador.");
@@ -1437,12 +1437,12 @@ const MapaInterativo = ({
 									<span className="text-2xl">🔔</span>
 									<div>
 										<p className="text-xs font-bold text-gray-900">
-											Notificações Push no Celular
+											Alertas no Celular (em preparação)
 										</p>
 										<p className="text-[11px] text-gray-500">
 											{permissaoPush === "granted"
-												? "Ativadas com sucesso"
-												: "Clique para permitir avisos"}
+												? "Permissão registrada"
+												: "Em preparação — clique para deixar a permissão pronta"}
 										</p>
 									</div>
 								</div>
@@ -1452,7 +1452,7 @@ const MapaInterativo = ({
 											? "bg-emerald-100 text-emerald-800"
 											: "bg-amber-100 text-amber-800"
 									}`}>
-									{permissaoPush === "granted" ? "Ativo" : "Ativar"}
+									{permissaoPush === "granted" ? "Pronto" : "Preparar"}
 								</span>
 							</div>
 						</div>
@@ -1505,10 +1505,10 @@ const MapaInterativo = ({
 							<div className="my-3 p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-2">
 								<div>
 									<p className="font-semibold text-slate-900 text-xs">
-										Alertas Hidrológicos Ativos
+										Alertas hidrológicos em preparação
 									</p>
 									<p className="text-[11px] text-slate-500">
-										Teste o aviso sonoro e push no seu aparelho
+										Teste a notificação neste aparelho
 									</p>
 								</div>
 								<button
@@ -1847,7 +1847,7 @@ const MapaInterativo = ({
 								<button
 									onClick={handleSalvarRotaAtual}
 									className="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-1.5 rounded-lg text-xs flex items-center justify-center gap-1.5 shadow-sm transition">
-									⭐ Salvar Rota nos Meus Alertas
+									⭐ Salvar Rota
 								</button>
 								<button
 									onClick={limparRotaAtual}

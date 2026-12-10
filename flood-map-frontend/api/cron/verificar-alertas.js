@@ -7,6 +7,7 @@
 import webpush from 'web-push';
 import { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, getVapidDetails } from '../_vapid.js';
 import { buscarCotaOficial, FONTE_OFICIAL_LABEL } from '../_cota-oficial.js';
+import { segredoConfere } from '../_security.js';
 
 // Configura Web Push se as credenciais estiverem disponíveis nas variáveis de ambiente
 if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
@@ -18,49 +19,49 @@ if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
 }
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  // Blindagem (Fatia 1): só o agendador, com CRON_SECRET, chama este
+  // endpoint. Sem a variável no ambiente, falha fechado (503) e
+  // nenhum alerta é disparado. Nível vem sempre da leitura oficial;
+  // parâmetro de teste forjável foi removido.
+  if (!process.env.CRON_SECRET) {
+    return res.status(503).json({ status: 'erro', erro: 'servico_indisponivel', alertasDisparados: 0 });
+  }
+  const authHeader = req.headers['authorization'] || '';
+  const token = authHeader.replace(/^Bearer\s+/i, '').trim();
+  if (!segredoConfere(token, process.env.CRON_SECRET)) {
+    return res.status(401).json({ status: 'erro', erro: 'nao_autorizado', alertasDisparados: 0 });
+  }
 
   try {
-    // 1. Obtém a medição oficial mais recente (ANA/SGB, estação 86879300).
-    // Sem fonte alternativa e sem nível inventado: se a fonte oficial
-    // falhar, nenhum alerta é disparado nesta rodada.
     let cotaRio = null;
     let fonteCota = FONTE_OFICIAL_LABEL;
     let dataLeitura = null;
 
-    // Cota forçada apenas para testes diretos de homologação
-    if (req.query?.cotaTeste) {
-      cotaRio = parseFloat(req.query.cotaTeste);
-      fonteCota = 'cotaTeste (homologação)';
-    } else {
-      try {
-        const cota = await buscarCotaOficial();
-        // Leitura velha (estação sem transmitir há >2h) não dispara
-        // alerta: a exibição pode mostrar a última leitura, o alerta não.
-        if (cota.estacao_offline) {
-          return res.status(502).json({
-            status: 'erro',
-            erro: 'leitura_desatualizada',
-            mensagem: 'Última leitura oficial é antiga demais para alertar; nenhum alerta disparado.',
-            fonte: FONTE_OFICIAL_LABEL,
-            data_leitura: cota.data_leitura,
-            alertasDisparados: 0,
-            timestamp: new Date().toISOString()
-          });
-        }
-        cotaRio = cota.nivel;
-        dataLeitura = cota.data_leitura;
-      } catch (err) {
-        console.warn('Fonte oficial ANA/SGB indisponível no cron de alertas:', err.message);
+    try {
+      const cota = await buscarCotaOficial();
+      if (cota.estacao_offline) {
         return res.status(502).json({
           status: 'erro',
-          erro: 'fonte_oficial_indisponivel',
-          mensagem: 'Leitura oficial da estação Porto de Estrela (86879300) indisponível; nenhum alerta disparado.',
+          erro: 'leitura_desatualizada',
+          mensagem: 'Última leitura oficial é antiga demais para alertar; nenhum alerta disparado.',
           fonte: FONTE_OFICIAL_LABEL,
+          data_leitura: cota.data_leitura,
           alertasDisparados: 0,
           timestamp: new Date().toISOString()
         });
       }
+      cotaRio = cota.nivel;
+      dataLeitura = cota.data_leitura;
+    } catch (err) {
+      console.warn('Fonte oficial ANA/SGB indisponível no cron de alertas:', err.message);
+      return res.status(502).json({
+        status: 'erro',
+        erro: 'fonte_oficial_indisponivel',
+        mensagem: 'Leitura oficial da estação Porto de Estrela (86879300) indisponível; nenhum alerta disparado.',
+        fonte: FONTE_OFICIAL_LABEL,
+        alertasDisparados: 0,
+        timestamp: new Date().toISOString()
+      });
     }
 
     const assinantes = global._floodwayPushSubscriptions || [];
@@ -73,7 +74,8 @@ export default async function handler(req, res) {
       if (!subscription || !Array.isArray(locais) || locais.length === 0) continue;
 
       for (const loc of locais) {
-        const cotaLocal = Number(loc.cota || 24.0);
+        const cotaLocal = Number(loc.cota);
+        if (!Number.isFinite(cotaLocal) || cotaLocal <= 0) continue; // sem cota = sem alerta, nunca valor inventado
         const margem = Number((cotaLocal - cotaRio).toFixed(1));
 
         // Determina o patamar de severidade baseado nas regras:
@@ -147,6 +149,7 @@ export default async function handler(req, res) {
       timestamp: new Date().toISOString()
     });
   } catch (error) {
-    return res.status(500).json({ erro: error.message });
+    console.error('Erro no verificador de alertas:', error);
+    return res.status(500).json({ status: 'erro', erro: 'erro_interno', alertasDisparados: 0 });
   }
 }

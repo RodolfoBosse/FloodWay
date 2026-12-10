@@ -6,6 +6,20 @@
 // Armazena janelas de contagem de requisições por IP na memória da instância
 const rateLimitMap = new Map();
 
+import { timingSafeEqual } from 'node:crypto';
+
+/**
+ * Compara segredo em tempo constante. Falha fechado: sem segredo
+ * configurado no ambiente, nada confere (nunca aberto).
+ */
+export function segredoConfere(recebido, esperado) {
+  if (!esperado || !recebido) return false;
+  const a = Buffer.from(String(recebido));
+  const b = Buffer.from(String(esperado));
+  if (a.length !== b.length) return false;
+  return timingSafeEqual(a, b);
+}
+
 /**
  * Configura CORS seguro permitindo apenas o domínio de produção e ambientes locais de teste
  */
