@@ -719,23 +719,23 @@ export default function PortalEditorialPage({
                 <span>Sobre a Plataforma</span>
               </div>
               <h2 className="text-lg font-black text-gray-900 leading-snug">
-                Monitoramento de cheias e rotas de desvio pelas colinas
+                Nível do rio e rotas seguras em Lajeado e Estrela
               </h2>
               <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
-                O <strong>Na Cota</strong> é um serviço de utilidade pública criado para transformar números brutos de réguas fluviométricas em decisões práticas para os moradores de Lajeado e Estrela. Ao cruzar as medições oficiais do Rio Taquari com a altimetria precisa de cada rua, o sistema calcula quais vias estão seguras e projeta caminhos livres de alagamento por vias mais altas.
+                O <strong>Na Cota</strong> é um serviço de utilidade pública criado para transformar números brutos de réguas fluviométricas em decisões práticas para os moradores de Lajeado e Estrela. Ao cruzar a medição oficial do Rio Taquari (ANA/SGB) com a cota estimada de cada trecho de rua — estimativa com margem de cerca de ±1,0 m —, o sistema indica quais vias tendem a bloquear e sugere caminhos por vias mais altas.
               </p>
 
               <div className="grid grid-cols-2 gap-2.5 pt-2">
                 <div className="bg-gray-50 p-3 rounded-2xl border border-gray-100">
                   <span className="text-xs font-bold text-gray-900 block mb-1">Rotas Seguras</span>
                   <p className="text-[11px] text-gray-500">
-                    Desvios automáticos evitando cruzamentos que atingiram cota de bloqueio.
+                    Desvios que evitam trechos estimados como bloqueados no nível atual do rio.
                   </p>
                 </div>
                 <div className="bg-gray-50 p-3 rounded-2xl border border-gray-100">
                   <span className="text-xs font-bold text-gray-900 block mb-1">Cota por Residência</span>
                   <p className="text-[11px] text-gray-500">
-                    Altimetria calibrada por número predial e margem de segurança ao vivo.
+                    Cota estimada do endereço, com margem de cerca de ±1,0 m, comparada ao nível do rio.
                   </p>
                 </div>
               </div>
