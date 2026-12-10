@@ -8,6 +8,7 @@ import * as webpush from 'web-push';
 import { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, getVapidDetails } from '../_vapid.js';
 import { buscarCotaOficial, FONTE_OFICIAL_LABEL } from '../_cota-oficial.js';
 import { segredoConfere } from '../_security.js';
+import { configKv, listarAssinaturasPush, atualizarEstadoAlerta, removerAssinaturaPush } from '../_conta.js';
 
 // Configura Web Push se as credenciais estiverem disponíveis nas variáveis de ambiente
 if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
@@ -64,7 +65,11 @@ export default async function handler(req, res) {
       });
     }
 
-    const assinantes = global._floodwayPushSubscriptions || [];
+    const cfg = configKv();
+    if (!cfg) {
+      return res.status(503).json({ status: 'erro', erro: 'servico_indisponivel', alertasDisparados: 0 });
+    }
+    const assinantes = await listarAssinaturasPush(cfg);
     let alertasDisparados = 0;
     const assinaturasInvalidas = [];
 
@@ -106,6 +111,10 @@ export default async function handler(req, res) {
           corpo = `O Rio Taquari atingiu ${cotaRio.toFixed(2)}m (a 2 metros da altitude do seu imóvel: ${cotaLocal.toFixed(1)}m). Acompanhe o monitoramento.`;
         }
 
+        if (!patamar && item.ultimoAlertaEnviado) {
+          item.ultimoAlertaEnviado = null;
+          await atualizarEstadoAlerta(cfg, subscription.endpoint, null);
+        }
         // Se estiver em algum patamar de risco e ainda não tiver sido alertado para este mesmo patamar
         if (patamar) {
           const chaveAlerta = `${loc.nome}-${patamar}`;
@@ -119,6 +128,7 @@ export default async function handler(req, res) {
 
               await webpush.sendNotification(subscription, payload);
               item.ultimoAlertaEnviado = chaveAlerta;
+              await atualizarEstadoAlerta(cfg, subscription.endpoint, chaveAlerta);
               alertasDisparados++;
             } catch (err) {
               console.warn(`Erro ao enviar push para ${email}:`, err?.statusCode || err?.message);
@@ -132,11 +142,9 @@ export default async function handler(req, res) {
       }
     }
 
-    // Limpa inscrições inválidas ou expiradas
-    if (assinaturasInvalidas.length > 0) {
-      global._floodwayPushSubscriptions = assinantes.filter(
-        (sub) => !assinaturasInvalidas.includes(sub.endpoint)
-      );
+    // Limpa inscrições inválidas ou expiradas do KV
+    for (const endpoint of assinaturasInvalidas) {
+      await removerAssinaturaPush(cfg, endpoint);
     }
 
     return res.status(200).json({

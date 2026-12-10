@@ -25,7 +25,7 @@ export default function PoliticaPrivacidadePage({ onVoltar }) {
               Política de Privacidade & LGPD
             </h1>
             <p className="text-xs text-slate-500 mt-1">
-              Última atualização: Novembro de 2026 • Em conformidade com a Lei Federal nº 13.709/2018 (LGPD) e Políticas de Editores do Google
+              Última atualização: Dezembro de 2026 • Em conformidade com a Lei Federal nº 13.709/2018 (LGPD) e Políticas de Editores do Google
             </p>
           </div>
         </div>
@@ -37,7 +37,7 @@ export default function PoliticaPrivacidadePage({ onVoltar }) {
               <Eye size={20} className="text-blue-600" /> 1. Introdução e Compromisso
             </h2>
             <p>
-              O <strong>Na Cota</strong> (disponível em floodway.vercel.app e domínios associados) é uma plataforma civil de utilidade pública dedicada ao monitoramento hidrológico do Rio Taquari (Lajeado e Estrela - RS), simulação preventiva de inundações e roteamento de fuga seguro. Nós respeitamos profundamente a privacidade de nossos usuários e tratamos seus dados pessoais com total transparência e segurança.
+              O <strong>Na Cota</strong> (disponível em flood-way.vercel.app) é uma plataforma civil de utilidade pública dedicada ao monitoramento hidrológico do Rio Taquari (Lajeado e Estrela - RS), simulação preventiva de inundações e roteamento de fuga seguro. Nós respeitamos profundamente a privacidade de nossos usuários e tratamos seus dados pessoais com total transparência e segurança.
             </p>
           </section>
 
@@ -96,7 +96,7 @@ export default function PoliticaPrivacidadePage({ onVoltar }) {
               <li>Acessar seus dados salvos em seu perfil;</li>
               <li>Corrigir dados incompletos ou inexatos;</li>
               <li>
-                <strong>Excluir completamente sua conta e dados associados</strong> diretamente no painel "Minha Conta" do aplicativo ou solicitando via canal de contato.
+                <strong>Excluir completamente sua conta e dados associados</strong> diretamente no painel do seu perfil no aplicativo; a exclusão remove conta, sessões, rotas salvas, perfil e assinaturas de alerta dos nossos servidores.
               </li>
             </ul>
           </section>
@@ -104,7 +104,7 @@ export default function PoliticaPrivacidadePage({ onVoltar }) {
           <section>
             <h2 className="text-lg font-bold text-slate-900">5. Contato e Encarregado de Proteção de Dados (DPO)</h2>
             <p>
-              Dúvidas ou solicitações sobre esta política podem ser enviadas diretamente pelo formulário de suporte ou através de nosso canal de atendimento ao usuário.
+              Você pode consultar, corrigir e excluir seus dados diretamente no aplicativo, no painel do seu perfil.
             </p>
           </section>
         </div>

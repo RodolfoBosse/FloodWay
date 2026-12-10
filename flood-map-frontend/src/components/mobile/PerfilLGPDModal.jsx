@@ -143,7 +143,7 @@ export default function PerfilLGPDModal({
       } catch (_) {}
     }
 
-    const cotaFinal = !isNaN(cotaCalculada) && cotaCalculada > 0 ? cotaCalculada : 19.5;
+    const cotaFinal = !isNaN(cotaCalculada) && cotaCalculada > 0 ? cotaCalculada : null;
     const nomeFinal = novoNome.trim() || enderecoFormatado.split(',')[0].trim();
 
     const pontoObj = {
@@ -169,7 +169,7 @@ export default function PerfilLGPDModal({
     setNovoNome('');
     setNovoEndereco('');
     setNovoCep('');
-    setNovaCota('24.0');
+    setNovaCota('');
     setNovasCoords(null);
     setSugestoesPonto([]);
     setAdicionandoPonto(false);
@@ -194,16 +194,15 @@ export default function PerfilLGPDModal({
     setErro('');
     try {
       const token = localStorage.getItem('sentinela_token');
-      try {
-        await fetch(`${API_BASE}/api/v1/auth/excluir-conta/`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': token ? `Token ${token}` : '',
-          },
-        });
-      } catch (errApi) {
-        console.warn('Exclusão remota em fallback:', errApi);
+      const resp = await fetch(`${API_BASE}/api/v1/auth/excluir-conta/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': token ? `Token ${token}` : '',
+        },
+      });
+      if (!resp.ok) {
+        throw new Error('Não foi possível excluir agora. Entre de novo na conta e tente outra vez.');
       }
 
       if (usuario?.email) {

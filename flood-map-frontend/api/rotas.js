@@ -1,76 +1,71 @@
 /**
- * Handler serverless para Rotas Favoritas do Usuário na Vercel
- * Com CORS restrito e sanitização
+ * Rotas salvas (Fatia 2): exigem sessão válida, dono vem da sessão
+ * (nunca do cliente), persistidas no KV por usuário, ids aleatórios.
+ * Ninguém lista, salva ou exclui rota de outro e-mail.
  */
+import { randomUUID } from 'node:crypto';
 import { setSecureCorsHeaders, checkRateLimit } from './_security.js';
+import { configKv, kv, chaveRotas, validarSessao, lerJson } from './_conta.js';
 
-let _rotasMemoria = [];
+function coordsValidas(c) {
+  if (!c || typeof c !== 'object') return null;
+  const lat = Number(c.lat ?? c.latitude);
+  const lng = Number(c.lng ?? c.lon ?? c.longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  return { lat, lng };
+}
 
 export default async function handler(req, res) {
   setSecureCorsHeaders(req, res, 'GET,POST,OPTIONS,DELETE');
-
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
-  }
-
-  // Rate Limiting: máx 40 requisições de rotas por minuto
-  if (!checkRateLimit(req, 40, 60)) {
+  if (req.method === 'OPTIONS') return res.status(200).end();
+  if (!checkRateLimit(req, 60, 60)) {
     return res.status(429).json({ erro: 'Muitas requisições. Aguarde um instante.' });
   }
+  const cfg = configKv();
+  if (!cfg) return res.status(503).json({ erro: 'Rotas salvas indisponíveis neste ambiente.' });
 
-  const { action, email, id } = req.query;
+  try {
+    const email = await validarSessao(cfg, req);
+    if (!email) return res.status(401).json({ erro: 'Entre na sua conta para ver suas rotas salvas.' });
 
-  // 1. Listar rotas por e-mail
-  if (req.method === 'GET' || action === 'listar') {
-    const userEmail = (email || '').toLowerCase().trim();
-    if (!userEmail) {
-      return res.status(200).json({ rotas: [] });
+    const { action, id } = req.query;
+    const rotas = (await lerJson(cfg, chaveRotas(email))) || [];
+
+    if (req.method === 'GET' || action === 'listar') {
+      return res.status(200).json({ rotas });
     }
-    const filtradas = _rotasMemoria.filter(r => r.email === userEmail);
-    return res.status(200).json({ rotas: filtradas });
-  }
 
-  // 2. Salvar rota
-  if (req.method === 'POST' && (action === 'salvar' || !action)) {
-    try {
+    if (req.method === 'POST' && (action === 'salvar' || !action)) {
       const data = req.body || {};
-      const { email: rEmail, nome, origem_nome, origem_coords, destino_nome, destino_coords, distancia, tempo } = data;
-
-      if (!rEmail) {
-        return res.status(400).json({ erro: 'E-mail é obrigatório' });
-      }
-
       const novaRota = {
-        id: Date.now(),
-        email: String(rEmail).toLowerCase().trim().substring(0, 100),
-        nome: String(nome || 'Minha Rota').substring(0, 80),
-        origem_nome: String(origem_nome || '').substring(0, 150),
-        origem_coords: origem_coords || null,
-        destino_nome: String(destino_nome || '').substring(0, 150),
-        destino_coords: destino_coords || null,
-        distancia: String(distancia || '0').substring(0, 20),
-        tempo: Number(tempo) || 5,
-        criado_em: new Date().toISOString()
+        id: randomUUID(),
+        nome: String(data.nome || 'Minha Rota').substring(0, 80),
+        origem_nome: String(data.origem_nome || '').substring(0, 150),
+        origem_coords: coordsValidas(data.origem_coords),
+        destino_nome: String(data.destino_nome || '').substring(0, 150),
+        destino_coords: coordsValidas(data.destino_coords),
+        distancia: String(data.distancia || '0').substring(0, 20),
+        tempo: Number.isFinite(Number(data.tempo)) ? Number(data.tempo) : 0,
+        criado_em: new Date().toISOString(),
       };
-
-      _rotasMemoria.push(novaRota);
-      if (_rotasMemoria.length > 300) {
-        _rotasMemoria.shift();
-      }
-
+      const atualizadas = [novaRota, ...rotas].slice(0, 100);
+      await kv(cfg, ['SET', chaveRotas(email), JSON.stringify(atualizadas)]);
       return res.status(201).json({ status: 'sucesso', rota: novaRota });
-    } catch (err) {
-      console.error('Erro interno:', err);
-      return res.status(500).json({ erro: 'Erro interno. Tente novamente.' });
     }
-  }
 
-  // 3. Excluir rota
-  if (req.method === 'DELETE' || action === 'excluir') {
-    const rotaId = parseInt(id, 10);
-    _rotasMemoria = _rotasMemoria.filter(r => r.id !== rotaId);
-    return res.status(200).json({ status: 'sucesso', mensagem: 'Rota removida' });
+    if (req.method === 'DELETE' || action === 'excluir') {
+      const rotaId = String(id || req.body?.id || '');
+      const filtradas = rotas.filter((r) => String(r.id) !== rotaId);
+      if (filtradas.length === rotas.length) {
+        return res.status(404).json({ erro: 'Rota não encontrada.' });
+      }
+      await kv(cfg, ['SET', chaveRotas(email), JSON.stringify(filtradas)]);
+      return res.status(200).json({ status: 'sucesso', mensagem: 'Rota removida.' });
+    }
+  } catch (err) {
+    console.error('Erro em rotas salvas:', err?.message);
+    return res.status(503).json({ erro: 'Não foi possível concluir agora. Tente de novo em instantes.' });
   }
-
-  return res.status(405).json({ erro: 'Método não permitido' });
+  return res.status(405).json({ erro: 'Método não permitido.' });
 }

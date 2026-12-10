@@ -1,73 +1,76 @@
 /**
- * ENDPOINT SERVERLESS: /api/notificacoes/inscrever
- * Salva a assinatura Web Push vinculada às cotas do usuário
+ * Inscrição Web Push (Fatia 3): assinatura persistida no KV e
+ * vinculada à sessão do usuário. Sem sessão, sem assinatura —
+ * alerta é da conta, com locais monitorados de cota conhecida.
+ * GET devolve a chave pública VAPID.
  */
 import { setSecureCorsHeaders, checkRateLimit } from '../_security.js';
 import { VAPID_PUBLIC_KEY } from '../_vapid.js';
+import { configKv, validarSessao, salvarAssinaturaPush, removerAssinaturaPush } from '../_conta.js';
 
-// Memória persistida no runtime da Vercel
-let assinaturasPushMemoria = global._floodwayPushSubscriptions || [];
-global._floodwayPushSubscriptions = assinaturasPushMemoria;
+function sanitizarLocais(locais) {
+  if (!Array.isArray(locais)) return [];
+  return locais
+    .slice(0, 20)
+    .map((loc) => {
+      const cota = Number(loc?.cota);
+      return {
+        nome: String(loc?.nome || 'Local monitorado').substring(0, 80),
+        endereco: String(loc?.endereco || '').substring(0, 200),
+        // Sem cota conhecida = sem alerta para este local, nunca inventar.
+        cota: Number.isFinite(cota) && cota > 0 ? Math.round(cota * 10) / 10 : null,
+        tipo: String(loc?.tipo || 'ponto').substring(0, 20),
+      };
+    })
+    .filter((loc) => loc.cota !== null);
+}
 
 export default async function handler(req, res) {
-  setSecureCorsHeaders(req, res, 'GET,POST,OPTIONS');
+  setSecureCorsHeaders(req, res, 'GET,POST,OPTIONS,DELETE');
+  if (req.method === 'OPTIONS') return res.status(200).end();
 
-  if (req.method === 'OPTIONS') {
-    return res.status(200).end();
-  }
-
-  // GET: Retorna a chave pública VAPID para o frontend
   if (req.method === 'GET') {
-    return res.status(200).json({
-      status: 'ok',
-      publicKey: VAPID_PUBLIC_KEY
-    });
+    return res.status(200).json({ status: 'ok', publicKey: VAPID_PUBLIC_KEY });
   }
 
-  // POST: Registra ou atualiza a assinatura do celular do usuário
-  if (req.method === 'POST') {
-    if (!checkRateLimit(req, 60, 60)) {
-      return res.status(429).json({ erro: 'Muitas requisições. Aguarde um instante.' });
-    }
+  if (!checkRateLimit(req, 60, 60)) {
+    return res.status(429).json({ erro: 'Muitas requisições. Aguarde um instante.' });
+  }
+  const cfg = configKv();
+  if (!cfg) return res.status(503).json({ erro: 'Alertas indisponíveis neste ambiente.' });
 
-    try {
-      const data = req.body || {};
-      const { subscription, usuario, locais } = data;
+  try {
+    const email = await validarSessao(cfg, req);
+    if (!email) return res.status(401).json({ erro: 'Entre na sua conta para ativar os alertas.' });
 
-      if (!subscription || !subscription.endpoint) {
-        return res.status(400).json({ erro: 'Assinatura inválida (subscription ausente).' });
+    if (req.method === 'POST') {
+      const { subscription, locais } = req.body || {};
+      if (!subscription?.endpoint || !subscription?.keys?.p256dh || !subscription?.keys?.auth) {
+        return res.status(400).json({ erro: 'Assinatura de notificação inválida.' });
       }
-
-      const emailUsuario = usuario?.email || 'anonimo@floodway.app';
-      const locaisFormatados = Array.isArray(locais) ? locais : [];
-
-      // Remove qualquer assinatura anterior do mesmo endpoint para evitar duplicação
-      assinaturasPushMemoria = assinaturasPushMemoria.filter(
-        (sub) => sub.endpoint !== subscription.endpoint
-      );
-
-      const novaSub = {
-        endpoint: subscription.endpoint,
+      if (!String(subscription.endpoint).startsWith('https://')) {
+        return res.status(400).json({ erro: 'Assinatura de notificação inválida.' });
+      }
+      await salvarAssinaturaPush(cfg, {
         subscription,
-        email: emailUsuario,
-        locais: locaisFormatados,
-        ultimoAlertaEnviado: null,
-        criadoEm: new Date().toISOString()
-      };
-
-      assinaturasPushMemoria.push(novaSub);
-      global._floodwayPushSubscriptions = assinaturasPushMemoria;
-
+        email,
+        locais: sanitizarLocais(locais),
+      });
       return res.status(200).json({
         status: 'sucesso',
-        mensagem: 'Assinatura de alertas registrada com sucesso.',
-        totalAssinantes: assinaturasPushMemoria.length
+        mensagem: 'Alertas ativados neste aparelho.',
       });
-    } catch (err) {
-      console.error('Erro interno:', err);
-      return res.status(500).json({ erro: 'Erro interno. Tente novamente.' });
     }
-  }
 
-  return res.status(405).json({ erro: 'Método não permitido' });
+    if (req.method === 'DELETE') {
+      const endpoint = req.body?.endpoint;
+      if (!endpoint) return res.status(400).json({ erro: 'Informe o aparelho a remover.' });
+      await removerAssinaturaPush(cfg, endpoint, email);
+      return res.status(200).json({ status: 'sucesso', mensagem: 'Alertas desativados neste aparelho.' });
+    }
+  } catch (err) {
+    console.error('Erro na inscrição push:', err?.message);
+    return res.status(503).json({ erro: 'Não foi possível concluir agora. Tente de novo em instantes.' });
+  }
+  return res.status(405).json({ erro: 'Método não permitido.' });
 }

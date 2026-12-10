@@ -116,6 +116,18 @@
       "destination": "/api/cron/verificar-alertas"
     },
     {
+      "source": "/api/v1/auth/me/",
+      "destination": "/api/auth?action=me"
+    },
+    {
+      "source": "/api/v1/auth/logout/",
+      "destination": "/api/auth?action=logout"
+    },
+    {
+      "source": "/api/v1/rotas/excluir/",
+      "destination": "/api/rotas?action=excluir"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

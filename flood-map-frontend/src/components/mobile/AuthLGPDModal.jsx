@@ -348,7 +348,7 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
                 <strong>1. Compromisso com sua Privacidade:</strong> Em conformidade com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018 - LGPD), o Na Cota coleta exclusivamente as informações estritamente necessárias para a prestação de serviços de alerta preventivo contra enchentes e cálculo de rotas seguras.
               </p>
               <p>
-                <strong>2. Dados Coletados:</strong> Nome, e-mail para autenticação, número de WhatsApp (opcional, para avisos de emergência quando o rio atinge a cota de atenção) e localização da residência/empresa para comparação com a altimetria do terreno.
+                <strong>2. Dados Coletados:</strong> Nome, e-mail para autenticação, número de WhatsApp (opcional, guardado no perfil; não enviamos mensagens por WhatsApp) e localização da residência/empresa para comparação com a altimetria do terreno.
               </p>
               <p>
                 <strong>3. Cookies e Google AdSense:</strong> O Na Cota veicula anúncios institucionais por meio do Google AdSense. O Google utiliza cookies para veicular anúncios com base em visitas anteriores. Os usuários podem desativar a personalização de anúncios acessando as Configurações de Anúncios do Google.
@@ -463,7 +463,7 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
 
               <div>
                 <label className="text-[11px] font-semibold text-gray-600 block mb-1">
-                  Senha {modo === 'cadastro' && <span className="text-gray-400 font-normal">(mínimo 6 caracteres)</span>}
+                  Senha {modo === 'cadastro' && <span className="text-gray-400 font-normal">(mínimo 8 caracteres)</span>}
                 </label>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-gray-400 absolute left-3 top-3" />
@@ -481,7 +481,7 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
               {modo === 'cadastro' && (
                 <div>
                   <label className="text-[11px] font-semibold text-gray-600 block mb-1">
-                    WhatsApp para Alertas <span className="text-gray-400 font-normal">(Opcional)</span>
+                    WhatsApp <span className="text-gray-400 font-normal">(Opcional)</span>
                   </label>
                   <div className="relative">
                     <Phone className="w-4 h-4 text-gray-400 absolute left-3 top-3" />

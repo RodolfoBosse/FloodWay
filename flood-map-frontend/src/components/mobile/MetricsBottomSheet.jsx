@@ -490,7 +490,7 @@ const MetricsBottomSheet = ({
 				if (salvasLocal) setRotasSalvas(JSON.parse(salvasLocal));
 			} catch (_) {}
 
-			fetch(`${API_BASE}/api/v1/rotas/listar/?email=${encodeURIComponent(usuario.email)}`)
+			fetch(`${API_BASE}/api/v1/rotas/listar/`, { headers: { Authorization: `Token ${localStorage.getItem("sentinela_token") || ""}` } })
 				.then((r) => (r.ok ? r.json() : null))
 				.then((d) => {
 					if (d?.rotas && Array.isArray(d.rotas)) {
@@ -555,7 +555,7 @@ const MetricsBottomSheet = ({
 		try {
 			await fetch(`${API_BASE}/api/v1/rotas/salvar/`, {
 				method: "POST",
-				headers: { "Content-Type": "application/json" },
+				headers: { "Content-Type": "application/json", Authorization: `Token ${localStorage.getItem("sentinela_token") || ""}` },
 				body: JSON.stringify(novaRotaObj),
 			});
 		} catch (_) {}
@@ -585,7 +585,7 @@ const MetricsBottomSheet = ({
 		try {
 			await fetch(`${API_BASE}/api/v1/rotas/excluir/`, {
 				method: "POST",
-				headers: { "Content-Type": "application/json" },
+				headers: { "Content-Type": "application/json", Authorization: `Token ${localStorage.getItem("sentinela_token") || ""}` },
 				body: JSON.stringify({ id: rotaParaExcluir.id, email: usuario.email }),
 			});
 		} catch (_) {}

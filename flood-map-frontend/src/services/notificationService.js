@@ -47,7 +47,7 @@ export async function registrarWebPushServerSide(usuario) {
       locais.push({
         nome: "Residência Principal",
         endereco: usuario.residencia.endereco || "Minha Casa",
-        cota: Number(usuario.residencia.cota || 24.0),
+        cota: Number(usuario.residencia.cota) || null,
         tipo: "residencia"
       });
     }
@@ -56,21 +56,19 @@ export async function registrarWebPushServerSide(usuario) {
         locais.push({
           nome: p.nome,
           endereco: p.endereco,
-          cota: Number(p.cota || 24.0),
+          cota: Number(p.cota) || null,
           tipo: "ponto"
         });
       });
     }
 
     // Envia assinatura para o servidor
+    const token = localStorage.getItem("sentinela_token");
+    if (!token) return false;
     const respSalvar = await fetch("/api/notificacoes/inscrever", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        subscription,
-        usuario: { email: usuario?.email || "anonimo@floodway.app", nome: usuario?.nome || "Morador" },
-        locais
-      })
+      headers: { "Content-Type": "application/json", Authorization: `Token ${token}` },
+      body: JSON.stringify({ subscription, locais: locais.filter((l) => l.cota) })
     });
 
     return respSalvar.ok;

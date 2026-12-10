@@ -496,9 +496,9 @@ const MapaInterativo = ({
 	const carregarRotasSalvas = async (email) => {
 		if (!email) return;
 		try {
-			const resp = await fetch(
-				`${API_BASE}/api/v1/rotas/listar/?email=${encodeURIComponent(email)}`,
-			);
+			const resp = await fetch(`${API_BASE}/api/v1/rotas/listar/`, {
+				headers: { Authorization: `Token ${localStorage.getItem("sentinela_token") || ""}` },
+			});
 			if (resp.ok) {
 				const data = await resp.json();
 				setMinhasRotas(data.rotas || []);
@@ -691,7 +691,7 @@ const MapaInterativo = ({
 		try {
 			const resp = await fetch(`${API_BASE}/api/v1/perfil/salvar/`, {
 				method: "POST",
-				headers: { "Content-Type": "application/json" },
+				headers: { "Content-Type": "application/json", Authorization: `Token ${localStorage.getItem("sentinela_token") || ""}` },
 				body: JSON.stringify({
 					email: usuario.email,
 					nome: usuario.nome,
@@ -759,7 +759,7 @@ const MapaInterativo = ({
 		try {
 			const resp = await fetch(`${API_BASE}/api/v1/perfil/salvar/`, {
 				method: "POST",
-				headers: { "Content-Type": "application/json" },
+				headers: { "Content-Type": "application/json", Authorization: `Token ${localStorage.getItem("sentinela_token") || ""}` },
 				body: JSON.stringify({
 					email: usuario.email,
 					nome: usuario.nome,
@@ -816,7 +816,7 @@ const MapaInterativo = ({
 		try {
 			const resp = await fetch(`${API_BASE}/api/v1/rotas/salvar/`, {
 				method: "POST",
-				headers: { "Content-Type": "application/json" },
+				headers: { "Content-Type": "application/json", Authorization: `Token ${localStorage.getItem("sentinela_token") || ""}` },
 				body: JSON.stringify({
 					email: usuario.email,
 					nome: apelido,
@@ -854,6 +854,7 @@ const MapaInterativo = ({
 		try {
 			await fetch(`${API_BASE}/api/v1/rotas/${id}/excluir/`, {
 				method: "POST",
+				headers: { Authorization: `Token ${localStorage.getItem("sentinela_token") || ""}` },
 			});
 			setMinhasRotas(minhasRotas.filter((r) => r.id !== id));
 		} catch (err) {}
