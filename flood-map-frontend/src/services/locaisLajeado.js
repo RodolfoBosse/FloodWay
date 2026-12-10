@@ -610,7 +610,27 @@ export async function carregarRuasCalibradasLajeado() {
 			const res = await fetch("/ruas_calibradas.json");
 			if (!res.ok) throw new Error("Falha ao buscar ruas calibradas");
 			const dados = await res.json();
-			_cacheRuasCalibradas = Array.isArray(dados) ? dados : [];
+			let todas = Array.isArray(dados) ? dados : [];
+			// Complementacao da malha urbana em partes (ver
+			// flood-map-backend/completar_malha_urbana.py).
+			try {
+				const idx = await fetch("/ruas_malha_indice.json");
+				if (idx.ok) {
+					const partes = await idx.json();
+					const listas = await Promise.all(
+						(partes || []).map(async (nome) => {
+							const r = await fetch(`/${nome}`);
+							return r.ok ? r.json() : [];
+						})
+					);
+					for (const lista of listas) {
+						if (Array.isArray(lista)) todas = todas.concat(lista);
+					}
+				}
+			} catch (e) {
+				console.warn("Partes da malha nao carregadas:", e);
+			}
+			_cacheRuasCalibradas = todas;
 			return _cacheRuasCalibradas;
 		} catch (e) {
 			console.warn("Não foi possível carregar ruas_calibradas.json:", e);

@@ -150,8 +150,10 @@ teste("ponte: incerteza de 3 m entra no estado", () => {
 });
 
 /* ---------------- Malha real calibrada ---------------- */
-const ruas = JSON.parse(
-	readFileSync(new URL("../public/ruas_calibradas.json", import.meta.url), "utf8"),
+const lerJson = (nome) =>
+	JSON.parse(readFileSync(new URL(`../public/${nome}`, import.meta.url), "utf8"));
+const ruas = lerJson("ruas_calibradas.json").concat(
+	...lerJson("ruas_malha_indice.json").map(lerJson),
 );
 const segmentosBase = [];
 for (const rua of ruas) {
