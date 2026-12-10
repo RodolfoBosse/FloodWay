@@ -770,8 +770,8 @@ const MetricsBottomSheet = ({
 					<span className="font-medium text-white tracking-wide">
 						Trechos bloqueados neste nível
 					</span>
-					<span className="w-5 h-5 rounded-full bg-white text-red-600 flex items-center justify-center text-[11px] font-bold shadow-sm">
-						{qtdBloqueios}
+					<span className="min-w-5 h-5 px-1.5 shrink-0 rounded-full bg-white text-red-600 flex items-center justify-center text-[11px] font-bold tabular-nums shadow-sm">
+						{Number(qtdBloqueios).toLocaleString("pt-BR")}
 					</span>
 				</div>
 			)}
