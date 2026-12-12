@@ -398,9 +398,11 @@ async function lerUltimaLeituraPersistente() {
 
 function salvarUltimaLeituraPersistente(cota) {
   const cfg = configPersistencia();
-  if (!cfg) return;
-  // Fire-and-forget: persistir nunca pode atrasar nem derrubar a resposta.
-  fetch(`${cfg.url}/set/${encodeURIComponent(CHAVE_PERSISTENTE)}?EX=${30 * 24 * 60 * 60}`, {
+  if (!cfg) return Promise.resolve();
+  // Quem revalida aguarda esta gravação (timeout curto, erro ignorado):
+  // em serverless, promessa solta após a resposta pode ser congelada e a
+  // última leitura persistida nunca atualizaria.
+  return fetch(`${cfg.url}/set/${encodeURIComponent(CHAVE_PERSISTENTE)}?EX=${30 * 24 * 60 * 60}`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${cfg.token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(cota),
@@ -437,9 +439,9 @@ function comIdadeRecalculada(cota, origemCache) {
 function revalidarCache() {
   if (!revalidacaoEmAndamento) {
     revalidacaoEmAndamento = buscarCotaOficial()
-      .then((cota) => {
+      .then(async (cota) => {
         cacheCota = { cota, buscadoEm: Date.now() };
-        salvarUltimaLeituraPersistente(cota);
+        await salvarUltimaLeituraPersistente(cota);
         return cota;
       })
       .finally(() => {
@@ -452,10 +454,42 @@ function revalidarCache() {
   return revalidacaoEmAndamento;
 }
 
+function leituraOffline(cota) {
+  const epoch = parseDataHoraAna(cota?.data_leitura);
+  return epoch !== null && Date.now() - epoch > OFFLINE_APOS_MIN * 60 * 1000;
+}
+
+/**
+ * Aguarda a revalidação e, se a fonte falhar, serve a leitura guardada
+ * (com horário/idade originais). Usado quando a leitura já está offline:
+ * revalidar "em segundo plano" após responder não funciona em serverless
+ * — a instância congela ao fim da requisição e a promessa só anda quando
+ * outra requisição a descongela, então o cache nunca atualizava mesmo
+ * com a estação transmitindo e o fallback legado respondendo (visto em
+ * 2026-12-12: leitura travada por ~22h). Aguardar cabe no maxDuration
+ * de 30s de /api/cota (orçamento das tentativas ~22s no pior caso).
+ */
+async function aguardarRevalidacaoOuGuardada(origemGuardada) {
+  try {
+    const cota = await revalidarCache();
+    return comIdadeRecalculada(cota, 'fonte');
+  } catch (err) {
+    const epochGuardada = cacheCota ? parseDataHoraAna(cacheCota.cota.data_leitura) : null;
+    if (cacheCota && epochGuardada !== null && Date.now() - epochGuardada < CACHE_COTA_MAX_IDADE_MS) {
+      console.warn(`[cota] revalidação aguardada falhou, servindo guardada: ${err.message}`);
+      return comIdadeRecalculada(cacheCota.cota, origemGuardada);
+    }
+    throw err;
+  }
+}
+
 /**
  * Leitura oficial com cache stale-while-revalidate para /api/cota.
  * - Cache fresco (< TTL): serve na hora, sem tocar a ANA.
- * - Cache vencido: serve na hora e revalida em segundo plano.
+ * - Cache vencido mas leitura recente: serve na hora e revalida em
+ *   segundo plano.
+ * - Leitura guardada offline (> 2h): AGUARDA a revalidação (ver
+ *   aguardarRevalidacaoOuGuardada); se a fonte falhar, serve a guardada.
  * - Sem cache utilizável: aguarda a fonte (requisições simultâneas
  *   compartilham a mesma busca); se ela falhar, lança o erro para o
  *   chamador responder a indisponibilidade explicitamente.
@@ -467,29 +501,27 @@ export async function buscarCotaOficialComCache() {
       return comIdadeRecalculada(cacheCota.cota, 'memoria');
     }
     if (idade < CACHE_COTA_MAX_IDADE_MS) {
+      if (leituraOffline(cacheCota.cota)) {
+        return aguardarRevalidacaoOuGuardada('memoria_fonte_indisponivel');
+      }
       revalidarCache();
       return comIdadeRecalculada(cacheCota.cota, 'memoria_revalidando');
     }
   }
-  // Instância fria: se houver última leitura persistida (KV, quando
-  // configurado), serve ela na hora — com horário/idade originais — e
-  // revalida em segundo plano, em vez de esperar a ANA ou dar 502.
+  // Instância fria: última leitura persistida (KV) recente é servida na
+  // hora com revalidação em segundo plano; se já estiver offline, a
+  // revalidação é aguardada pelo mesmo motivo acima.
   const persistida = await lerUltimaLeituraPersistente();
   if (persistida) {
     const epoch = parseDataHoraAna(persistida.data_leitura);
     if (epoch !== null && Date.now() - epoch < CACHE_COTA_MAX_IDADE_MS) {
       cacheCota = { cota: persistida, buscadoEm: epoch };
+      if (leituraOffline(persistida)) {
+        return aguardarRevalidacaoOuGuardada('persistente_fonte_indisponivel');
+      }
       revalidarCache();
       return comIdadeRecalculada(persistida, 'persistente_revalidando');
     }
   }
-  try {
-    const cota = await revalidarCache();
-    return comIdadeRecalculada(cota, 'fonte');
-  } catch (err) {
-    if (cacheCota && Date.now() - cacheCota.buscadoEm < CACHE_COTA_MAX_IDADE_MS) {
-      return comIdadeRecalculada(cacheCota.cota, 'memoria_fonte_indisponivel');
-    }
-    throw err;
-  }
+  return aguardarRevalidacaoOuGuardada('memoria_fonte_indisponivel');
 }
