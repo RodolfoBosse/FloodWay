@@ -18,7 +18,7 @@ import TermosUsoPage from "./components/pages/TermosUsoPage";
 import PortalEditorialPage from "./components/pages/PortalEditorialPage";
 import { estimarCotaTerreno, carregarRuasCalibradasLajeado } from "./services/locaisLajeado";
 import { trackPageView, trackSimulacao } from "./services/telemetryTracker";
-import { Navigation, Layers } from "lucide-react";
+import { IconeGPS, IconeLegenda } from './components/icons';
 import { normalizarTendencia, comIdadeRecalculada, parseDataLeitura, LIMIARES_COTA, statusCota } from "./services/cotas";
 
 function App() {
@@ -103,6 +103,18 @@ function App() {
 	const [localizacaoGPS, setLocalizacaoGPS] = useState(null);
 	const [obtendoGPS, setObtendoGPS] = useState(false);
 	const [legendaAberta, setLegendaAberta] = useState(false);
+	const [camadaBase, setCamadaBase] = useState("ruas");
+	// Altura real da zona do topo (busca + banners + legenda): o painel
+	// inferior usa para nunca crescer por cima dela.
+	const topoRef = useRef(null);
+	const [alturaTopo, setAlturaTopo] = useState(120);
+	useEffect(() => {
+		const el = topoRef.current;
+		if (!el || typeof ResizeObserver === "undefined") return;
+		const obs = new ResizeObserver(() => setAlturaTopo(el.offsetHeight + 12));
+		obs.observe(el);
+		return () => obs.disconnect();
+	});
 
 	const limparRota = () => {
 		setDadosRota(null);
@@ -408,7 +420,7 @@ function App() {
 	}
 
 	return (
-		<div className="relative w-full h-screen overflow-hidden bg-gray-900 select-none">
+		<div className="relative w-full overflow-hidden bg-[#04303f] select-none" style={{ height: "100dvh" }}>
 			<MapaInterativo
 				cotaAtual={cotaAtual}
 				cotaSimulada={cotaSimulada}
@@ -433,10 +445,15 @@ function App() {
 				setModalCasaAberto={setModalCasaAberto}
 				onGpsCapturado={(coords) => setLocalizacaoGPS(coords)}
 				onGpsLoadingChange={(loading) => setObtendoGPS(loading)}
+				camadaBase={camadaBase}
+				alturaTopo={alturaTopo}
 			/>
 
-			{/* Topo mínimo sobre o mapa: só busca. Cota não duplica aqui. */}
-			<div className="fixed top-3 left-3 right-3 z-[1200] max-w-md mx-auto flex flex-col gap-2 pointer-events-none">
+			{/* ZONA DO TOPO — regra anti-sobreposição: tudo que flutua sobre
+			    o mapa vive nesta pilha, em fluxo. Busca, banners e legenda
+			    empilham; nada nasce com top fixo por cima de outra peça.
+			    A cota vive uma única vez, na faixa inferior do painel. */}
+			<div ref={topoRef} className="fixed left-3 right-3 z-[1200] max-w-md mx-auto flex flex-col gap-2 pointer-events-none" style={{ top: "calc(12px + env(safe-area-inset-top))" }}>
 				<TopSearchBar
 					temRotaAtiva={!!dadosRota || !!pontoOrigem || !!pontoDestino}
 					onLimparRota={limparRota}
@@ -446,58 +463,84 @@ function App() {
 						setIsSimulando(false);
 					}}
 				/>
-				{/* Mapa protagonista: topo só busca; GPS e legenda flutuam à
-				    direita, pequenos. A cota vive uma única vez, na faixa
-				    inferior tocável do painel (detalhes sob demanda). */}
-				<div className="flex flex-col items-end gap-2">
-				<button
-					type="button"
-					disabled={obtendoGPS}
-			onClick={() => {
-				if (!("geolocation" in navigator)) {
-					alert("Geolocalização não é suportada pelo seu dispositivo.");
-					return;
-				}
-				setObtendoGPS(true);
-				navigator.geolocation.getCurrentPosition(
-					(pos) => {
-						const coords = [pos.coords.latitude, pos.coords.longitude];
-						setLocalizacaoGPS(coords);
-						setObtendoGPS(false);
-						setPontoOrigem(coords);
-						setTextoOrigem("Minha Posição Atual (GPS)");
-						setPainelRotaAberto(true);
-					},
-					(err) => {
-						setObtendoGPS(false);
-						alert("Por favor, autorize o acesso à localização nas configurações do seu navegador para ver sua posição no mapa.");
-					},
-					{ enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
-				);
-			}}
-					className={`nc-topo-btn pointer-events-auto ${obtendoGPS ? "ativo" : ""}`}
-					title="Minha Localização GPS"
-					aria-label="Minha Localização GPS"
-				>
-					<Navigation size={18} strokeWidth={1.9} className={obtendoGPS ? "animate-spin" : "transform rotate-45"} />
-				</button>
-				<button
-					type="button"
-					onClick={() => setLegendaAberta((v) => !v)}
-					className={`nc-topo-btn pointer-events-auto ${legendaAberta ? "ativo" : ""}`}
-					title="Legenda das ruas no mapa"
-					aria-label="Legenda das ruas no mapa"
-					aria-expanded={legendaAberta}
-				>
-					<Layers size={18} strokeWidth={1.9} />
-				</button>
+				<div className="flex items-start gap-2">
+					{/* Slot de banners: empilham em fluxo, nunca sobrepostos.
+					    Prioridade: simulação > atualização > cookies > instalação.
+					    Instalação some durante simulação e emergência. */}
+					<div className="flex-1 min-w-0 flex flex-col gap-2">
+						{simulacaoAtiva && cotaReal !== null && cotaSimulada !== null && Math.abs(cotaSimulada - cotaReal) > 0.05 && (
+							<AlertaSimulacaoAtiva
+								cotaSimulada={cotaSimulada}
+								cotaReal={cotaReal}
+								usuario={usuario}
+								ruas={ruas}
+								onResetarCota={voltarAoNivelReal}
+								onAbrirRotas={() => {
+									setPainelRotaAberto(true);
+									setIsSimulando(false);
+								}}
+							/>
+						)}
+						<AutoUpdateNotifier />
+						<CookieConsentBanner emFluxo onAbrirPolitica={() => irParaPagina("politica")} />
+						{!simulacaoAtiva && <InstallPWABanner />}
+					</div>
+					{/* Trilho de ações do mapa: GPS e legenda, quadrados de 48px */}
+					<div className="flex flex-col gap-2 shrink-0">
+						<button
+							type="button"
+							disabled={obtendoGPS}
+							onClick={() => {
+								if (!("geolocation" in navigator)) {
+									alert("Geolocalização não é suportada pelo seu dispositivo.");
+									return;
+								}
+								setObtendoGPS(true);
+								navigator.geolocation.getCurrentPosition(
+									(pos) => {
+										const coords = [pos.coords.latitude, pos.coords.longitude];
+										setLocalizacaoGPS(coords);
+										setObtendoGPS(false);
+										setPontoOrigem(coords);
+										setTextoOrigem("Minha Posição Atual (GPS)");
+										setPainelRotaAberto(true);
+									},
+									() => {
+										setObtendoGPS(false);
+										alert("Por favor, autorize o acesso à localização nas configurações do seu navegador para ver sua posição no mapa.");
+									},
+									{ enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
+								);
+							}}
+							className={`nc-topo-btn pointer-events-auto ${obtendoGPS ? "ativo" : ""}`}
+							title="Minha localização"
+							aria-label="Minha localização"
+						>
+							<IconeGPS size={22} className={obtendoGPS ? "animate-pulse" : ""} />
+						</button>
+						<button
+							type="button"
+							onClick={() => setLegendaAberta((v) => !v)}
+							className={`nc-topo-btn pointer-events-auto ${legendaAberta ? "ativo" : ""}`}
+							title="Legenda das ruas"
+							aria-label="Legenda das ruas"
+							aria-expanded={legendaAberta}
+						>
+							<IconeLegenda size={22} />
+						</button>
+					</div>
 				</div>
 				{legendaAberta && (
-					<div className="nc-legenda pointer-events-none self-end" aria-label="Legenda das ruas no mapa">
+					<div className="nc-legenda pointer-events-auto" aria-label="Legenda das ruas no mapa">
 						<div className="linha"><span className="traco" style={{ background: "#177245" }} /> sem bloqueio conhecido</div>
 						<div className="linha"><span className="traco" style={{ background: "#d97706" }} /> trecho incerto (±1,0 m)</div>
 						<div className="linha"><span className="traco tracejado" /> bloqueado neste nível</div>
 						<div className="linha"><span className="traco" style={{ background: "#8a958c" }} /> sem dado de cota</div>
+						<div className="mt-2 pt-2 border-t border-[#ddd3ba] flex items-center gap-2">
+							<span className="text-[11px] font-bold text-[#5d6b60]">Mapa:</span>
+							<button type="button" onClick={() => setCamadaBase("ruas")} aria-pressed={camadaBase === "ruas"} className={`text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg border-[1.5px] ${camadaBase === "ruas" ? "bg-[#04303f] text-white border-[#04303f]" : "bg-white text-[#04303f] border-[#ddd3ba]"}`}>Ruas</button>
+							<button type="button" onClick={() => setCamadaBase("topografia")} aria-pressed={camadaBase === "topografia"} className={`text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg border-[1.5px] ${camadaBase === "topografia" ? "bg-[#04303f] text-white border-[#04303f]" : "bg-white text-[#04303f] border-[#ddd3ba]"}`}>Topografia</button>
+						</div>
 					</div>
 				)}
 			</div>
@@ -558,6 +601,7 @@ function App() {
 					);
 				}}
 				// Controle de Vista
+				alturaTopo={alturaTopo}
 				abaAtiva={isSimulando ? "simular" : painelRotaAberto ? "rotas" : "mapa"}
 				className="absolute bottom-0 left-0 right-0 z-20"
 			/>
@@ -627,37 +671,12 @@ function App() {
 				}}
 			/>
 
-			{/* Alerta Discreto de Simulação Ativa no Mapa */}
-			{simulacaoAtiva && cotaReal !== null && cotaSimulada !== null && Math.abs(cotaSimulada - cotaReal) > 0.05 && (
-				<AlertaSimulacaoAtiva
-					cotaSimulada={cotaSimulada}
-					cotaReal={cotaReal}
-					usuario={usuario}
-					ruas={ruas}
-					onResetarCota={voltarAoNivelReal}
-					onAbrirRotas={() => {
-						setPainelRotaAberto(true);
-						setIsSimulando(false);
-					}}
-				/>
-			)}
-
-			{/* Banner de Instalação PWA */}
-			<InstallPWABanner />
-
-			{/* Notificador e Atualizador Automático de Versão PWA */}
-			<AutoUpdateNotifier />
-
-			{/* Modal de Previsão do Tempo e Chuvas */}
 			<PrevisaoClimaModal
 				isOpen={modalClimaAberto}
 				onClose={() => setModalClimaAberto(false)}
 				dadosClima={dadosClima}
 				dadosClimaBacia={dadosClimaBacia}
 			/>
-
-			{/* Banner de Consentimento de Cookies LGPD */}
-			<CookieConsentBanner onAbrirPolitica={() => irParaPagina("politica")} />
 		</div>
 	);
 }

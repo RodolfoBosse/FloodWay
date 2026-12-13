@@ -1,5 +1,5 @@
 import React from "react";
-import { Compass, Route, SlidersHorizontal, BookOpen, User } from "lucide-react";
+import { IconeMapa, IconeRotas, IconeSimular, IconeGuia, IconeConta } from "../icons";
 
 const BottomNavigation = ({
   abaAtiva = "mapa",
@@ -23,7 +23,7 @@ const BottomNavigation = ({
         onClick={onMapaClick}
         className={`flex flex-col items-center gap-0.5 transition ${abaAtiva === "mapa" && !painelRotaAberto ? "ativo" : ""}`}
       >
-        <Compass size={21} strokeWidth={abaAtiva === "mapa" && !painelRotaAberto ? 2.2 : 1.7} />
+        <IconeMapa size={23} strokeWidth={abaAtiva === "mapa" && !painelRotaAberto ? 2.2 : 1.7} />
         <span className="text-[11px] font-bold tracking-tight">Mapa</span>
       </button>
 
@@ -32,7 +32,7 @@ const BottomNavigation = ({
         onClick={onRotasClick}
         className={`flex flex-col items-center gap-0.5 transition ${painelRotaAberto ? "ativo" : ""}`}
       >
-        <Route size={21} strokeWidth={painelRotaAberto ? 2.2 : 1.7} />
+        <IconeRotas size={23} strokeWidth={painelRotaAberto ? 2.2 : 1.7} />
         <span className="text-[11px] font-bold tracking-tight">Rotas</span>
       </button>
 
@@ -41,7 +41,7 @@ const BottomNavigation = ({
         onClick={onSimularClick}
         className={`flex flex-col items-center gap-0.5 transition ${isSimulando ? "ativo" : ""}`}
       >
-        <SlidersHorizontal size={21} strokeWidth={isSimulando ? 2.2 : 1.7} />
+        <IconeSimular size={23} strokeWidth={isSimulando ? 2.2 : 1.7} />
         <span className="text-[11px] font-bold tracking-tight">Simular</span>
       </button>
 
@@ -50,7 +50,7 @@ const BottomNavigation = ({
         onClick={onInfoClick}
         className={`flex flex-col items-center gap-0.5 transition ${abaAtiva === "info" ? "ativo" : ""}`}
       >
-        <BookOpen size={21} strokeWidth={abaAtiva === "info" ? 2.2 : 1.7} />
+        <IconeGuia size={23} strokeWidth={abaAtiva === "info" ? 2.2 : 1.7} />
         <span className="text-[11px] font-bold tracking-tight">Guia</span>
       </button>
 
@@ -65,7 +65,7 @@ const BottomNavigation = ({
             {usuario.nome.charAt(0).toUpperCase()}
           </span>
         ) : (
-          <User size={21} strokeWidth={1.7} />
+          <IconeConta size={23} strokeWidth={1.7} />
         )}
         <span className="text-[11px] font-bold tracking-tight">Conta</span>
       </button>

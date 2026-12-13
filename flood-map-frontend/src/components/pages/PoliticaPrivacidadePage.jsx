@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowLeft, ShieldCheck, Lock, Eye, FileText, Database } from "lucide-react";
+import { ArrowLeft, ShieldCheck, Lock, Eye, FileText, Database } from "../icons";
 import GoogleAdSenseBlock from "../common/GoogleAdSenseBlock";
 
 export default function PoliticaPrivacidadePage({ onVoltar }) {

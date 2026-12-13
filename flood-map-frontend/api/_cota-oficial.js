@@ -100,12 +100,12 @@ export function parseLeiturasHidroWebService(payload) {
 
 function formatarTendencia(velCmH) {
   if (velCmH > 0.5) {
-    return { tendencia: 'Subindo', velocidade_formatada: `▲ Subindo a ${velCmH.toFixed(1).replace('.', ',')} cm/hora` };
+    return { tendencia: 'Subindo', velocidade_formatada: `Subindo a ${velCmH.toFixed(1).replace('.', ',')} cm/hora` };
   }
   if (velCmH < -0.5) {
-    return { tendencia: 'Descendo', velocidade_formatada: `▼ Descendo a ${Math.abs(velCmH).toFixed(1).replace('.', ',')} cm/hora` };
+    return { tendencia: 'Descendo', velocidade_formatada: `Descendo a ${Math.abs(velCmH).toFixed(1).replace('.', ',')} cm/hora` };
   }
-  return { tendencia: 'Estável', velocidade_formatada: '⏸ Estável' };
+  return { tendencia: 'Estável', velocidade_formatada: 'Estável' };
 }
 
 /**
@@ -269,7 +269,7 @@ function montarCota(leituras, origemLeitura) {
 
   let velocidadeCmH = 0;
   let tendencia = 'Estável';
-  let velocidadeFormatada = estacaoOffline ? '⏸ Sem leitura recente' : '⏸ Estável';
+  let velocidadeFormatada = estacaoOffline ? 'Sem leitura recente' : 'Estável';
   const velocidade = estacaoOffline ? null : tendenciaCmH(leituras);
   if (velocidade !== null) {
     velocidadeCmH = velocidade;
@@ -427,7 +427,7 @@ function comIdadeRecalculada(cota, origemCache) {
     estacao_offline: estacaoOffline,
     leitura_desatualizada: estacaoOffline,
     ...(estacaoOffline
-      ? { tendencia: 'Estável', velocidade_cm_h: 0, velocidade_formatada: '⏸ Sem leitura recente' }
+      ? { tendencia: 'Estável', velocidade_cm_h: 0, velocidade_formatada: 'Sem leitura recente' }
       : {}),
     cache: {
       origem: origemCache,

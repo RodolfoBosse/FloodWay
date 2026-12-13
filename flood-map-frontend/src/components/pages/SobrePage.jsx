@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowLeft, BookOpen, AlertTriangle, ShieldCheck, Waves, MapPin, Compass } from "lucide-react";
+import { ArrowLeft, BookOpen, AlertTriangle, ShieldCheck, Waves, MapPin, Compass } from "../icons";
 import GoogleAdSenseBlock from "../common/GoogleAdSenseBlock";
 
 export default function SobrePage({ onVoltar }) {

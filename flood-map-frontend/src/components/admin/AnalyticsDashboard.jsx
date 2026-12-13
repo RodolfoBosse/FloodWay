@@ -6,9 +6,9 @@ import {
 import { 
   Activity, Users, Smartphone, ArrowLeft, RefreshCw, 
   ShieldCheck, Gauge, Layers, Lock, KeyRound, AlertCircle
-} from 'lucide-react';
+} from '../icons';
 
-const COLORS = ['#2563eb', '#06b6d4', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899'];
+const COLORS = ['#0b7a6b', '#04303f', '#177245', '#d97706', '#b98a2f', '#bc4309'];
 const ADMIN_STORAGE_KEY = 'fw_adm_token_session';
 
 export default function AnalyticsDashboard({ onVoltar }) {
@@ -258,7 +258,7 @@ export default function AnalyticsDashboard({ onVoltar }) {
                 : 'text-nc-sec hover:text-nc-filete hover:bg-nc-tinta'
             }`}
           >
-            👥 Perfil & Demografia (Idade/Gênero)
+            Perfil e demografia (idade e gênero)
           </button>
         </div>
 
@@ -275,7 +275,7 @@ export default function AnalyticsDashboard({ onVoltar }) {
                 {metricas?.resumo?.totalEventos || '--'}
               </p>
               <p className="text-[11px] text-nc-normal mt-0.5 flex items-center gap-1">
-                <span>↑ Em tempo real</span>
+                <span>Atualizado agora</span>
               </p>
             </div>
           </div>
@@ -433,7 +433,7 @@ export default function AnalyticsDashboard({ onVoltar }) {
               {/* Gráfico 1: Faixas Etárias */}
               <div className="bg-nc-tinta/80 border border-nc-texto/60 rounded-2xl p-5 shadow-lg">
                 <h3 className="text-sm sm:text-base font-bold text-nc-branco mb-1 flex items-center gap-2">
-                  <span>🎂</span> Distribuição por Faixa Etária
+                  Distribuição por Faixa Etária
                 </h3>
                 <p className="text-xs text-nc-sec mb-4">
                   Idades informadas pelos moradores no perfil comunitário e rastreadas via GA4 Signals
@@ -459,7 +459,7 @@ export default function AnalyticsDashboard({ onVoltar }) {
               {/* Gráfico 2: Proporção por Gênero */}
               <div className="bg-nc-tinta/80 border border-nc-texto/60 rounded-2xl p-5 shadow-lg">
                 <h3 className="text-sm sm:text-base font-bold text-nc-branco mb-1 flex items-center gap-2">
-                  <span>⚧️</span> Proporção por Gênero
+                  Proporção por Gênero
                 </h3>
                 <p className="text-xs text-nc-sec mb-4">
                   Público atendido entre moradores e socorristas
@@ -497,7 +497,7 @@ export default function AnalyticsDashboard({ onVoltar }) {
             <div className="bg-gradient-to-r from-nc-rio/40 via-nc-rio/30 to-nc-tinta p-5 rounded-2xl border border-nc-rio/30 flex flex-col sm:flex-row items-center justify-between gap-4">
               <div>
                 <h4 className="text-sm font-bold text-nc-branco flex items-center gap-2">
-                  <span>⚡</span> Google Analytics 4 (GA4 Signals) Ativo
+                  Google Analytics 4 (GA4 Signals) Ativo
                 </h4>
                 <p className="text-xs text-nc-filete mt-1 max-w-2xl">
                   A tag de mensuração do Google Analytics está instalada e configurada com <strong>allow_google_signals: true</strong>. Relatórios detalhados com inferência de idade e afinidades de interesse podem ser acessados diretamente em tempo real pelo console do GA4 sem custos.

@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowLeft, FileText, CheckCircle, AlertCircle, Scale } from "lucide-react";
+import { ArrowLeft, FileText, CheckCircle, AlertCircle, Scale } from "../icons";
 import GoogleAdSenseBlock from "../common/GoogleAdSenseBlock";
 
 export default function TermosUsoPage({ onVoltar }) {

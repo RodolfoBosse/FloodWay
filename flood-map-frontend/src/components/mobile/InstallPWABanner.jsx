@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Download, X, Smartphone, Share, PlusSquare } from 'lucide-react';
+import { Download, X, Smartphone, Share, PlusSquare } from '../icons';
 
 export default function InstallPWABanner() {
   const [deferredPrompt, setDeferredPrompt] = useState(null);
@@ -76,10 +76,7 @@ export default function InstallPWABanner() {
   if (!visivel) return null;
 
   return (
-    <div
-      style={{ zIndex: 3200 }}
-      className="fixed top-[144px] left-3 right-3 sm:left-auto sm:right-4 sm:w-96 bg-[#04303f] text-white p-3.5 rounded-2xl border-[1.5px] border-[#04303f] shadow-[3px_3px_0_rgba(4,48,63,.5)] animate-in slide-in-from-top duration-300"
-    >
+    <div className="pointer-events-auto bg-[#04303f] text-white p-3.5 rounded-2xl border-[1.5px] border-[#04303f] shadow-[3px_3px_0_rgba(4,48,63,.5)] animate-in slide-in-from-top duration-300">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <div className="w-10 h-10 rounded-xl bg-[#d8f651] flex items-center justify-center shrink-0">
@@ -97,7 +94,7 @@ export default function InstallPWABanner() {
 
         <button
           onClick={dispensar}
-          className="text-gray-400 hover:text-white p-1 rounded-full transition shrink-0"
+          className="text-[#8a958c] hover:text-white p-1 rounded-full transition shrink-0"
           title="Fechar"
         >
           <X size={16} />
@@ -114,7 +111,7 @@ export default function InstallPWABanner() {
         </button>
         <button
           onClick={dispensar}
-          className="px-2.5 py-1.5 text-gray-300 hover:text-white text-[11px] font-medium"
+          className="px-2.5 py-1.5 text-[#ddd3ba] hover:text-white text-[11px] font-medium"
         >
           Mais tarde
         </button>

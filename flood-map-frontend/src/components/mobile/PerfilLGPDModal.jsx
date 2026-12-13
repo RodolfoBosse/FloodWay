@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { User, Home, Shield, LogOut, Trash2, X, MapPin, Bell, Plus, Check, Search, Loader2 } from 'lucide-react';
+import { User, Home, Shield, LogOut, Trash2, X, MapPin, Bell, Plus, Check, Search, Loader2 } from '../icons';
 import { API_BASE } from '../../services/config';
 import { buscarDestinosCalibrados } from '../../services/locaisLajeado';
 import { trackDemografia } from '../../services/telemetryTracker';

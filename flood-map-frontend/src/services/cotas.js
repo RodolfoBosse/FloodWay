@@ -139,7 +139,7 @@ export function comIdadeRecalculada(dados, agora = Date.now()) {
 		estacao_offline: estacaoOffline,
 		leitura_desatualizada: estacaoOffline,
 		...(estacaoOffline
-			? { tendencia: "Estável", velocidade_cm_h: 0, velocidade_formatada: "⏸ Sem leitura recente" }
+			? { tendencia: "Estável", velocidade_cm_h: 0, velocidade_formatada: "Sem leitura recente" }
 			: {}),
 	};
 }
@@ -193,9 +193,9 @@ export function textoFonteHorario(cotaAtual) {
 }
 
 function formatarVelocidade(velCmH) {
-	if (velCmH > 0.5) return `▲ Subindo a ${velCmH.toFixed(1).replace(".", ",")} cm/hora`;
-	if (velCmH < -0.5) return `▼ Descendo a ${Math.abs(velCmH).toFixed(1).replace(".", ",")} cm/hora`;
-	return "⏸ Estável";
+	if (velCmH > 0.5) return `Subindo a ${velCmH.toFixed(1).replace(".", ",")} cm/hora`;
+	if (velCmH < -0.5) return `Descendo a ${Math.abs(velCmH).toFixed(1).replace(".", ",")} cm/hora`;
+	return "Estável";
 }
 
 /**
@@ -235,7 +235,7 @@ export function normalizarTendencia(dados, leituraAnterior) {
 			} else {
 				// Troca de fonte ou janela inválida: não afirmar tendência.
 				resultado.velocidade_cm_h = 0;
-				resultado.velocidade_formatada = "⏸ Tendência aguardando próxima leitura";
+				resultado.velocidade_formatada = "Tendência aguardando próxima leitura";
 				resultado.tendencia = "Estável";
 				return resultado;
 			}

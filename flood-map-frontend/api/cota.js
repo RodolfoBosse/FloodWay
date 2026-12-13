@@ -73,7 +73,7 @@ export default async function handler(req, res) {
       cota_atual: null,
       tendencia: 'Estável',
       velocidade_cm_h: 0,
-      velocidade_formatada: '⏸ Sem leitura recente',
+      velocidade_formatada: 'Sem leitura recente',
       timestamp: new Date().toISOString(),
       data_leitura: null,
       minutos_atras: null,

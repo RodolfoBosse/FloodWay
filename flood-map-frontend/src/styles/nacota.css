@@ -139,3 +139,21 @@ body{
   border-radius:14px;box-shadow:3px 3px 0 rgba(4,48,63,.55);transition:transform .08s ease}
 .nc-topo-btn:active{transform:translate(2px,2px);box-shadow:none}
 .nc-topo-btn.ativo{background:var(--lima);color:var(--tinta)}
+
+/* ---------- Passada rigorosa 13/12: zonas, safe-area, sem corte ---------- */
+:root{--nc-nav-total:calc(var(--nc-nav-h) + env(safe-area-inset-bottom))}
+.nc-nav{height:var(--nc-nav-total);padding-bottom:env(safe-area-inset-bottom);align-items:flex-start;padding-top:7px}
+.nc-topo-btn{width:48px;height:48px;flex:none}
+.nc-legenda{font-size:12px;padding:10px 12px;border-radius:14px}
+.nc-legenda .linha{padding:2.5px 0;gap:8px}
+.nc-legenda .traco{width:22px;height:5px}
+/* Pin da régua nunca cortado: segmentos com canto próprio, trilho visível */
+.nc-regua{overflow:visible}
+.nc-regua>span:first-child{border-radius:2px 0 0 2px}
+.nc-regua>span:last-child{border-radius:0 2px 2px 0}
+/* Atribuição do mapa visível acima da faixa da cota e da navegação */
+.leaflet-bottom.leaflet-right{bottom:calc(var(--nc-nav-total) + 108px);right:6px}
+.leaflet-control-attribution{border-radius:6px;border:1px solid var(--filete)}
+/* Folhas/modais respeitam safe-area inferior */
+.nc-folha{padding-bottom:env(safe-area-inset-bottom)}
+.nc-situacao.sem-leitura{color:var(--sec);background:var(--papel)}

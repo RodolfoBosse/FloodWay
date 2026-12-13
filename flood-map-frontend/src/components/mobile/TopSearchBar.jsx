@@ -1,5 +1,5 @@
 import React from "react";
-import { Search, X } from "lucide-react";
+import { IconeFechar, IconePin } from "../icons";
 
 // Barra de busca/rotas enxuta. Login e alertas saíram do topo: vivem na
 // navegação inferior ("Conta"). GPS fica ao lado do selo da cota.
@@ -19,8 +19,7 @@ const TopSearchBar = ({
         className="flex-1 min-w-0 flex items-center text-left outline-none bg-transparent py-0.5"
         aria-label="Buscar endereço e planejar rota"
       >
-        <img src="/logo-pin.svg" alt="" className="w-7 h-7 mr-2 shrink-0" />
-        <Search size={16} className="text-[#d8f651] mr-2 shrink-0" strokeWidth={2.2} />
+        <span className="w-8 h-8 mr-2.5 shrink-0 rounded-[9px] bg-[#d8f651] text-[#04303f] flex items-center justify-center"><IconePin size={19} strokeWidth={2.1} /></span>
         <span className="truncate text-white font-bold text-[13px]">
           {textoBusca || (temRotaAtiva ? "Rota ativa no mapa" : "Buscar rua, bairro ou destino")}
         </span>
@@ -36,7 +35,7 @@ const TopSearchBar = ({
           className="flex items-center gap-1 bg-[#b42318] text-white border border-[#b42318] px-2.5 py-1.5 rounded-lg text-xs font-bold active:scale-95 transition ml-2 shrink-0"
           title="Encerrar navegação e limpar trajeto"
         >
-          <X size={13} strokeWidth={2.2} />
+          <IconeFechar size={14} />
           <span>Encerrar</span>
         </button>
       )}

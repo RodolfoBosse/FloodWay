@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { RefreshCw, Sparkles, X } from "lucide-react";
+import { IconeAtualizar, IconeFechar } from "../icons";
 
 /**
  * Componente que monitora atualizações do Service Worker e exibe
@@ -47,7 +47,7 @@ export default function AutoUpdateNotifier() {
           if (novoWorker) {
             novoWorker.addEventListener("statechange", () => {
               if (novoWorker.state === "installed" && navigator.serviceWorker.controller) {
-                // Nova versão disponível!
+                // Nova versão do Na Cota
                 setTemAtualizacao(true);
               }
             });
@@ -91,16 +91,13 @@ export default function AutoUpdateNotifier() {
   if (!temAtualizacao) return null;
 
   return (
-    <div
-      style={{ zIndex: 9999 }}
-      className="fixed top-4 left-4 right-4 max-w-sm mx-auto bg-nc-tinta text-nc-branco p-3 rounded-2xl shadow-[5px_5px_0_rgba(4,48,63,.55)] border border-nc-rio/40 flex items-center justify-between gap-3 animate-in fade-in slide-in-from-top-4 duration-300"
-    >
+    <div className="pointer-events-auto bg-nc-tinta text-nc-branco p-3 rounded-2xl shadow-[5px_5px_0_rgba(4,48,63,.55)] border border-nc-rio/40 flex items-center justify-between gap-3 animate-in fade-in slide-in-from-top-4 duration-300">
       <div className="flex items-center gap-2.5 min-w-0">
         <div className="p-2 bg-nc-branco/20 rounded-xl shrink-0">
-          <Sparkles size={18} className="text-nc-latao animate-pulse" />
+          <IconeAtualizar size={18} className="text-nc-latao" />
         </div>
         <div className="min-w-0">
-          <p className="text-xs font-bold leading-tight truncate">Nova versão disponível!</p>
+          <p className="text-xs font-bold leading-tight truncate">Nova versão do Na Cota</p>
           <p className="text-[10px] text-[#e0efe7] leading-tight">Toque para atualizar o app</p>
         </div>
       </div>
@@ -111,7 +108,7 @@ export default function AutoUpdateNotifier() {
           disabled={atualizando}
           className="bg-nc-branco text-nc-rio hover:bg-[#e0efe7] active:scale-95 text-xs font-black px-3 py-1.5 rounded-xl shadow-sm transition flex items-center gap-1 cursor-pointer"
         >
-          <RefreshCw size={12} className={atualizando ? "animate-spin" : ""} />
+          <IconeAtualizar size={13} className={atualizando ? "animate-spin" : ""} />
           <span>{atualizando ? "Atualizando..." : "Atualizar"}</span>
         </button>
         <button
@@ -119,7 +116,7 @@ export default function AutoUpdateNotifier() {
           className="text-nc-branco/70 hover:text-nc-branco p-1 rounded-lg"
           title="Dispensar"
         >
-          <X size={14} />
+          <IconeFechar size={15} />
         </button>
       </div>
     </div>

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import {
   CloudRain, Sun, Cloud, CloudLightning, Wind, Droplets, Calendar,
   X, AlertTriangle, Clock, Waves, Radio, ExternalLink, Compass, ShieldAlert
-} from 'lucide-react';
+} from '../icons';
 
 export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosClimaBacia }) {
   const [abaAtiva, setAbaAtiva] = useState('geral'); // 'geral' | 'cabeceiras' | 'satelite'
@@ -173,19 +173,19 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
 
   return (
     <div style={{ zIndex: 3500 }} className="fixed inset-0 bg-nc-tinta/70 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
-      <div className="nc-folha w-full sm:max-w-lg p-5 sm:p-6 max-h-[92vh] overflow-y-auto">
+      <div className="nc-folha w-full sm:max-w-lg p-5 sm:p-6 max-h-[92dvh] overflow-y-auto">
         
         {/* Cabeçalho */}
         <div className="flex justify-between items-center pb-3 border-b border-nc-papel">
           <div>
             <h3 className="font-extrabold tracking-tight text-nc-tinta text-lg leading-tight">
-              Central Meteorológica & Bacia
+              Clima e cabeceiras
             </h3>
-            <p className="text-xs text-nc-sec mt-0.5">Lajeado, Cabeceiras & Satélite NOAA</p>
+            <p className="text-xs text-nc-sec mt-0.5">Lajeado, cabeceiras e satélite NOAA</p>
           </div>
           <button 
             onClick={onClose} 
-            className="w-8 h-8 rounded-full flex items-center justify-center text-nc-sec hover:text-nc-texto hover:bg-nc-papel transition"
+            className="w-11 h-11 rounded-full flex items-center justify-center text-nc-sec hover:text-nc-texto hover:bg-nc-papel transition"
           >
             <X className="w-4 h-4" />
           </button>
@@ -196,17 +196,17 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
           <button
             type="button"
             onClick={() => setAbaAtiva('geral')}
-            className={`py-1.5 px-2 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 ${
+            className={`py-1.5 px-1 rounded-lg text-[12px] font-bold whitespace-nowrap transition flex items-center justify-center gap-1.5 ${
               abaAtiva === 'geral' ? 'bg-nc-lima text-nc-tinta border border-nc-tinta' : 'text-nc-texto hover:text-nc-tinta'
             }`}
           >
             <Clock size={13} />
-            <span>Geral & 24h</span>
+            <span>Hoje</span>
           </button>
           <button
             type="button"
             onClick={() => setAbaAtiva('cabeceiras')}
-            className={`py-1.5 px-2 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 ${
+            className={`py-1.5 px-1 rounded-lg text-[12px] font-bold whitespace-nowrap transition flex items-center justify-center gap-1.5 ${
               abaAtiva === 'cabeceiras' ? 'bg-nc-lima text-nc-tinta border border-nc-tinta' : 'text-nc-texto hover:text-nc-tinta'
             }`}
           >
@@ -216,7 +216,7 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
           <button
             type="button"
             onClick={() => setAbaAtiva('satelite')}
-            className={`py-1.5 px-2 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 ${
+            className={`py-1.5 px-1 rounded-lg text-[12px] font-bold whitespace-nowrap transition flex items-center justify-center gap-1.5 ${
               abaAtiva === 'satelite' ? 'bg-nc-lima text-nc-tinta border border-nc-tinta' : 'text-nc-texto hover:text-nc-tinta'
             }`}
           >
@@ -459,7 +459,7 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
               <img
                 src={sateliteUrl}
                 alt="Satélite GOES-19 América do Sul"
-                className="w-full h-56 object-cover"
+                className="w-full h-56 object-contain bg-[#04303f]"
                 loading="lazy"
               />
               <div className="p-2 bg-nc-tinta/90 text-[10px] text-nc-filete flex justify-between items-center">

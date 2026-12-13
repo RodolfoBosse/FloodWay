@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ShieldCheck, Mail, Lock, User, Phone, CheckCircle, AlertCircle, X, ChevronRight, FileText, BellRing, Download } from 'lucide-react';
+import { ShieldCheck, Mail, Lock, User, Phone, CheckCircle, AlertCircle, X, ChevronRight, FileText, BellRing, Download } from '../icons';
 import { API_BASE } from '../../services/config';
 import { solicitarPermissaoNotificacao, registrarWebPushServerSide } from '../../services/notificationService';
 
@@ -250,7 +250,7 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
 
   return (
     <div style={{ zIndex: 3500 }} className="fixed inset-0 bg-nc-tinta/70 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
-      <div className="nc-folha w-full sm:max-w-md p-6 max-h-[92vh] overflow-y-auto">
+      <div className="nc-folha w-full sm:max-w-md p-6 max-h-[92dvh] overflow-y-auto">
         
         {/* Cabeçalho */}
         <div className="flex justify-between items-center pb-3 border-b border-nc-papel">
@@ -266,7 +266,7 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
           </div>
           <button 
             onClick={onClose} 
-            className="w-8 h-8 rounded-full flex items-center justify-center text-nc-sec hover:text-nc-texto hover:bg-nc-papel transition"
+            className="w-11 h-11 rounded-full flex items-center justify-center text-nc-sec hover:text-nc-texto hover:bg-nc-papel transition"
           >
             <X className="w-4 h-4" />
           </button>
@@ -406,7 +406,7 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
                   modo === 'cadastro' ? 'bg-nc-lima border border-nc-tinta text-nc-tinta font-extrabold' : 'text-nc-sec hover:text-nc-tinta'
                 }`}
               >
-                Criar Nova Conta
+                Criar conta
               </button>
             </div>
 
@@ -469,7 +469,7 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
                   <Lock className="w-4 h-4 text-nc-sec absolute left-3 top-3" />
                   <input
                     type="password"
-                    placeholder="••••••••"
+                    placeholder="Sua senha"
                     value={senha}
                     onChange={(e) => setSenha(e.target.value)}
                     className="w-full text-xs pl-9 pr-3 py-2.5 bg-nc-branco border-[1.5px] border-nc-tinta/40 rounded-xl focus:outline-none focus:border-nc-tinta focus:ring-2 focus:ring-nc-lima"
@@ -529,7 +529,7 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
                   <span>Processando...</span>
                 ) : modo === 'login' ? (
                   <>
-                    <span>Entrar com E-mail</span>
+                    <span>Entrar com e-mail</span>
                     <ChevronRight className="w-4 h-4" />
                   </>
                 ) : (
@@ -551,7 +551,7 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
                 onClick={() => setModo('termos')}
                 className="text-nc-sec hover:text-nc-texto hover:underline"
               >
-                Termos & LGPD
+                Termos e LGPD
               </button>
             </div>
           </div>
