@@ -17,7 +17,7 @@
 }
 
 .leaflet-popup-content {
-  font-family: Nunito, ui-rounded, system-ui, sans-serif;
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
 }
 
 .leaflet-popup-content p {
@@ -152,7 +152,7 @@ body {
 }
 
 /* Na Cota — sistema visual */
-:root{--nacota-navy:#06406e;--nacota-teal:#0f766e;--nacota-ink:#102a3a}
-body{font-family:Nunito,ui-rounded,system-ui,sans-serif;color:var(--nacota-ink);background:#f4f8f7}
+:root{--nacota-navy:#04303f;--nacota-teal:#0b7a6b;--nacota-ink:#17251f}
+body{font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:var(--nacota-ink);background:#f6f1e3}
 button,a{min-height:44px}
 .tabular-nums{font-variant-numeric:tabular-nums}

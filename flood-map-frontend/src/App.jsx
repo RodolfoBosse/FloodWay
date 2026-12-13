@@ -18,7 +18,7 @@ import TermosUsoPage from "./components/pages/TermosUsoPage";
 import PortalEditorialPage from "./components/pages/PortalEditorialPage";
 import { estimarCotaTerreno, carregarRuasCalibradasLajeado } from "./services/locaisLajeado";
 import { trackPageView, trackSimulacao } from "./services/telemetryTracker";
-import { normalizarTendencia, comIdadeRecalculada, parseDataLeitura } from "./services/cotas";
+import { normalizarTendencia, comIdadeRecalculada, parseDataLeitura, LIMIARES_COTA, statusCota } from "./services/cotas";
 
 function App() {
 	const [cotaAtual, setCotaAtual] = useState(null);
@@ -26,8 +26,8 @@ function App() {
 	const [isSimulando, setIsSimulando] = useState(false);
 	const [painelRotaAberto, setPainelRotaAberto] = useState(false);
 	const [paginaAtiva, setPaginaAtiva] = useState(() => {
-		// Abre na página do Portal Editorial por padrão (garantindo conteúdo do editor para o AdSense)
-		// Se o usuário acessar rotas específicas na URL, respeita a rota
+		// Mapa com a cota é a tela principal: "/" abre direto no mapa.
+		// O guia editorial continua acessível em /portal (e pela navegação).
 		if (typeof window !== "undefined") {
 			const path = window.location.pathname.toLowerCase();
 			if (path.includes("politica") || path.includes("privacidade")) return "politica";
@@ -38,9 +38,10 @@ function App() {
 				// Ativação via URL /teste
 				return "mapa";
 			}
-			if (path === "/mapa") return null;
+			if (path.includes("portal") || path.includes("guia")) return "portal";
+			if (path === "/mapa" || path === "/") return null;
 		}
-		return "portal";
+		return null;
 	});
 
 	// Autenticação Real com LGPD
@@ -347,7 +348,7 @@ function App() {
 		trackPageView(pag || 'mapa');
 		if (typeof window !== "undefined") {
 			const rotas = {
-				portal: "/",
+				portal: "/portal",
 				sobre: "/sobre",
 				politica: "/politica-de-privacidade",
 				termos: "/termos-de-uso",
@@ -357,7 +358,7 @@ function App() {
 			if (pag && rotas[pag]) {
 				window.history.pushState(null, "", rotas[pag]);
 			} else if (pag === null) {
-				window.history.pushState(null, "", "/mapa");
+				window.history.pushState(null, "", "/");
 			} else {
 				window.history.pushState(null, "", "/");
 			}
@@ -431,6 +432,35 @@ function App() {
 				onGpsCapturado={(coords) => setLocalizacaoGPS(coords)}
 				onGpsLoadingChange={(loading) => setObtendoGPS(loading)}
 			/>
+
+			{/* Selo da cota + legenda: mapa e cota sempre juntos, mesmo
+			    com o painel recolhido. Nível da leitura oficial; sem
+			    leitura, nenhum número é inventado. */}
+			<div className="absolute left-3 z-[1100] flex flex-col items-start gap-2 pointer-events-none" style={{ top: "76px" }}>
+				<div className="nc-cota-selo" aria-live="polite">
+					<div className="rotulo">{simulacaoAtiva && cotaSimulada != null ? "SIMULAÇÃO NO MAPA" : "RIO TAQUARI AGORA"}</div>
+					<div className="valor">
+						{(simulacaoAtiva && cotaSimulada != null ? Number(cotaSimulada) : cotaAtual?.nivel != null ? Number(cotaAtual.nivel) : null)?.toFixed(2).replace(".", ",") ?? "—"} <small>m</small>
+					</div>
+					<div className="situacao">
+						{simulacaoAtiva && cotaSimulada != null
+							? `${statusCota(cotaSimulada)} na simulação · real ${cotaAtual?.nivel != null ? Number(cotaAtual.nivel).toFixed(2).replace(".", ",") + " m" : "sem leitura"}`
+							: cotaAtual?.nivel == null
+								? "aguardando leitura oficial"
+								: cotaAtual.estacao_offline || cotaAtual.leitura_desatualizada
+									? `${statusCota(cotaAtual.nivel)} · última leitura, confira o horário`
+									: statusCota(cotaAtual.nivel) === "Normal"
+										? `Normal · faltam ${(LIMIARES_COTA.atencao - cotaAtual.nivel).toFixed(2).replace(".", ",")} m p/ Atenção`
+										: `Cota de ${statusCota(cotaAtual.nivel)}`}
+					</div>
+				</div>
+				<div className="nc-legenda" aria-label="Legenda das ruas no mapa">
+					<div className="linha"><span className="traco" style={{ background: "#177245" }} /> sem bloqueio conhecido</div>
+					<div className="linha"><span className="traco" style={{ background: "#d97706" }} /> trecho incerto (±1,0 m)</div>
+					<div className="linha"><span className="traco tracejado" /> bloqueado neste nível</div>
+					<div className="linha"><span className="traco" style={{ background: "#8a958c" }} /> sem dado de cota</div>
+				</div>
+			</div>
 
 			{/* Barra de Pesquisa e Perfil Superior Fixa */}
 			<TopSearchBar

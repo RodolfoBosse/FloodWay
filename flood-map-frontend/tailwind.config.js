@@ -6,13 +6,16 @@ export default {
   ],
   theme: {
     extend: {
-      fontFamily: { sans: ['Nunito','ui-rounded','system-ui','sans-serif'] },
+      fontFamily: { sans: ['"Plus Jakarta Sans"','system-ui','sans-serif'], mono: ['"IBM Plex Mono"','monospace'] },
       colors: {
-        'flood-normal': '#15803d',
-        'flood-alert': '#b45309',
-        'nacota-navy': '#06406e',
-        'nacota-teal': '#0f766e',
-        'flood-critical': '#b91c1c',
+        'flood-normal': '#177245',
+        'flood-alert': '#a85b06',
+        'nacota-navy': '#04303f',
+        'nacota-papel': '#f6f1e3',
+        'nacota-lima': '#d8f651',
+        'nacota-latao': '#b98a2f',
+        'nacota-teal': '#0b7a6b',
+        'flood-critical': '#b42318',
         'flood-severe': '#7c2d12',    // Dark red
       },
       animation: {

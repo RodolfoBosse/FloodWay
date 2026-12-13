@@ -15,16 +15,16 @@ const TopSearchBar = ({
   return (
     <header
       style={{ zIndex: 1200 }}
-      className="fixed top-3 left-3 right-3 max-w-md mx-auto flex items-center bg-white/95 backdrop-blur-md rounded-2xl shadow-[0_2px_14px_rgba(0,0,0,0.08)] border border-slate-200/80 px-3.5 py-2 pointer-events-auto transition-all"
+      className="nc-topo fixed top-3 left-3 right-3 max-w-md mx-auto flex items-center px-3.5 py-2 pointer-events-auto"
     >
       <button
         type="button"
         onClick={onBuscarClick}
         className="flex-1 flex items-center text-left text-slate-400 text-xs outline-none bg-transparent py-0.5"
       >
-        <Search size={16} className="text-slate-400 mr-2.5 shrink-0" strokeWidth={1.8} />
-        <span className="truncate text-slate-600 font-medium text-xs">
-          {textoBusca || (temRotaAtiva ? "Rota Ativa no Mapa" : "Para onde deseja ir?")}
+        <img src="/logo-pin.svg" alt="" className="w-7 h-7 mr-2 shrink-0" /><Search size={16} className="text-[#d8f651] mr-2 shrink-0" strokeWidth={2.2} />
+        <span className="truncate text-white font-bold text-[13px]">
+          {textoBusca || (temRotaAtiva ? "Rota ativa no mapa" : "Na Cota · para onde você vai?")}
         </span>
       </button>
 
@@ -35,7 +35,7 @@ const TopSearchBar = ({
             e.stopPropagation();
             if (onLimparRota) onLimparRota();
           }}
-          className="flex items-center gap-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-2.5 py-1 rounded-xl text-xs font-semibold active:scale-95 transition mr-1.5 shadow-sm"
+          className="flex items-center gap-1 bg-[#b42318] text-white border border-[#b42318] px-2.5 py-1 rounded-lg text-xs font-bold active:scale-95 transition mr-1.5"
           title="Encerrar navegação e limpar trajeto"
         >
           <X size={13} strokeWidth={2.2} />
@@ -43,16 +43,16 @@ const TopSearchBar = ({
         </button>
       )}
 
-      <div className="flex items-center gap-1.5 ml-1.5 shrink-0 border-l border-slate-200 pl-2">
+      <div className="flex items-center gap-1.5 ml-1.5 shrink-0 border-l border-white/25 pl-2">
         {onGpsClick && (
           <button
             type="button"
             onClick={onGpsClick}
             disabled={obtendoGPS}
-            className={`w-8 h-8 rounded-xl flex items-center justify-center transition active:scale-95 ${
+            className={`w-9 h-9 rounded-[10px] flex items-center justify-center transition active:scale-95 ${
               obtendoGPS
-                ? "bg-blue-50 text-blue-600 animate-spin"
-                : "text-slate-600 hover:text-blue-600 hover:bg-slate-100 bg-slate-50"
+                ? "bg-[#d8f651] text-[#04303f]"
+                : "text-white hover:bg-white/20 bg-white/10"
             }`}
             title="Minha Localização GPS"
           >
@@ -63,7 +63,7 @@ const TopSearchBar = ({
         <button
           type="button"
           onClick={onNotifClick}
-          className="w-8 h-8 rounded-xl flex items-center justify-center text-slate-600 hover:text-blue-600 hover:bg-slate-100 active:scale-95 transition"
+          className="w-9 h-9 rounded-[10px] flex items-center justify-center text-white bg-white/10 hover:bg-white/20 active:scale-95 transition"
           title="Alertas e Notificações"
         >
           <Bell size={16} strokeWidth={1.8} />
@@ -72,10 +72,10 @@ const TopSearchBar = ({
         <button
           type="button"
           onClick={onPerfilClick}
-          className={`w-8 h-8 rounded-xl flex items-center justify-center active:scale-95 transition ${
+          className={`w-9 h-9 rounded-[10px] flex items-center justify-center active:scale-95 transition ${
             usuario
-              ? "bg-slate-900 text-white font-semibold text-xs shadow-sm"
-              : "text-slate-600 hover:text-blue-600 hover:bg-slate-100 bg-slate-50"
+              ? "bg-[#d8f651] text-[#04303f] font-extrabold text-xs"
+              : "text-white hover:bg-white/20 bg-white/10"
           }`}
           title={usuario ? usuario.nome || "Minha Conta" : "Entrar com Google ou E-mail"}
         >

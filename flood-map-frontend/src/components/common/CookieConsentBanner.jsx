@@ -52,18 +52,18 @@ export default function CookieConsentBanner({ onAbrirPolitica }) {
 
   return (
     <div className="fixed bottom-0 left-0 right-0 z-[12000] p-3 sm:p-4 pointer-events-none animate-in fade-in slide-in-from-bottom duration-300">
-      <div className="max-w-2xl mx-auto bg-white/95 backdrop-blur-md border border-slate-200/90 rounded-2xl shadow-2xl p-4 sm:p-5 pointer-events-auto text-slate-800">
+      <div className="max-w-2xl mx-auto bg-[#fffdf4] border-[1.5px] border-[#04303f] rounded-2xl shadow-[4px_4px_0_rgba(4,48,63,.55)] p-4 pointer-events-auto text-[#17251f]">
         
         {/* Cabeçalho */}
         <div className="flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0 border border-blue-100">
+          <div className="w-10 h-10 rounded-xl bg-[#d8f651] text-[#04303f] flex items-center justify-center shrink-0 border-[1.5px] border-[#04303f]">
             <Cookie className="w-5 h-5" />
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between gap-2">
               <h3 className="text-sm sm:text-base font-bold text-slate-900 tracking-tight flex items-center gap-1.5">
                 Privacidade & Cookies
-                <span className="text-[10px] font-semibold bg-emerald-100 text-emerald-800 px-1.5 py-0.5 rounded-full uppercase tracking-wider">
+                <span className="text-[10px] font-extrabold bg-[#e6f4ea] text-[#177245] px-1.5 py-0.5 rounded-md border border-[#177245]">
                   LGPD
                 </span>
               </h3>
@@ -83,7 +83,7 @@ export default function CookieConsentBanner({ onAbrirPolitica }) {
             {/* Alternar detalhes */}
             <button
               onClick={() => setDetalhesAbertos(!detalhesAbertos)}
-              className="mt-2 text-xs font-semibold text-blue-600 hover:text-blue-800 flex items-center gap-1 transition-colors"
+              className="mt-2 text-xs font-semibold text-[#0b7a6b] hover:text-[#04303f] flex items-center gap-1 transition-colors"
             >
               <span>{detalhesAbertos ? 'Ocultar detalhes' : 'Ver finalidades e cookies'}</span>
               <ChevronRight className={`w-3.5 h-3.5 transition-transform duration-200 ${detalhesAbertos ? 'rotate-90' : ''}`} />
@@ -121,7 +121,7 @@ export default function CookieConsentBanner({ onAbrirPolitica }) {
                 Para saber mais, leia nossa{' '}
                 <button
                   onClick={() => onAbrirPolitica()}
-                  className="text-blue-600 hover:underline font-medium inline"
+                  className="text-[#0b7a6b] hover:underline font-medium inline"
                 >
                   Política de Privacidade Completa
                 </button>.
@@ -131,19 +131,19 @@ export default function CookieConsentBanner({ onAbrirPolitica }) {
         )}
 
         {/* Ações / Botões */}
-        <div className="mt-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2 pt-3 border-t border-slate-100">
+        <div className="mt-3 flex flex-row items-stretch sm:items-center justify-end gap-2 pt-3 border-t border-[#ddd3ba]">
           <button
             onClick={() => salvarDecisao(false)}
-            className="w-full sm:w-auto px-4 py-2 text-xs sm:text-sm font-semibold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors text-center"
+            className="flex-1 sm:flex-none px-4 py-2.5 text-xs sm:text-sm font-bold text-[#04303f] bg-[#f6f1e3] border-[1.5px] border-[#04303f] rounded-xl transition-colors text-center"
           >
-            Apenas Essenciais
+            Só essenciais
           </button>
           
           <button
             onClick={() => salvarDecisao(true)}
-            className="w-full sm:w-auto px-5 py-2 text-xs sm:text-sm font-bold text-white bg-blue-600 hover:bg-blue-700 active:scale-95 rounded-xl shadow-md shadow-blue-500/20 transition-all text-center"
+            className="nc-btn-tinta flex-1 sm:flex-none px-5 py-2.5 text-xs sm:text-sm active:scale-95 transition-all text-center"
           >
-            Aceitar Todos e Continuar
+            Aceitar e continuar
           </button>
         </div>
 

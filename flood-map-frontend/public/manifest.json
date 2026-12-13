@@ -4,8 +4,8 @@
   "description": "Tá quanto o rio? Olha na cota. Nível do Rio Taquari, chuva e rotas seguras em Lajeado e Estrela.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f4f8f7",
-  "theme_color": "#06406e",
+  "background_color": "#f6f1e3",
+  "theme_color": "#04303f",
   "orientation": "portrait-primary",
   "icons": [
     {

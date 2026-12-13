@@ -110,8 +110,8 @@ function SecaoMontante() {
     : null;
 
   return (
-    <section className="bg-white rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-gray-100 space-y-3">
-      <div className="flex items-center gap-2 text-blue-600 font-extrabold text-sm">
+    <section className="nc-secao p-6 shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-gray-100 space-y-3">
+      <div className="flex items-center gap-2 text-[#0b7a6b] font-extrabold text-sm">
         <Waves size={18} />
         <span>O que vem descendo</span>
       </div>
@@ -156,7 +156,7 @@ function SecaoMontante() {
                       {estacao?.nome || estacao?.codigo || "Estação a montante"}
                     </span>
                     {estacao?.rio && (
-                      <span className="text-[11px] text-gray-500 font-medium">{estacao.rio}</span>
+                      <span className="text-[11px] text-[#bfe3da] font-medium">{estacao.rio}</span>
                     )}
                   </div>
                   {semDado ? (
@@ -379,8 +379,8 @@ function SecaoHistorico() {
     .filter(Boolean);
 
   return (
-    <section className="bg-white rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-gray-100 space-y-3">
-      <div className="flex items-center gap-2 text-blue-600 font-extrabold text-sm">
+    <section className="nc-secao p-6 shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-gray-100 space-y-3">
+      <div className="flex items-center gap-2 text-[#0b7a6b] font-extrabold text-sm">
         <History size={18} />
         <span>Histórico do nível</span>
       </div>
@@ -475,7 +475,7 @@ export default function PortalEditorialPage({
     : statusRio === "Alerta" ? "bg-orange-100 text-orange-800"
     : statusRio === "Atenção" ? "bg-amber-100 text-amber-900"
     : "bg-emerald-100 text-emerald-800";
-  const tendenciStatus = cotaAtual?.velocidade_formatada || "aguardando leitura oficial";
+  const tendenciStatus = (cotaAtual?.velocidade_formatada || "aguardando leitura oficial").replace(/^[▲▼⏸]\s*/, "");
 
   // Emergência (Alerta/Inundação): a marca recua. Ficam nível, status,
   // tendência, telefones e botão do mapa; chuva, vazão, montante,
@@ -499,23 +499,23 @@ export default function PortalEditorialPage({
   );
 
   return (
-    <div className="w-full min-h-screen bg-gray-50 text-gray-900 flex flex-col items-center selection:bg-blue-600 selection:text-white" style={{ touchAction: 'auto' }}>
+    <div className="nc-portal w-full min-h-screen text-[#17251f] flex flex-col items-center" style={{ touchAction: 'auto' }}>
 
       {/* BARRA SUPERIOR CLEAN NO PADRÃO DO APP */}
-      <header className="w-full bg-white/95 backdrop-blur-md border-b border-gray-100 sticky top-0 z-30 px-4 py-3 flex items-center justify-between shadow-[0_1px_8px_rgba(0,0,0,0.03)]">
+      <header className="nc-portal-topo w-full sticky top-0 z-30 px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <img src="/logo-pin.svg" alt="" className="w-10 h-10 shrink-0" />
           <div>
-            <h1 className="font-black text-lg text-[#06406e] tracking-tight leading-none">
+            <h1 className="font-extrabold text-xl text-white tracking-tight leading-none">
               Na Cota
             </h1>
-            <span className="text-xs text-[#0f766e] font-bold">{emergencia ? "nível do rio e rotas seguras" : "olha na cota"}</span>
+            <span className="text-xs text-[#d8f651] font-bold">{emergencia ? "nível do rio e rotas seguras" : "olha na cota"}</span>
           </div>
         </div>
 
         <button
           onClick={onIniciarNavegacao}
-          className="bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-bold px-3.5 py-1.5 rounded-full shadow-sm transition flex items-center gap-1.5 cursor-pointer"
+          className="nc-btn-primario active:scale-95 text-xs px-3.5 py-2 flex items-center gap-1.5 cursor-pointer"
         >
           <MapIcon size={14} />
           <span>Ver no Mapa</span>
@@ -523,27 +523,27 @@ export default function PortalEditorialPage({
       </header>
 
       {/* CONTEÚDO PRINCIPAL (LAYOUT CLEAN, CARD COM BORDAS ARREDONDADAS E SOMBRA LEVE) */}
-      <main className="w-full max-w-xl px-4 py-6 space-y-5">
+      <main className="w-full max-w-2xl px-4 py-5 space-y-4">
 
         {/* CARD PRINCIPAL DE STATUS DO RIO (MESMO ESTILO DO METRICS BOTTOM SHEET) */}
-        <section className="bg-white rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-gray-100 space-y-4">
+        <section className="nc-hero p-6 space-y-4">
           <div className="flex justify-between items-start">
             <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400 block mb-1">
+              <span className="text-[12px] font-bold text-[#bfe3da] block mb-1">
                 Nível do Rio Taquari
               </span>
               <div className="flex items-baseline gap-2">
-                <span className="text-6xl sm:text-7xl font-black text-[#102a3a] tabular-nums tracking-tight">
-                  {nivelRio === null ? "—" : `${fmt(nivelRio, 2)} m`}
+                <span className="text-[64px] sm:text-7xl font-extrabold text-white tabular-nums tracking-[-0.03em] whitespace-nowrap leading-none">
+                  {nivelRio === null ? "—" : <>{fmt(nivelRio, 2)}<span className="text-3xl text-[#d8f651]"> m</span></>}
                 </span>
               </div>
             </div>
 
             <div className="flex flex-col items-end gap-1.5">
-              <span className={`px-3.5 py-1 rounded-full text-xs font-bold ${classeStatusRio}`}>
+              <span className={`nc-situacao ${statusRio === "Inundação" ? "inundacao" : statusRio === "Alerta" ? "alerta" : statusRio === "Atenção" ? "atencao" : "normal"}`}>
                 {statusRio}
               </span>
-              <span className="text-[11px] text-gray-500 font-medium">
+              <span className="text-[11px] text-[#bfe3da] font-medium">
                 {tendenciStatus}
               </span>
             </div>
@@ -566,7 +566,7 @@ export default function PortalEditorialPage({
           )}
 
           {!emergencia && nivelRio !== null && (
-            <p className="text-base font-extrabold text-[#14532d]">
+            <p className="text-base font-extrabold text-[#d8f651]">
               {statusRio === "Atenção" ? "Rio na cota de atenção: acompanhe de perto." : "Rio abaixo da cota de atenção."}
             </p>
           )}
@@ -574,31 +574,31 @@ export default function PortalEditorialPage({
           {!emergencia && (chuva24h || vazaoEstimada) && (
             <div className="grid grid-cols-2 gap-2.5">
               {chuva24h && (
-                <div className="bg-blue-50/60 p-3 rounded-2xl border border-blue-100">
-                  <span className="flex items-center gap-1.5 text-[11px] font-bold text-blue-700">
+                <div className="bg-white/10 p-3 rounded-xl border border-white/25">
+                  <span className="flex items-center gap-1.5 text-[11px] font-bold text-[#d8f651]">
                     <CloudRain size={14} />
                     Chuva 24h na estação
                   </span>
-                  <span className="text-lg font-black text-gray-900 block mt-0.5">
+                  <span className="text-lg font-extrabold text-white block mt-0.5 tabular-nums">
                     {chuva24h} mm
                   </span>
                   {chuva48h && (
-                    <span className="text-[11px] text-gray-500 font-medium">
+                    <span className="text-[11px] text-[#bfe3da] font-medium">
                       48h: {chuva48h} mm
                     </span>
                   )}
                 </div>
               )}
               {vazaoEstimada && (
-                <div className="bg-cyan-50/60 p-3 rounded-2xl border border-cyan-100">
-                  <span className="flex items-center gap-1.5 text-[11px] font-bold text-cyan-700">
+                <div className="bg-white/10 p-3 rounded-xl border border-white/25">
+                  <span className="flex items-center gap-1.5 text-[11px] font-bold text-[#d8f651]">
                     <Waves size={14} />
                     Vazão estimada
                   </span>
-                  <span className="text-lg font-black text-gray-900 block mt-0.5">
+                  <span className="text-lg font-extrabold text-white block mt-0.5 tabular-nums">
                     {vazaoEstimada} m³/s
                   </span>
-                  <span className="text-[11px] text-gray-500 font-medium">
+                  <span className="text-[11px] text-[#bfe3da] font-medium">
                     estimativa pela curva de descarga
                   </span>
                 </div>
@@ -608,9 +608,9 @@ export default function PortalEditorialPage({
 
           {/* RÉGUA VISUAL DE COTAS */}
           <div className="pt-2">
-            <div className="relative w-full h-3 rounded-full shadow-inner" style={{ background: "linear-gradient(to right,#15803d 0 50%,#d97706 50% 70%,#ea580c 70% 90%,#b91c1c 90% 100%)" }}>
+            <div className="nc-regua relative"><span className="seg-normal" /><span className="seg-atencao" /><span className="seg-alerta" /><span className="seg-inundacao" />
               <div
-                className="absolute top-1/2 -translate-y-1/2 w-4 h-4 bg-white border-2 border-gray-900 rounded-full shadow-md transition-all"
+                className="absolute top-1/2 -translate-y-1/2 w-5 h-5 bg-[#d8f651] border-[2.5px] border-[#04303f] rounded-full transition-all"
                 style={{
                   left: `${nivelRio === null ? 0 : Math.min(Math.max(((nivelRio - 10) / 10) * 100, 0), 100)}%`,
                   opacity: nivelRio === null ? 0 : 1,
@@ -618,15 +618,15 @@ export default function PortalEditorialPage({
                 }}
               />
             </div>
-            <div className="flex justify-between text-xs font-bold text-slate-600 mt-2">
+            <div className="flex justify-between text-xs font-bold text-[#bfe3da] mt-2">
               <span>10 m</span>
               <span className="text-amber-800">{fmt(LIMIARES_COTA.atencao, 0)} Atenção</span>
               <span className="text-orange-800">{fmt(LIMIARES_COTA.alerta, 0)} Alerta</span>
               <span className="text-red-800">{fmt(LIMIARES_COTA.inundacao, 0)} Inund.</span>
               <span>20 m</span>
             </div>
-            <p className="text-xs text-slate-600 font-semibold mt-1">Referência histórica: pico de maio/2024 em {fmt(LIMIARES_COTA.maio24, 2)} m.</p>
-            <p className="text-[11px] text-gray-500 font-medium mt-2">
+            <p className="text-xs text-[#bfe3da] font-semibold mt-1">Referência histórica: pico de maio/2024 em {fmt(LIMIARES_COTA.maio24, 2)} m.</p>
+            <p className="text-[11px] text-[#bfe3da] font-medium mt-2">
               {textoFonteHorario(cotaAtual)}
             </p>
           </div>
@@ -665,7 +665,7 @@ export default function PortalEditorialPage({
           <div className="pt-2">
             <button
               onClick={onIniciarNavegacao}
-              className="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-bold text-sm py-3 px-4 rounded-2xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
+              className="nc-btn-primario w-full active:scale-[0.98] text-sm py-3.5 px-4 flex items-center justify-center gap-2 cursor-pointer"
             >
               <span>{emergencia ? "Ver rota segura" : "Abrir Mapa Interativo de Ruas"}</span>
               <ArrowRight size={16} />
@@ -678,13 +678,13 @@ export default function PortalEditorialPage({
           {[
             { numero: "199", rotulo: "Defesa Civil", cor: "text-red-600" },
             { numero: "193", rotulo: "Bombeiros", cor: "text-red-600" },
-            { numero: "190", rotulo: "Brigada", cor: "text-blue-600" },
+            { numero: "190", rotulo: "Brigada", cor: "text-[#0b7a6b]" },
             { numero: "192", rotulo: "SAMU", cor: "text-emerald-600" },
           ].map((tel) => (
             <a
               key={tel.numero}
               href={`tel:${tel.numero}`}
-              className="p-2.5 bg-white rounded-2xl border border-gray-100 shadow-[0_4px_24px_rgba(0,0,0,0.04)] active:scale-95 transition"
+              className="nc-secao p-2.5 active:scale-95 transition"
             >
               <span className={`text-base font-black block ${tel.cor}`}>{tel.numero}</span>
               <span className="text-[10px] text-gray-500 font-semibold">{tel.rotulo}</span>
@@ -713,8 +713,8 @@ export default function PortalEditorialPage({
             <SecaoHistorico />
 
             {/* ARTIGO EDITORIAL 1: O QUE É O NA COTA */}
-            <section className="bg-white rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-gray-100 space-y-3">
-              <div className="flex items-center gap-2 text-blue-600 font-extrabold text-sm">
+            <section className="nc-secao p-6 shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-gray-100 space-y-3">
+              <div className="flex items-center gap-2 text-[#0b7a6b] font-extrabold text-sm">
                 <Compass size={18} />
                 <span>Sobre a Plataforma</span>
               </div>
@@ -742,12 +742,12 @@ export default function PortalEditorialPage({
             </section>
 
             {/* ANÚNCIO EDITORIAL ADSENSE PERFEITAMENTE INTEGRADO */}
-            <div className="bg-white rounded-3xl p-2 shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-gray-100 overflow-hidden">
+            <div className="nc-secao p-2 shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-gray-100 overflow-hidden">
               <GoogleAdSenseBlock />
             </div>
 
             {/* ARTIGO EDITORIAL 2: GUIA DE COTAS OFICIAIS */}
-            <section className="bg-white rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-gray-100 space-y-3">
+            <section className="nc-secao p-6 shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-gray-100 space-y-3">
               <div className="flex items-center gap-2 text-amber-600 font-extrabold text-sm">
                 <AlertTriangle size={18} />
                 <span>Entenda as Cotas Oficiais do SGB</span>
@@ -810,15 +810,15 @@ export default function PortalEditorialPage({
       <footer className="w-full border-t border-gray-200/80 bg-white py-6 px-4 mt-6 text-center text-xs text-gray-500">
         <div className="max-w-xl mx-auto flex flex-col items-center gap-3">
           <div className="flex flex-wrap items-center justify-center gap-3 font-semibold text-gray-600">
-            <button onClick={onAbrirPolitica} className="hover:text-blue-600 underline transition cursor-pointer">
+            <button onClick={onAbrirPolitica} className="hover:text-[#0b7a6b] underline transition cursor-pointer">
               Política de Privacidade
             </button>
             <span>•</span>
-            <button onClick={onAbrirTermos} className="hover:text-blue-600 underline transition cursor-pointer">
+            <button onClick={onAbrirTermos} className="hover:text-[#0b7a6b] underline transition cursor-pointer">
               Termos de Uso
             </button>
             <span>•</span>
-            <button onClick={onIniciarNavegacao} className="hover:text-blue-600 underline transition cursor-pointer">
+            <button onClick={onIniciarNavegacao} className="hover:text-[#0b7a6b] underline transition cursor-pointer">
               Mapa
             </button>
           </div>

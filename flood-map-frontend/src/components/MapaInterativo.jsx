@@ -20,11 +20,11 @@ import { LIMIARES_COTA, converterElevacaoDemParaRegua, formatarMargemFaixa } fro
 import { construirGrafo, calcularRota, avaliarRotaExterna, rotuloRota } from "../services/roteador";
 
 const ESTILOS_RUA = {
-	alagada: { color: "#dc2626", weight: 5.5, opacity: 1.0, dashArray: "8,4" },
-	risco: { color: "#eab308", weight: 5.0, opacity: 0.95, dashArray: null },
-	livre: { color: "#16a34a", weight: 3.5, opacity: 0.8, dashArray: null },
+	alagada: { color: "#b42318", weight: 5.5, opacity: 1.0, dashArray: "8,4" },
+	risco: { color: "#d97706", weight: 5.0, opacity: 0.95, dashArray: null },
+	livre: { color: "#177245", weight: 3.5, opacity: 0.8, dashArray: null },
 	// Sem leitura do rio a rua não é "livre": cinza, sem afirmar segurança.
-	semLeitura: { color: "#94a3b8", weight: 3.5, opacity: 0.7, dashArray: null },
+	semLeitura: { color: "#8a958c", weight: 3.5, opacity: 0.7, dashArray: null },
 };
 
 // Segmento sem cota (sem dado) nunca bloqueia por cota. Ponte tem cota
@@ -70,27 +70,27 @@ const CamadaRuasOtimizada = React.memo(({ segmentosBase, nivelAtivo }) => {
 				const margemStr = formatarMargemFaixa(seg.cota, nv);
 
 				const badgeHtml = seg.isCalibrado
-					? `<span style="background:#e0f2fe;color:#075985;font-size:9px;padding:2px 6px;border-radius:4px;font-weight:800;white-space:nowrap;">🎯 ASFALTO REAL</span>`
+					? `<span style="background:#e0f2fe;color:#075985;font-size:9px;padding:2px 6px;border-radius:4px;font-weight:800;white-space:nowrap;">ASFALTO REAL</span>`
 					: "";
 
 				const statusHtml = isBloqueado
-					? `<div style="margin-top:8px;padding:4px;border-radius:4px;font-weight:700;text-align:center;background:#fee2e2;color:#991b1b;">🌊 SUBMERSA (+${lamina}m)</div>`
+					? `<div style="margin-top:8px;padding:4px;border-radius:4px;font-weight:700;text-align:center;background:#fee2e2;color:#991b1b;">SUBMERSA (+${lamina}m)</div>`
 					: isRisco
-						? `<div style="margin-top:8px;padding:4px;border-radius:4px;font-weight:700;text-align:center;background:#fef9c3;color:#713f12;border:1px solid #fde047;">⚠️ ATENÇÃO / ALERTA (Folga estimada de ${margemStr})</div>`
+						? `<div style="margin-top:8px;padding:4px;border-radius:4px;font-weight:700;text-align:center;background:#fef9c3;color:#713f12;border:1px solid #fde047;">ATENÇÃO / ALERTA (Folga estimada de ${margemStr})</div>`
 						: seg.ponte
-							? `<div style="margin-top:8px;padding:4px;border-radius:4px;font-weight:700;text-align:center;background:#dcfce7;color:#166534;">✅ PONTE — TRÂNSITO LIVRE</div>`
+							? `<div style="margin-top:8px;padding:4px;border-radius:4px;font-weight:700;text-align:center;background:#dcfce7;color:#166534;">PONTE — TRÂNSITO LIVRE</div>`
 							: seg.isCalibrado
-								? `<div style="margin-top:8px;padding:4px;border-radius:4px;font-weight:700;text-align:center;background:#e0f2fe;color:#0c4a6e;border:1px solid #7dd3fc;">🎯 ASFALTO LIVRE (CALIBRADO)</div>`
-								: `<div style="margin-top:8px;padding:4px;border-radius:4px;font-weight:700;text-align:center;background:#dcfce7;color:#166534;">✅ TRÂNSITO LIVRE</div>`;
+								? `<div style="margin-top:8px;padding:4px;border-radius:4px;font-weight:700;text-align:center;background:#e0f2fe;color:#0c4a6e;border:1px solid #7dd3fc;">ASFALTO LIVRE (CALIBRADO)</div>`
+								: `<div style="margin-top:8px;padding:4px;border-radius:4px;font-weight:700;text-align:center;background:#dcfce7;color:#166534;">TRÂNSITO LIVRE</div>`;
 
 				const cotaHtml = semCota
-					? `<p style="color:#4b5563;margin:2px 0;">Cota: <strong style="color:#1d4ed8;">sem dado</strong></p>`
+					? `<p style="color:#4b5563;margin:2px 0;">Cota: <strong style="color:#0b7a6b;">sem dado</strong></p>`
 					: seg.ponte
-						? `<p style="color:#4b5563;margin:2px 0;">Cota estimada do tabuleiro (régua ANA): <strong style="color:#1d4ed8;">${seg.cota.toFixed(1)}m (±3m, estimativa pelas cabeceiras)</strong></p>`
-						: `<p style="color:#4b5563;margin:2px 0;">Cota estimada (régua ANA): <strong style="color:#1d4ed8;">${seg.cota.toFixed(1)}m</strong></p>`;
+						? `<p style="color:#4b5563;margin:2px 0;">Cota estimada do tabuleiro (régua ANA): <strong style="color:#0b7a6b;">${seg.cota.toFixed(1)}m (±3m, estimativa pelas cabeceiras)</strong></p>`
+						: `<p style="color:#4b5563;margin:2px 0;">Cota estimada (régua ANA): <strong style="color:#0b7a6b;">${seg.cota.toFixed(1)}m</strong></p>`;
 
 				const html = `
-					<div style="font-size:12px;padding:4px;font-family:sans-serif;min-width:210px;">
+					<div style="font-size:12px;padding:4px;font-family:'Plus Jakarta Sans',sans-serif;min-width:210px;">
 						<div style="display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:4px;">
 							<h4 style="font-weight:700;color:#111827;font-size:14px;margin:0;">${seg.nome}</h4>
 							${badgeHtml}
@@ -132,7 +132,7 @@ const CamadaRuasOtimizada = React.memo(({ segmentosBase, nivelAtivo }) => {
 });
 // Ícones Customizados
 const iconeBloqueio = new L.DivIcon({
-	html: '<div style="background-color: #dc2626; color: white; border-radius: 50%; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: bold; border: 2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.35);">⛔</div>',
+	html: '<div style="background-color: #dc2626; color: white; border-radius: 50%; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: bold; border: 2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.35);">×</div>',
 	className: "custom-barrier-icon",
 	iconSize: [22, 22],
 	iconAnchor: [11, 11],
@@ -141,7 +141,7 @@ const iconeBloqueio = new L.DivIcon({
 const iconeCasa = new L.DivIcon({
 	html: `
 		<div style="position: relative; width: 36px; height: 46px; display: flex; flex-direction: column; align-items: center; cursor: grab; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.4));">
-			<div style="width: 36px; height: 36px; background: linear-gradient(135deg, #f59e0b, #d97706); border-radius: 50% 50% 50% 0; transform: rotate(-45deg); display: flex; align-items: center; justify-content: center; border: 2.5px solid white; box-shadow: inset 0 2px 4px rgba(255,255,255,0.4);">
+			<div style="width: 36px; height: 36px; background: #b98a2f; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); display: flex; align-items: center; justify-content: center; border: 2.5px solid white; box-shadow: inset 0 2px 4px rgba(255,255,255,0.4);">
 				<span style="transform: rotate(45deg); font-size: 17px; margin-top: -1px; margin-left: -1px;">🏠</span>
 			</div>
 			<div style="width: 8px; height: 8px; background: rgba(0,0,0,0.25); border-radius: 50%; margin-top: 1px; filter: blur(1px);"></div>
@@ -156,7 +156,7 @@ const iconeCasa = new L.DivIcon({
 const iconePontoInteresse = new L.DivIcon({
 	html: `
 		<div style="position: relative; width: 32px; height: 42px; display: flex; flex-direction: column; align-items: center; cursor: pointer; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.35));">
-			<div style="width: 32px; height: 32px; background: linear-gradient(135deg, #3b82f6, #1d4ed8); border-radius: 50% 50% 50% 0; transform: rotate(-45deg); display: flex; align-items: center; justify-content: center; border: 2px solid white; box-shadow: inset 0 2px 4px rgba(255,255,255,0.4);">
+			<div style="width: 32px; height: 32px; background: #04303f; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); display: flex; align-items: center; justify-content: center; border: 2px solid white; box-shadow: inset 0 2px 4px rgba(255,255,255,0.4);">
 				<span style="transform: rotate(45deg); font-size: 15px; margin-top: -1px; margin-left: -1px;">📍</span>
 			</div>
 			<div style="width: 6px; height: 6px; background: rgba(0,0,0,0.2); border-radius: 50%; margin-top: 1px; filter: blur(1px);"></div>
@@ -186,7 +186,7 @@ const iconeUsuarioGPS = new L.DivIcon({
 	html: `
 		<div style="position: relative; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;">
 			<div style="position: absolute; width: 32px; height: 32px; border-radius: 50%; background-color: rgba(59, 130, 246, 0.4); animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;"></div>
-			<div style="position: relative; width: 18px; height: 18px; background-color: #2563eb; border: 3px solid #ffffff; border-radius: 50%; box-shadow: 0 2px 6px rgba(0,0,0,0.4); margin: auto;"></div>
+			<div style="position: relative; width: 18px; height: 18px; background-color: #d8f651; border: 3px solid #04303f; border-radius: 50%; box-shadow: 0 2px 6px rgba(0,0,0,0.4); margin: auto;"></div>
 		</div>
 	`,
 	className: "custom-user-gps-pulse",
@@ -1956,12 +1956,12 @@ const MapaInterativo = ({
 								{/* Contorno escuro para destacar sobre qualquer fundo */}
 								<Polyline
 									positions={dadosRota.coordsCarro}
-									pathOptions={{ color: "#1e3a8a", weight: 8, opacity: 0.6 }}
+									pathOptions={{ color: "#04303f", weight: 9, opacity: 0.55 }}
 								/>
 								{/* Linha principal violeta */}
 								<Polyline
 									positions={dadosRota.coordsCarro}
-									pathOptions={{ color: "#2563eb", weight: 5, opacity: 1.0 }}
+									pathOptions={{ color: "#0b7a6b", weight: 5, opacity: 1.0 }}
 								/>
 							</>
 						)}
