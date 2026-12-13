@@ -37,7 +37,7 @@ export default function PoliticaPrivacidadePage({ onVoltar }) {
               <Eye size={20} className="text-nc-rio" /> 1. Introdução e Compromisso
             </h2>
             <p>
-              O <strong>Na Cota</strong> (disponível em floodway.vercel.app e domínios associados) é uma plataforma civil de utilidade pública dedicada ao monitoramento hidrológico do Rio Taquari (Lajeado e Estrela - RS), simulação preventiva de inundações e roteamento de fuga seguro. Nós respeitamos profundamente a privacidade de nossos usuários e tratamos seus dados pessoais com total transparência e segurança.
+              O <strong>Na Cota</strong> (disponível em floodway.vercel.app e domínios associados) é uma plataforma civil de utilidade pública dedicada ao monitoramento hidrológico do Rio Taquari (Lajeado e Estrela - RS), simulação preventiva de inundações e roteamento por vias mais altas. Nós respeitamos profundamente a privacidade de nossos usuários e tratamos seus dados pessoais com total transparência e segurança.
             </p>
           </section>
 

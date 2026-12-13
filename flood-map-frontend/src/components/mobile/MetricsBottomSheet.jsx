@@ -453,20 +453,20 @@ const MetricsBottomSheet = ({
 			const nomeLocal = loc.nomeNotificacao || loc.nome;
 			if (margem <= 0) {
 				patamar = 'atingiu';
-				titulo = `Na Cota: ${nomeLocal} atingido`;
-				corpo = `O rio está em ${cotaSimulada.toFixed(1).replace(".", ",")} m, acima da cota estimada de ${nomeLocal} (${loc.cota.toFixed(1).replace(".", ",")} m, margem de ±1,0 m). Saia para local seguro e ligue 199 se precisar.`;
+				titulo = `Simulação: ${nomeLocal} seria atingido`;
+				corpo = `Isto é um teste do simulador a ${cotaSimulada.toFixed(1).replace(".", ",")} m. O nível real agora é ${cotaReal != null ? Number(cotaReal).toFixed(1).replace(".", ",") + " m" : "sem leitura"}.`;
 			} else if (margem <= 0.5) {
 				patamar = '0.5m';
-				titulo = `Na Cota: rio perto de ${nomeLocal}`;
-				corpo = `Faltam cerca de ${margem.toFixed(1).replace(".", ",")} m para a cota estimada de ${nomeLocal}. Prepare-se para sair e acompanhe no mapa.`;
+				titulo = `Simulação: rio perto de ${nomeLocal}`;
+				corpo = `Simulação: faltam cerca de ${margem.toFixed(1).replace(".", ",")} m para a cota estimada de ${nomeLocal}. Prepare-se para sair e acompanhe no mapa.`;
 			} else if (margem <= 1.0) {
 				patamar = '1.0m';
-				titulo = `Na Cota: rio subindo perto de ${nomeLocal}`;
-				corpo = `O rio está em ${cotaSimulada.toFixed(1).replace(".", ",")} m, a cerca de 1 m da cota estimada de ${nomeLocal}. Deixe uma rota de saída pronta.`;
+				titulo = `Simulação: rio subindo perto de ${nomeLocal}`;
+				corpo = `Simulação: o rio estaria em ${cotaSimulada.toFixed(1).replace(".", ",")} m, a cerca de 1 m da cota estimada de ${nomeLocal}. Deixe uma rota de saída pronta.`;
 			} else if (margem <= 2.0) {
 				patamar = '2.0m';
-				titulo = `Na Cota: atenção em ${nomeLocal}`;
-				corpo = `O rio está em ${cotaSimulada.toFixed(1).replace(".", ",")} m, a cerca de 2 m da cota estimada de ${nomeLocal}. Acompanhe no mapa.`;
+				titulo = `Simulação: atenção em ${nomeLocal}`;
+				corpo = `Simulação: o rio estaria em ${cotaSimulada.toFixed(1).replace(".", ",")} m, a cerca de 2 m da cota estimada de ${nomeLocal}. Acompanhe no mapa.`;
 			}
 
 			if (patamar) {
@@ -1257,7 +1257,7 @@ const MetricsBottomSheet = ({
 														? "bg-[#04303f] text-white border-[#04303f] shadow-xs"
 														: "bg-white text-[#17251f] border-[#ddd3ba] hover:bg-[#fffdf4]"
 												}`}>
-												Ao Vivo ({cotaReal !== null && cotaReal !== undefined ? `${Number(cotaReal).toFixed(1).replace(".", ",")} m` : "—"})
+												Nível real ({cotaReal !== null && cotaReal !== undefined ? `${Number(cotaReal).toFixed(1).replace(".", ",")} m` : "—"})
 											</button>
 											<button
 												onClick={() => {
@@ -1342,7 +1342,7 @@ const MetricsBottomSheet = ({
 										<div className="space-y-2">
 											<div className="flex items-center justify-between">
 												<span className="text-[10px] font-semibold uppercase tracking-wider text-[#5d6b60]">
-													Impacto nos Meus Locais ({locaisMonitorados.length})
+													Seus lugares neste nível ({locaisMonitorados.length})
 												</span>
 											</div>
 											<div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
@@ -1389,7 +1389,7 @@ const MetricsBottomSheet = ({
 																		? `Submerso por ${Math.abs(margem)}m`
 																		: isAlerta
 																		? `Atenção: +${margem}m`
-																		: `Seguro (+${margem}m)`}
+																		: `Folga estimada de +${margem} m`}
 																</span>
 															</div>
 														</div>
@@ -1420,9 +1420,9 @@ const MetricsBottomSheet = ({
 													: "seus locais cadastrados";
 
 												await dispararAlertaLocal(
-													`Na Cota: alertas ativos, rio em ${Number(cotaSimulada).toFixed(1).replace(".", ",")} m`,
+													`Teste de notificação do Na Cota — não é alerta do rio`,
 													servidorRegistrado
-														? `Alertas em segundo plano confirmados para ${primeiroLocal} (2m, 1m, 0.5m e cota de corte).`
+														? `Notificação de teste enviada para este aparelho. O alerta automático ainda está em preparação.`
 														: `Alertas ativos no navegador para ${primeiroLocal}.`,
 													"teste-usuario"
 												);
@@ -1805,7 +1805,7 @@ const MetricsBottomSheet = ({
 												<span>
 													{dadosRota.segura 
 														? "Navegar no Google Maps" 
-														: "Navegar até Ponto Seguro no Maps"}
+														: "Abrir no Google Maps (ele recalcula o caminho)"}
 												</span>
 											</button>
 										</div>

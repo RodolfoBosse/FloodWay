@@ -256,7 +256,7 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
         <div className="flex justify-between items-center pb-3 border-b border-nc-papel">
           <div>
             <h3 className="font-extrabold tracking-tight text-nc-tinta text-lg leading-tight">
-              {modo === 'login' ? 'Entrar no Na Cota' : modo === 'cadastro' ? 'Criar Conta' : modo === 'alertas' ? 'Ativar Alertas no Celular' : 'Termos & Privacidade'}
+              {modo === 'login' ? 'Entrar no Na Cota' : modo === 'cadastro' ? 'Criar Conta' : modo === 'alertas' ? 'Alertas no celular' : 'Termos & Privacidade'}
             </h3>
             <p className="text-xs text-nc-sec mt-0.5">
               {motivo === 'alertas'
@@ -311,7 +311,7 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
               <BellRing className="w-4 h-4 text-nc-atencao" />
               <span>
                 {pushStatus === 'ativo'
-                  ? 'Alertas ativados neste celular'
+                  ? 'Notificação de teste enviada'
                   : pushStatus === 'ativando'
                     ? 'Ativando alertas...'
                     : `${isStandalone ? '' : '2. '}Permitir notificações de alerta`}
@@ -345,7 +345,7 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
             </div>
             <div className="bg-nc-papel p-3.5 rounded-xl border border-nc-filete max-h-60 overflow-y-auto space-y-2.5 text-[11px] leading-relaxed">
               <p>
-                <strong>1. Compromisso com sua Privacidade:</strong> Em conformidade com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018 - LGPD), o Na Cota coleta exclusivamente as informações estritamente necessárias para a prestação de serviços de alerta preventivo contra enchentes e cálculo de rotas seguras.
+                <strong>1. Compromisso com sua Privacidade:</strong> Em conformidade com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018 - LGPD), o Na Cota coleta os dados informados por você para guardar endereços salvos e comparar sua casa com o nível do rio. O alerta automático no celular ainda está em preparação.
               </p>
               <p>
                 <strong>2. Dados Coletados:</strong> Nome, e-mail para autenticação, telefone (opcional, apenas contato; o Na Cota não envia alertas por WhatsApp) e localização da residência/empresa para comparação com a altimetria do terreno.
@@ -374,7 +374,7 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
             {/* BOTÃO OFICIAL GOOGLE SIGN-IN */}
             <div className="mb-4">
               <p className="text-[11px] text-nc-sec font-medium text-center mb-2">
-                Acesse instantaneamente com a conta do seu aparelho
+                Entre com o Google ou com seu e-mail
               </p>
               <div ref={googleBtnRef} className="flex justify-center w-full min-h-[44px]"></div>
             </div>

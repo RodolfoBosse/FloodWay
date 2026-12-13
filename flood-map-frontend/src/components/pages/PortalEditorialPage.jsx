@@ -509,7 +509,7 @@ export default function PortalEditorialPage({
             <h1 className="font-extrabold text-xl text-white tracking-tight leading-none">
               Na Cota
             </h1>
-            <span className="text-xs text-[#d8f651] font-bold">{emergencia ? "nível do rio e rotas seguras" : "olha na cota"}</span>
+            <span className="text-xs text-[#d8f651] font-bold">{emergencia ? "nível do rio e rotas" : "olha na cota"}</span>
           </div>
         </div>
 
@@ -719,7 +719,7 @@ export default function PortalEditorialPage({
                 <span>Sobre a Plataforma</span>
               </div>
               <h2 className="text-lg font-black text-[#04303f] leading-snug">
-                Nível do rio e rotas seguras em Lajeado e Estrela
+                Nível do rio e rotas em Lajeado e Estrela
               </h2>
               <p className="text-xs sm:text-sm text-[#5d6b60] leading-relaxed">
                 O <strong>Na Cota</strong> é um serviço de utilidade pública criado para transformar números brutos de réguas fluviométricas em decisões práticas para os moradores de Lajeado e Estrela. Ao cruzar a medição oficial do Rio Taquari (ANA/SGB) com a cota estimada de cada trecho de rua — estimativa com margem de cerca de ±1,0 m —, o sistema indica quais vias tendem a bloquear e sugere caminhos por vias mais altas.

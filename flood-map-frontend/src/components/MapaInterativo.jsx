@@ -69,24 +69,23 @@ const CamadaRuasOtimizada = React.memo(({ segmentosBase, nivelAtivo }) => {
 				const lamina = isBloqueado ? Math.max(nv - seg.cota, 0.1).toFixed(1) : "0";
 				const margemStr = formatarMargemFaixa(seg.cota, nv);
 
-				const badgeHtml = seg.isCalibrado
-					? `<span style="background:#e0f2fe;color:#075985;font-size:9px;padding:2px 6px;border-radius:4px;font-weight:800;white-space:nowrap;">ASFALTO REAL</span>`
-					: "";
+				const badgeHtml = "";
 
-				const statusHtml = isBloqueado
-					? `<div style="margin-top:8px;padding:4px;border-radius:4px;font-weight:700;text-align:center;background:#fee2e2;color:#991b1b;">SUBMERSA (+${lamina}m)</div>`
-					: isRisco
-						? `<div style="margin-top:8px;padding:4px;border-radius:4px;font-weight:700;text-align:center;background:#fef9c3;color:#713f12;border:1px solid #fde047;">ATENÇÃO / ALERTA (Folga estimada de ${margemStr})</div>`
-						: seg.ponte
-							? `<div style="margin-top:8px;padding:4px;border-radius:4px;font-weight:700;text-align:center;background:#dcfce7;color:#166534;">PONTE — TRÂNSITO LIVRE</div>`
-							: seg.isCalibrado
-								? `<div style="margin-top:8px;padding:4px;border-radius:4px;font-weight:700;text-align:center;background:#e0f2fe;color:#0c4a6e;border:1px solid #7dd3fc;">ASFALTO LIVRE (CALIBRADO)</div>`
-								: `<div style="margin-top:8px;padding:4px;border-radius:4px;font-weight:700;text-align:center;background:#dcfce7;color:#166534;">TRÂNSITO LIVRE</div>`;
+				const semLeitura = nv === null || nv === undefined;
+				const statusHtml = semLeitura
+					? `<div style="margin-top:8px;padding:6px;border-radius:4px;font-weight:700;text-align:center;background:#f6f1e3;color:#5d6b60;">Sem leitura do rio agora — não dá para dizer se este trecho está livre.</div>`
+					: semCota
+						? `<div style="margin-top:8px;padding:6px;border-radius:4px;font-weight:700;text-align:center;background:#f6f1e3;color:#5d6b60;">Sem dado de cota neste trecho — trate como incerto.</div>`
+						: isBloqueado
+							? `<div style="margin-top:8px;padding:6px;border-radius:4px;font-weight:700;text-align:center;background:#fee2e2;color:#991b1b;">Bloqueado neste nível (estimativa)</div>`
+							: isRisco
+								? `<div style="margin-top:8px;padding:6px;border-radius:4px;font-weight:700;text-align:center;background:#fef9c3;color:#713f12;border:1px solid #fde047;">Trecho incerto: folga estimada de ${margemStr}</div>`
+								: `<div style="margin-top:8px;padding:6px;border-radius:4px;font-weight:700;text-align:center;background:#dcfce7;color:#166534;">Sem bloqueio conhecido neste nível</div>`;
 
 				const cotaHtml = semCota
 					? `<p style="color:#4b5563;margin:2px 0;">Cota: <strong style="color:#0b7a6b;">sem dado</strong></p>`
 					: seg.ponte
-						? `<p style="color:#4b5563;margin:2px 0;">Cota estimada do tabuleiro (régua ANA): <strong style="color:#0b7a6b;">${seg.cota.toFixed(1)}m (±3m, estimativa pelas cabeceiras)</strong></p>`
+						? `<p style="color:#4b5563;margin:2px 0;">Cota estimada da ponte (régua ANA): <strong style="color:#0b7a6b;">${seg.cota.toFixed(1).replace(".", ",")} m (±3,0 m, estimativa pelas cabeceiras)</strong></p>`
 						: `<p style="color:#4b5563;margin:2px 0;">Cota estimada (régua ANA): <strong style="color:#0b7a6b;">${seg.cota.toFixed(1)}m</strong></p>`;
 
 				const html = `
@@ -96,8 +95,8 @@ const CamadaRuasOtimizada = React.memo(({ segmentosBase, nivelAtivo }) => {
 							${badgeHtml}
 						</div>
 						${cotaHtml}
-						<p style="color:#4b5563;margin:2px 0;">Nível do Rio: <strong>${Number(nv).toFixed(1)}m</strong></p>
-						${semCota ? "" : `<p style="color:#4b5563;margin:2px 0;">${isBloqueado ? "Lâmina de Água:" : "Margem de Segurança:"} <strong>${isBloqueado ? `+${lamina}m` : margemStr}</strong></p>`}
+						${semLeitura ? "" : `<p style="color:#4b5563;margin:2px 0;">Nível do rio: <strong>${Number(nv).toFixed(1).replace(".", ",")} m</strong></p>`}
+						${semCota || semLeitura ? "" : `<p style="color:#4b5563;margin:2px 0;">Folga estimada: <strong>${margemStr}</strong></p>`}
 						${statusHtml}
 					</div>
 				`;
@@ -377,8 +376,8 @@ const MapaInterativo = ({
 
 		if (perm === "granted") {
 			dispararNotificacaoLocal(
-				"Alertas ativados",
-				"Você receberá avisos automáticos na tela do seu celular se o Rio Taquari subir em direção à sua casa ou locais salvos.",
+				"Notificação de teste enviada",
+				"Isto foi um teste neste aparelho. O alerta automático no celular ainda está em preparação.",
 			);
 		} else {
 			alert("Permissão de notificações não autorizada no navegador.");
@@ -1103,7 +1102,7 @@ const MapaInterativo = ({
 					const avaliacao = avaliarRotaExterna(grafo, coords, nivelUsado);
 					const avisos = [
 						...avisosBase,
-						"Rota calculada fora da área monitorada (OSRM): trechos fora da malha calibrada não foram verificados contra enchente.",
+						"Rota calculada fora da malha calibrada: trechos fora da malha calibrada não foram verificados contra enchente.",
 					];
 					if (avaliacao.cruzaBloqueio) {
 						avisos.push("Atenção: esta rota cruza trecho estimado como bloqueado neste nível.");
@@ -1423,7 +1422,7 @@ const MapaInterativo = ({
 										</p>
 										<p className="text-[11px] text-[#5d6b60]">
 											{minhasRotas.length > 0
-												? `${minhasRotas.length} rotas monitoradas`
+												? `${minhasRotas.length} rotas salvas`
 												: "Nenhuma rota salva ainda"}
 										</p>
 									</div>
@@ -1491,7 +1490,7 @@ const MapaInterativo = ({
 						<div className="flex justify-between items-center pb-3 border-b border-[#f6f1e3]">
 							<div>
 								<h3 className="font-semibold text-[#04303f] text-base leading-tight">
-									Residência Monitorada
+									Minha casa
 								</h3>
 								<p className="text-xs text-[#5d6b60] mt-0.5">{usuario?.email}</p>
 							</div>
@@ -1507,7 +1506,7 @@ const MapaInterativo = ({
 							<div className="my-3 p-3 bg-[#fffdf4] border border-[#ddd3ba] rounded-xl flex items-center justify-between gap-2">
 								<div>
 									<p className="font-semibold text-[#04303f] text-xs">
-										Alertas Hidrológicos Ativos
+										Alerta no celular: em preparação
 									</p>
 									<p className="text-[11px] text-[#5d6b60]">
 										Teste o aviso sonoro e push no seu aparelho

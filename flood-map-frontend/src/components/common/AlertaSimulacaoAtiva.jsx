@@ -124,7 +124,7 @@ export default function AlertaSimulacaoAtiva({
             title="Voltar para a cota oficial do Rio Taquari"
           >
             <IconeVoltar size={14} />
-            <span>Ao Vivo</span>
+            <span>Nível real</span>
           </button>
         </div>
 

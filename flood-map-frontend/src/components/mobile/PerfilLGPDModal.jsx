@@ -281,7 +281,7 @@ export default function PerfilLGPDModal({
                         : 'bg-[#f9e2dc] text-nc-inundacao border border-[#e8a598]/80'
                   }`}>
                     {((usuario.residencia?.cota || 20.0) - cotaAtual) > 0
-                      ? `Seguro (+${((usuario.residencia?.cota || 20.0) - cotaAtual).toFixed(1)}m de margem)`
+                      ? `Folga estimada de +${((usuario.residencia?.cota || 20.0) - cotaAtual).toFixed(1).replace(".", ",")} m (±1,0 m)`
                       : `Atenção (${Math.abs((usuario.residencia?.cota || 20.0) - cotaAtual).toFixed(1)}m submerso)`}
                   </span>
                 </div>
@@ -298,7 +298,7 @@ export default function PerfilLGPDModal({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-nc-tinta font-semibold text-xs">
                 <MapPin className="w-4 h-4 text-nc-texto" />
-                <span>Outros Locais Monitorados ({pontos.length})</span>
+                <span>Outros lugares salvos ({pontos.length})</span>
               </div>
               <button
                 type="button"
@@ -611,7 +611,7 @@ export default function PerfilLGPDModal({
             ) : (
               <div className="p-3 bg-[#f9e2dc] border border-[#e8a598] rounded-xl space-y-2 animate-in fade-in">
                 <p className="text-[11px] text-nc-inundacao font-medium text-center">
-                  Tem certeza? Todos os seus dados e locais monitorados serão apagados permanentemente.
+                  Tem certeza? Todos os seus dados e lugares salvos serão apagados permanentemente.
                 </p>
                 <div className="flex gap-2">
                   <button

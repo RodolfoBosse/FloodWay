@@ -89,38 +89,38 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
 
     const pontos = [
       calcPonto(dadosClimaBacia?.lajeado || dadosClima, 'Lajeado', 'Baixo Taquari (Local)', 'Drenagem urbana imediata'),
-      calcPonto(dadosClimaBacia?.santaTereza, 'Santa Tereza / Bento', 'Rio das Antas', 'Impacto em ~14h a 18h'),
-      calcPonto(dadosClimaBacia?.guapore, 'Guaporé / Carreiro', 'Cabeceira Norte', 'Impacto em ~18h a 24h'),
+      calcPonto(dadosClimaBacia?.santaTereza, 'Santa Tereza / Bento', 'Rio das Antas', ''),
+      calcPonto(dadosClimaBacia?.guapore, 'Guaporé / Carreiro', 'Cabeceira norte', ''),
     ];
 
     const maxCabeceira48h = Math.max(pontos[1].prox48h, pontos[2].prox48h);
     let nivelRisco = {
-      label: 'Baixo / Normal',
+      label: 'Chuva prevista',
       cor: 'bg-[#e6f2e4] border-[#a9d3ae] text-nc-normal',
       badge: 'bg-nc-normal text-nc-branco',
-      desc: 'Volumes previstos nas cabeceiras não indicam repique expressivo no Rio Taquari.'
+      desc: 'Previsão de chuva rio acima (Open-Meteo). Não é previsão de nível do rio — acompanhe a leitura no mapa.'
     };
 
     if (maxCabeceira48h >= 100) {
       nivelRisco = {
-        label: 'Crítico',
+        label: 'Muita chuva prevista',
         cor: 'bg-[#f9e2dc] border-[#e8a598] text-nc-inundacao',
         badge: 'bg-nc-inundacao text-nc-branco',
-        desc: 'Volumes severos (>100mm em 48h) nas cabeceiras. Alto risco de elevação rápida e cheia.'
+        desc: 'Mais de 100 mm previstos hoje + amanhã rio acima. Acompanhe o nível no mapa.'
       };
     } else if (maxCabeceira48h >= 65) {
       nivelRisco = {
-        label: 'Alerta',
+        label: 'Chuva forte prevista',
         cor: 'bg-[#f9e8d8] border-nc-alerta text-nc-alerta',
         badge: 'bg-nc-alerta text-nc-branco',
-        desc: 'Chuva forte nas cabeceiras (65–100mm). Tendência de subida relevante nas próximas 24h.'
+        desc: 'Entre 65 e 100 mm previstos hoje + amanhã rio acima. Acompanhe o nível no mapa.'
       };
     } else if (maxCabeceira48h >= 35) {
       nivelRisco = {
-        label: 'Atenção',
+        label: 'Chuva prevista',
         cor: 'bg-[#f7ead2] border-nc-latao text-nc-atencao',
         badge: 'bg-nc-atencao text-nc-branco',
-        desc: 'Volumes moderados (35–65mm) na Serra podem causar elevação de 1m a 3m em Lajeado.'
+        desc: 'Entre 35 e 65 mm previstos hoje + amanhã rio acima. Acompanhe o nível no mapa.'
       };
     }
 
@@ -234,7 +234,7 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
                 <div>
                   <p className="font-bold text-nc-inundacao">{alerta.evento || alerta.severidade || 'Aviso Meteorológico INMET'}</p>
                   {alerta.descricao && (
-                    <p className="text-[11px] text-nc-inundacao mt-0.5 line-clamp-2">{alerta.descricao}</p>
+                    <p className="text-[11px] text-nc-inundacao mt-0.5 ">{alerta.descricao}</p>
                   )}
                 </div>
               </div>
@@ -250,7 +250,7 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
               <div className="flex justify-between items-start relative z-10">
                 <div>
                   <span className="text-xs font-bold text-nc-lima block mb-1">
-                    Temperatura Atual em Lajeado
+                    Temperatura prevista agora em Lajeado
                   </span>
                   <div className="flex items-baseline gap-2">
                     <span className="text-6xl font-extrabold tracking-[-0.04em] tabular-nums">
@@ -383,7 +383,7 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
               <div className="flex items-center justify-between mb-1.5">
                 <span className="text-xs font-bold flex items-center gap-1.5">
                   <Waves size={15} />
-                  Risco Hidrológico (Cabeceiras 48h)
+                  Chuva prevista rio acima (hoje + amanhã)
                 </span>
                 <span className={`px-2 py-0.5 rounded-md border border-nc-tinta text-[10px] font-extrabold ${analiseCabeceiras.nivelRisco.badge}`}>
                   {analiseCabeceiras.nivelRisco.label}
@@ -413,7 +413,7 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
                       <span className="font-bold text-nc-tinta">{pt.hoje} mm</span>
                     </div>
                     <div className="bg-nc-branco rounded-lg p-2 border border-nc-filete/60 flex justify-between">
-                      <span className="text-nc-sec">Próx. 48h:</span>
+                      <span className="text-nc-sec">Hoje + amanhã:</span>
                       <span className={`font-bold ${pt.prox48h >= 40 ? 'text-nc-atencao' : 'text-nc-tinta'}`}>
                         {pt.prox48h} mm
                       </span>
@@ -498,7 +498,7 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
         )}
 
         <div className="mt-5 pt-3 border-t border-nc-papel flex items-center justify-between text-[10px] text-nc-sec">
-          <span>Fontes diretas: Open-Meteo, NOAA GOES-19, INMET & Defesa Civil RS</span>
+          <span>Fontes: Open-Meteo · NOAA GOES-19 · avisos INMET · radar Defesa Civil RS</span>
           <button
             onClick={onClose}
             className="text-nc-rio hover:text-nc-rio font-bold"
