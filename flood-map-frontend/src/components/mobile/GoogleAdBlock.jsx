@@ -23,7 +23,7 @@ export default function GoogleAdBlock({
 
   return (
     <div className={`w-full text-center my-3 overflow-hidden ${className}`}>
-      <span className="text-[9px] uppercase tracking-wider text-gray-400 block mb-1 font-semibold">
+      <span className="text-[9px] uppercase tracking-wider text-nc-sec block mb-1 font-semibold">
         Publicidade
       </span>
 

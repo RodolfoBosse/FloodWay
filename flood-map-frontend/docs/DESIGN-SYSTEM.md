@@ -33,3 +33,12 @@ Sem fonte de sistema, sem pedido a serviço externo.
 - Não muda: limiares 15/17/19, pico 33,67 m, incerteza ±1,0 m, fonte
   ANA/SGB 86879300 e idade sempre visíveis, busca/rotas livres, anúncio
   fora de Alerta/Inundação, alerta "em preparação".
+
+## Telas completadas (13/12/2026, segunda rodada)
+Clima, login/cadastro, perfil, Sobre, Privacidade, Termos, banners e admin
+no mesmo sistema: folha `.nc-folha` (branco quente, borda tinta, filete em
+latão no topo, sombra curta seca), aba ativa em bloco lima com borda tinta,
+ação primária lima, campos com borda tinta e foco lima, temperatura em
+número grande extrabold. Tokens `nc-*` no Tailwind espelham as variáveis
+CSS. Sem dado de clima, mostra-se "—", nunca número inventado; cópia de
+alerta declara "em preparação" e sem promessa de WhatsApp.

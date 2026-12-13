@@ -93,15 +93,15 @@ export default function AutoUpdateNotifier() {
   return (
     <div
       style={{ zIndex: 9999 }}
-      className="fixed top-4 left-4 right-4 max-w-sm mx-auto bg-gradient-to-r from-blue-600 to-indigo-700 text-white p-3 rounded-2xl shadow-2xl border border-blue-400/40 flex items-center justify-between gap-3 animate-in fade-in slide-in-from-top-4 duration-300"
+      className="fixed top-4 left-4 right-4 max-w-sm mx-auto bg-nc-tinta text-nc-branco p-3 rounded-2xl shadow-[5px_5px_0_rgba(4,48,63,.55)] border border-nc-rio/40 flex items-center justify-between gap-3 animate-in fade-in slide-in-from-top-4 duration-300"
     >
       <div className="flex items-center gap-2.5 min-w-0">
-        <div className="p-2 bg-white/20 rounded-xl shrink-0">
-          <Sparkles size={18} className="text-yellow-300 animate-pulse" />
+        <div className="p-2 bg-nc-branco/20 rounded-xl shrink-0">
+          <Sparkles size={18} className="text-nc-latao animate-pulse" />
         </div>
         <div className="min-w-0">
           <p className="text-xs font-bold leading-tight truncate">Nova versão disponível!</p>
-          <p className="text-[10px] text-blue-100 leading-tight">Toque para atualizar o app</p>
+          <p className="text-[10px] text-[#e0efe7] leading-tight">Toque para atualizar o app</p>
         </div>
       </div>
 
@@ -109,14 +109,14 @@ export default function AutoUpdateNotifier() {
         <button
           onClick={aplicarAtualizacao}
           disabled={atualizando}
-          className="bg-white text-blue-700 hover:bg-blue-50 active:scale-95 text-xs font-black px-3 py-1.5 rounded-xl shadow-sm transition flex items-center gap-1 cursor-pointer"
+          className="bg-nc-branco text-nc-rio hover:bg-[#e0efe7] active:scale-95 text-xs font-black px-3 py-1.5 rounded-xl shadow-sm transition flex items-center gap-1 cursor-pointer"
         >
           <RefreshCw size={12} className={atualizando ? "animate-spin" : ""} />
           <span>{atualizando ? "Atualizando..." : "Atualizar"}</span>
         </button>
         <button
           onClick={() => setTemAtualizacao(false)}
-          className="text-white/70 hover:text-white p-1 rounded-lg"
+          className="text-nc-branco/70 hover:text-nc-branco p-1 rounded-lg"
           title="Dispensar"
         >
           <X size={14} />

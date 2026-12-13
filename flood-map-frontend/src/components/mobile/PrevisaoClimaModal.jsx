@@ -96,30 +96,30 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
     const maxCabeceira48h = Math.max(pontos[1].prox48h, pontos[2].prox48h);
     let nivelRisco = {
       label: 'Baixo / Normal',
-      cor: 'bg-emerald-50 border-emerald-200 text-emerald-900',
-      badge: 'bg-emerald-600 text-white',
+      cor: 'bg-[#e6f2e4] border-[#a9d3ae] text-nc-normal',
+      badge: 'bg-nc-normal text-nc-branco',
       desc: 'Volumes previstos nas cabeceiras não indicam repique expressivo no Rio Taquari.'
     };
 
     if (maxCabeceira48h >= 100) {
       nivelRisco = {
         label: 'Crítico',
-        cor: 'bg-red-50 border-red-200 text-red-900',
-        badge: 'bg-red-600 text-white',
+        cor: 'bg-[#f9e2dc] border-[#e8a598] text-nc-inundacao',
+        badge: 'bg-nc-inundacao text-nc-branco',
         desc: 'Volumes severos (>100mm em 48h) nas cabeceiras. Alto risco de elevação rápida e cheia.'
       };
     } else if (maxCabeceira48h >= 65) {
       nivelRisco = {
         label: 'Alerta',
-        cor: 'bg-orange-50 border-orange-200 text-orange-900',
-        badge: 'bg-orange-600 text-white',
+        cor: 'bg-[#f9e8d8] border-nc-alerta text-nc-alerta',
+        badge: 'bg-nc-alerta text-nc-branco',
         desc: 'Chuva forte nas cabeceiras (65–100mm). Tendência de subida relevante nas próximas 24h.'
       };
     } else if (maxCabeceira48h >= 35) {
       nivelRisco = {
         label: 'Atenção',
-        cor: 'bg-amber-50 border-amber-200 text-amber-900',
-        badge: 'bg-amber-500 text-white',
+        cor: 'bg-[#f7ead2] border-nc-latao text-nc-atencao',
+        badge: 'bg-nc-atencao text-nc-branco',
         desc: 'Volumes moderados (35–65mm) na Serra podem causar elevação de 1m a 3m em Lajeado.'
       };
     }
@@ -130,12 +130,12 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
   if (!isOpen) return null;
 
   const getWeatherIcon = (code, size = 20) => {
-    if (code === 0) return <Sun size={size} className="text-amber-500" />;
-    if (code === 1 || code === 2) return <Cloud size={size} className="text-amber-400" />;
-    if (code === 3) return <Cloud size={size} className="text-gray-400" />;
-    if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) return <CloudRain size={size} className="text-blue-500" />;
-    if ([95, 96, 99].includes(code)) return <CloudLightning size={size} className="text-purple-600" />;
-    return <CloudRain size={size} className="text-blue-400" />;
+    if (code === 0) return <Sun size={size} className="text-nc-atencao" />;
+    if (code === 1 || code === 2) return <Cloud size={size} className="text-nc-atencao" />;
+    if (code === 3) return <Cloud size={size} className="text-nc-sec" />;
+    if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) return <CloudRain size={size} className="text-nc-rio" />;
+    if ([95, 96, 99].includes(code)) return <CloudLightning size={size} className="text-nc-rio" />;
+    return <CloudRain size={size} className="text-nc-rio" />;
   };
 
   const getWeatherDescription = (code) => {
@@ -172,32 +172,32 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
     : 'https://cdn.star.nesdis.noaa.gov/GOES19/ABI/SECTOR/ssa/GEOCOLOR/latest.jpg';
 
   return (
-    <div style={{ zIndex: 3500 }} className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
-      <div className="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 shadow-2xl transition-all max-h-[92vh] overflow-y-auto">
+    <div style={{ zIndex: 3500 }} className="fixed inset-0 bg-nc-tinta/70 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
+      <div className="nc-folha w-full sm:max-w-lg p-5 sm:p-6 max-h-[92vh] overflow-y-auto">
         
         {/* Cabeçalho */}
-        <div className="flex justify-between items-center pb-3 border-b border-slate-100">
+        <div className="flex justify-between items-center pb-3 border-b border-nc-papel">
           <div>
-            <h3 className="font-semibold text-slate-900 text-base leading-tight">
+            <h3 className="font-extrabold tracking-tight text-nc-tinta text-lg leading-tight">
               Central Meteorológica & Bacia
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">Lajeado, Cabeceiras & Satélite NOAA</p>
+            <p className="text-xs text-nc-sec mt-0.5">Lajeado, Cabeceiras & Satélite NOAA</p>
           </div>
           <button 
             onClick={onClose} 
-            className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition"
+            className="w-8 h-8 rounded-full flex items-center justify-center text-nc-sec hover:text-nc-texto hover:bg-nc-papel transition"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Abas Internas */}
-        <div className="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl mt-3">
+        <div className="grid grid-cols-3 gap-1.5 bg-nc-papel border border-nc-filete p-1 rounded-xl mt-3">
           <button
             type="button"
             onClick={() => setAbaAtiva('geral')}
             className={`py-1.5 px-2 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 ${
-              abaAtiva === 'geral' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              abaAtiva === 'geral' ? 'bg-nc-lima text-nc-tinta border border-nc-tinta' : 'text-nc-texto hover:text-nc-tinta'
             }`}
           >
             <Clock size={13} />
@@ -207,7 +207,7 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
             type="button"
             onClick={() => setAbaAtiva('cabeceiras')}
             className={`py-1.5 px-2 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 ${
-              abaAtiva === 'cabeceiras' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              abaAtiva === 'cabeceiras' ? 'bg-nc-lima text-nc-tinta border border-nc-tinta' : 'text-nc-texto hover:text-nc-tinta'
             }`}
           >
             <Waves size={13} />
@@ -217,7 +217,7 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
             type="button"
             onClick={() => setAbaAtiva('satelite')}
             className={`py-1.5 px-2 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-1.5 ${
-              abaAtiva === 'satelite' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-600 hover:text-slate-900'
+              abaAtiva === 'satelite' ? 'bg-nc-lima text-nc-tinta border border-nc-tinta' : 'text-nc-texto hover:text-nc-tinta'
             }`}
           >
             <Radio size={13} />
@@ -229,12 +229,12 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
         {alertasInmet.length > 0 && (
           <div className="mt-3 space-y-2">
             {alertasInmet.map((alerta, i) => (
-              <div key={i} className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-start gap-2">
-                <ShieldAlert className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+              <div key={i} className="p-3 rounded-xl bg-[#f9e2dc] border border-[#e8a598] text-nc-inundacao text-xs flex items-start gap-2">
+                <ShieldAlert className="w-4 h-4 text-nc-inundacao shrink-0 mt-0.5" />
                 <div>
-                  <p className="font-bold text-rose-950">{alerta.evento || alerta.severidade || 'Aviso Meteorológico INMET'}</p>
+                  <p className="font-bold text-nc-inundacao">{alerta.evento || alerta.severidade || 'Aviso Meteorológico INMET'}</p>
                   {alerta.descricao && (
-                    <p className="text-[11px] text-rose-800 mt-0.5 line-clamp-2">{alerta.descricao}</p>
+                    <p className="text-[11px] text-nc-inundacao mt-0.5 line-clamp-2">{alerta.descricao}</p>
                   )}
                 </div>
               </div>
@@ -246,59 +246,59 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
         {abaAtiva === 'geral' && (
           <div className="animate-in fade-in duration-200">
             {/* Card Atual em Destaque */}
-            <div className="mt-3 p-5 rounded-2xl bg-slate-900 text-white shadow-sm relative overflow-hidden">
+            <div className="mt-3 p-5 rounded-2xl bg-nc-tinta text-nc-branco border-[1.5px] border-nc-tinta shadow-[4px_4px_0_rgba(11,122,107,.8)] relative overflow-hidden">
               <div className="flex justify-between items-start relative z-10">
                 <div>
-                  <span className="text-xs font-medium text-slate-400 block mb-1">
+                  <span className="text-xs font-bold text-nc-lima block mb-1">
                     Temperatura Atual em Lajeado
                   </span>
                   <div className="flex items-baseline gap-2">
-                    <span className="text-5xl font-light tracking-tight tabular-nums">
-                      {current.temperature_2m !== undefined ? Math.round(current.temperature_2m) : 20}°
+                    <span className="text-6xl font-extrabold tracking-[-0.04em] tabular-nums">
+                      {current.temperature_2m !== undefined ? `${Math.round(current.temperature_2m)}°` : '—'}
                     </span>
-                    <span className="text-xs text-slate-400 font-normal">
-                      Sensação {current.apparent_temperature !== undefined ? Math.round(current.apparent_temperature) : 20}°
+                    <span className="text-xs text-[#9fc6bc] font-semibold">
+                      {current.apparent_temperature !== undefined ? `Sensação ${Math.round(current.apparent_temperature)}°` : 'sem leitura de clima agora'}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-300 font-medium mt-1">
-                    {getWeatherDescription(current.weather_code)}
+                  <p className="text-xs text-nc-filete font-medium mt-1">
+                    {current.weather_code !== undefined ? getWeatherDescription(current.weather_code) : 'Previsão indisponível no momento'}
                   </p>
                 </div>
 
-                <div className="p-3 bg-slate-800 rounded-2xl border border-slate-700">
+                <div className="p-3 bg-nc-tinta2 rounded-2xl border border-[#9fc6bc]/40">
                   {getWeatherIcon(current.weather_code, 28)}
                 </div>
               </div>
 
               {/* Indicadores complementares */}
-              <div className="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-slate-800 text-center relative z-10 text-xs">
-                <div className="bg-slate-800/80 rounded-xl py-2 px-1">
-                  <div className="flex items-center justify-center gap-1 text-slate-400 mb-0.5">
+              <div className="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-[#9fc6bc]/30 text-center relative z-10 text-xs">
+                <div className="bg-nc-tinta2 rounded-xl border border-[#9fc6bc]/25 py-2 px-1">
+                  <div className="flex items-center justify-center gap-1 text-[#9fc6bc] mb-0.5">
                     <Droplets size={12} />
                     <span>Chuva</span>
                   </div>
-                  <span className="font-semibold text-xs text-white">{current.precipitation || 0} mm</span>
+                  <span className="font-semibold text-xs text-nc-branco">{current.precipitation !== undefined ? `${current.precipitation} mm` : '—'}</span>
                 </div>
-                <div className="bg-slate-800/80 rounded-xl py-2 px-1">
-                  <div className="flex items-center justify-center gap-1 text-slate-400 mb-0.5">
+                <div className="bg-nc-tinta2 rounded-xl border border-[#9fc6bc]/25 py-2 px-1">
+                  <div className="flex items-center justify-center gap-1 text-[#9fc6bc] mb-0.5">
                     <Wind size={12} />
                     <span>Vento {getWindDirection(current.wind_direction_10m)}</span>
                   </div>
-                  <span className="font-semibold text-xs text-white">
-                    {current.wind_speed_10m ? Math.round(current.wind_speed_10m) : 0} km/h
+                  <span className="font-semibold text-xs text-nc-branco">
+                    {current.wind_speed_10m !== undefined ? `${Math.round(current.wind_speed_10m)} km/h` : '—'}
                   </span>
                   {current.wind_gusts_10m > 0 && (
-                    <span className="block text-[9px] text-slate-400">
+                    <span className="block text-[9px] text-[#9fc6bc]">
                       Rajadas {Math.round(current.wind_gusts_10m)} km/h
                     </span>
                   )}
                 </div>
-                <div className="bg-slate-800/80 rounded-xl py-2 px-1">
-                  <div className="flex items-center justify-center gap-1 text-slate-400 mb-0.5">
+                <div className="bg-nc-tinta2 rounded-xl border border-[#9fc6bc]/25 py-2 px-1">
+                  <div className="flex items-center justify-center gap-1 text-[#9fc6bc] mb-0.5">
                     <CloudRain size={12} />
                     <span>Umidade</span>
                   </div>
-                  <span className="font-semibold text-xs text-white">{current.relative_humidity_2m || 0}%</span>
+                  <span className="font-semibold text-xs text-nc-branco">{current.relative_humidity_2m !== undefined ? `${current.relative_humidity_2m}%` : '—'}</span>
                 </div>
               </div>
             </div>
@@ -306,22 +306,22 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
             {/* Carrossel Hora a Hora (Próximas 24h) */}
             {proximas24Horas.length > 0 && (
               <div className="mt-4">
-                <h4 className="text-xs font-bold text-gray-900 mb-2 flex items-center gap-1.5">
-                  <Clock size={14} className="text-blue-600" />
+                <h4 className="text-xs font-bold text-nc-tinta mb-2 flex items-center gap-1.5">
+                  <Clock size={14} className="text-nc-rio" />
                   <span>Próximas 24 Horas</span>
                 </h4>
                 <div className="flex gap-2 overflow-x-auto pb-2 snap-x">
                   {proximas24Horas.map((h) => (
                     <div
                       key={h.time}
-                      className="snap-start shrink-0 w-16 bg-slate-50 border border-slate-200/80 rounded-xl py-2 px-1.5 flex flex-col items-center text-center"
+                      className="snap-start shrink-0 w-16 bg-nc-papel border border-nc-filete/80 rounded-xl py-2 px-1.5 flex flex-col items-center text-center"
                     >
-                      <span className="text-[10px] font-semibold text-slate-500">{h.horaLabel}</span>
+                      <span className="text-[10px] font-semibold text-nc-sec">{h.horaLabel}</span>
                       <div className="my-1">{getWeatherIcon(h.code, 18)}</div>
-                      <span className="text-xs font-bold text-slate-900 tabular-nums">
+                      <span className="text-xs font-bold text-nc-tinta tabular-nums">
                         {h.temp !== undefined ? Math.round(h.temp) : '--'}°
                       </span>
-                      <span className={`text-[9px] font-semibold mt-0.5 ${h.chuva > 0 ? 'text-blue-600' : 'text-slate-400'}`}>
+                      <span className={`text-[9px] font-semibold mt-0.5 ${h.chuva > 0 ? 'text-nc-rio' : 'text-nc-sec'}`}>
                         {h.chuva > 0 ? `${h.chuva.toFixed(1)}mm` : `${h.prob}%`}
                       </span>
                     </div>
@@ -332,38 +332,38 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
 
             {/* Previsão Próximos 7 Dias */}
             <div className="mt-3">
-              <h4 className="text-xs font-bold text-gray-900 mb-2 flex items-center gap-1.5">
-                <Calendar size={14} className="text-blue-600" />
+              <h4 className="text-xs font-bold text-nc-tinta mb-2 flex items-center gap-1.5">
+                <Calendar size={14} className="text-nc-rio" />
                 <span>Previsão para os Próximos 7 Dias</span>
               </h4>
 
-              <div className="space-y-1.5 divide-y divide-gray-100">
+              <div className="space-y-1.5 divide-y divide-nc-papel">
                 {daily.time && daily.time.map((dia, idx) => {
                   const chuvaDia = daily.precipitation_sum?.[idx] || 0;
                   const chuvaAlta = chuvaDia >= 30;
                   return (
-                    <div key={dia} className={`pt-2 pb-1 flex items-center justify-between text-xs ${chuvaAlta ? 'bg-amber-50/60 px-2 rounded-lg' : ''}`}>
-                      <div className="w-24 font-semibold text-gray-700 capitalize text-[11px]">
+                    <div key={dia} className={`pt-2 pb-1 flex items-center justify-between text-xs ${chuvaAlta ? 'bg-[#f7ead2]/60 px-2 rounded-lg' : ''}`}>
+                      <div className="w-24 font-semibold text-nc-texto capitalize text-[11px]">
                         {formatDayName(dia)}
                       </div>
 
-                      <div className="flex items-center gap-1.5 text-gray-500 min-w-[65px]">
+                      <div className="flex items-center gap-1.5 text-nc-sec min-w-[65px]">
                         {getWeatherIcon(daily.weather_code[idx], 16)}
-                        <span className="text-[10px] text-blue-600 font-bold">
+                        <span className="text-[10px] text-nc-rio font-bold">
                           {daily.precipitation_probability_max?.[idx] > 0 ? `${daily.precipitation_probability_max[idx]}%` : '0%'}
                         </span>
                       </div>
 
-                      <div className={`text-[11px] w-16 text-right font-medium ${chuvaAlta ? 'text-amber-700 font-bold' : 'text-gray-500'}`}>
+                      <div className={`text-[11px] w-16 text-right font-medium ${chuvaAlta ? 'text-nc-atencao font-bold' : 'text-nc-sec'}`}>
                         {chuvaDia > 0 ? `${chuvaDia.toFixed(1)}mm` : 'Sem chuva'}
                       </div>
 
                       <div className="flex items-center gap-2 font-mono text-[11px] min-w-[65px] justify-end">
-                        <span className="text-red-600 font-bold">
+                        <span className="text-nc-inundacao font-bold">
                           {Math.round(daily.temperature_2m_max[idx])}°
                         </span>
-                        <span className="text-gray-400">/</span>
-                        <span className="text-blue-600 font-bold">
+                        <span className="text-nc-sec">/</span>
+                        <span className="text-nc-rio font-bold">
                           {Math.round(daily.temperature_2m_min[idx])}°
                         </span>
                       </div>
@@ -385,7 +385,7 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
                   <Waves size={15} />
                   Risco Hidrológico (Cabeceiras 48h)
                 </span>
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${analiseCabeceiras.nivelRisco.badge}`}>
+                <span className={`px-2 py-0.5 rounded-md border border-nc-tinta text-[10px] font-extrabold ${analiseCabeceiras.nivelRisco.badge}`}>
                   {analiseCabeceiras.nivelRisco.label}
                 </span>
               </div>
@@ -397,24 +397,24 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
             {/* Comparativo dos 3 pontos da Bacia */}
             <div className="space-y-2.5">
               {analiseCabeceiras.pontos.map((pt) => (
-                <div key={pt.nome} className="p-3 rounded-xl bg-slate-50 border border-slate-200/80">
+                <div key={pt.nome} className="p-3 rounded-xl bg-nc-papel border border-nc-filete/80">
                   <div className="flex justify-between items-start mb-2">
                     <div>
-                      <h5 className="text-xs font-bold text-slate-900">{pt.nome}</h5>
-                      <p className="text-[10px] text-slate-500">{pt.subtitulo} • {pt.tempoTransito}</p>
+                      <h5 className="text-xs font-bold text-nc-tinta">{pt.nome}</h5>
+                      <p className="text-[10px] text-nc-sec">{pt.subtitulo} • {pt.tempoTransito}</p>
                     </div>
-                    <span className="text-[11px] font-bold text-blue-700 bg-blue-50 px-2 py-0.5 rounded-md border border-blue-200/60">
+                    <span className="text-[11px] font-bold text-nc-rio bg-[#e0efe7] px-2 py-0.5 rounded-md border border-[#9fc6bc]/60">
                       7 dias: {pt.total7d} mm
                     </span>
                   </div>
                   <div className="grid grid-cols-2 gap-2 text-[11px]">
-                    <div className="bg-white rounded-lg p-2 border border-slate-200/60 flex justify-between">
-                      <span className="text-slate-500">Hoje:</span>
-                      <span className="font-bold text-slate-800">{pt.hoje} mm</span>
+                    <div className="bg-nc-branco rounded-lg p-2 border border-nc-filete/60 flex justify-between">
+                      <span className="text-nc-sec">Hoje:</span>
+                      <span className="font-bold text-nc-tinta">{pt.hoje} mm</span>
                     </div>
-                    <div className="bg-white rounded-lg p-2 border border-slate-200/60 flex justify-between">
-                      <span className="text-slate-500">Próx. 48h:</span>
-                      <span className={`font-bold ${pt.prox48h >= 40 ? 'text-amber-600' : 'text-slate-800'}`}>
+                    <div className="bg-nc-branco rounded-lg p-2 border border-nc-filete/60 flex justify-between">
+                      <span className="text-nc-sec">Próx. 48h:</span>
+                      <span className={`font-bold ${pt.prox48h >= 40 ? 'text-nc-atencao' : 'text-nc-tinta'}`}>
                         {pt.prox48h} mm
                       </span>
                     </div>
@@ -423,7 +423,7 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
               ))}
             </div>
 
-            <div className="p-3 bg-amber-50/80 border border-amber-200/70 rounded-xl text-[10px] text-amber-900 leading-relaxed">
+            <div className="p-3 bg-[#f7ead2]/80 border border-nc-latao/70 rounded-xl text-[10px] text-nc-atencao leading-relaxed">
               <strong>Como funciona:</strong> A chuva que cai em Lajeado afeta principalmente a drenagem urbana. Já as enchentes do Rio Taquari são causadas pelo volume acumulado na Serra Gaúcha (Santa Tereza, Guaporé e Antas), que leva de <strong>12 a 24 horas</strong> para chegar até aqui.
             </div>
           </div>
@@ -433,42 +433,42 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
         {abaAtiva === 'satelite' && (
           <div className="mt-3 space-y-3 animate-in fade-in duration-200">
             <div className="flex items-center justify-between">
-              <h4 className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-                <Compass size={14} className="text-blue-600" />
+              <h4 className="text-xs font-bold text-nc-tinta flex items-center gap-1.5">
+                <Compass size={14} className="text-nc-rio" />
                 <span>Satélite GOES-19 (NOAA Direto)</span>
               </h4>
-              <div className="flex gap-1 bg-slate-100 p-0.5 rounded-lg text-[10px] font-semibold">
+              <div className="flex gap-1 bg-nc-papel p-0.5 rounded-lg text-[10px] font-semibold">
                 <button
                   type="button"
                   onClick={() => setCamadaSatelite('EXTENT3')}
-                  className={`px-2 py-1 rounded-md transition ${camadaSatelite === 'EXTENT3' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}`}
+                  className={`px-2 py-1 rounded-md transition ${camadaSatelite === 'EXTENT3' ? 'bg-nc-branco text-nc-tinta shadow-xs' : 'text-nc-sec'}`}
                 >
                   Raios (GLM)
                 </button>
                 <button
                   type="button"
                   onClick={() => setCamadaSatelite('GEOCOLOR')}
-                  className={`px-2 py-1 rounded-md transition ${camadaSatelite === 'GEOCOLOR' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'}`}
+                  className={`px-2 py-1 rounded-md transition ${camadaSatelite === 'GEOCOLOR' ? 'bg-nc-branco text-nc-tinta shadow-xs' : 'text-nc-sec'}`}
                 >
                   Nuvens (GeoColor)
                 </button>
               </div>
             </div>
 
-            <div className="rounded-2xl overflow-hidden border border-slate-200 bg-slate-950 relative">
+            <div className="rounded-2xl overflow-hidden border border-nc-filete bg-nc-tinta relative">
               <img
                 src={sateliteUrl}
                 alt="Satélite GOES-19 América do Sul"
                 className="w-full h-56 object-cover"
                 loading="lazy"
               />
-              <div className="p-2 bg-slate-900/90 text-[10px] text-slate-300 flex justify-between items-center">
+              <div className="p-2 bg-nc-tinta/90 text-[10px] text-nc-filete flex justify-between items-center">
                 <span>Fonte direta: NOAA / NESDIS STAR (Setor Sul)</span>
                 <a
                   href="https://www.star.nesdis.noaa.gov/goes/sector.php?sat=G19&sector=ssa"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-blue-400 hover:text-blue-300 flex items-center gap-1 font-semibold"
+                  className="text-nc-rio hover:text-[#9fc6bc] flex items-center gap-1 font-semibold"
                 >
                   <span>Ampliar</span>
                   <ExternalLink size={10} />
@@ -477,10 +477,10 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
             </div>
 
             {/* Acesso Direto ao Radar da Defesa Civil RS */}
-            <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-3">
+            <div className="p-3.5 rounded-2xl bg-nc-papel border border-nc-filete flex items-center justify-between gap-3">
               <div>
-                <h5 className="text-xs font-bold text-slate-900">Radar Meteorológico (Defesa Civil RS)</h5>
-                <p className="text-[10px] text-slate-500 mt-0.5">
+                <h5 className="text-xs font-bold text-nc-tinta">Radar Meteorológico (Defesa Civil RS)</h5>
+                <p className="text-[10px] text-nc-sec mt-0.5">
                   Cobertura em tempo real (raio de 150 km) a partir do Morro da Polícia, atualizado a cada 5 min.
                 </p>
               </div>
@@ -488,7 +488,7 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
                 href="https://www.defesacivil.rs.gov.br/monitoramento-radar-meteorologico"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="shrink-0 px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-xl flex items-center gap-1.5 transition"
+                className="shrink-0 px-3 py-2 bg-nc-rio hover:bg-nc-rio text-nc-branco text-xs font-semibold rounded-xl flex items-center gap-1.5 transition"
               >
                 <span>Abrir Radar</span>
                 <ExternalLink size={12} />
@@ -497,11 +497,11 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
           </div>
         )}
 
-        <div className="mt-5 pt-3 border-t border-gray-100 flex items-center justify-between text-[10px] text-gray-400">
+        <div className="mt-5 pt-3 border-t border-nc-papel flex items-center justify-between text-[10px] text-nc-sec">
           <span>Fontes diretas: Open-Meteo, NOAA GOES-19, INMET & Defesa Civil RS</span>
           <button
             onClick={onClose}
-            className="text-blue-600 hover:text-blue-800 font-bold"
+            className="text-nc-rio hover:text-nc-rio font-bold"
           >
             Fechar
           </button>

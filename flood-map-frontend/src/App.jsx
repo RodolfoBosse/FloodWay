@@ -525,7 +525,7 @@ function App() {
 				onVoltarAoNivelReal={voltarAoNivelReal}
 				isSimulando={isSimulando}
 				setIsSimulando={setIsSimulando}
-				temperatura={dadosClima?.current?.temperature_2m !== undefined ? `${Math.round(dadosClima.current.temperature_2m)}°` : "20°"}
+				temperatura={dadosClima?.current?.temperature_2m !== undefined ? `${Math.round(dadosClima.current.temperature_2m)}°` : "—°"}
 				onAbrirClima={() => setModalClimaAberto(true)}
 				onAbrirAuth={() => { setMotivoAuth("alertas"); setModalAuthAberto(true); }}
 				usuario={usuario}

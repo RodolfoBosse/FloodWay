@@ -94,24 +94,24 @@ export default function AnalyticsDashboard({ onVoltar }) {
   if (!autenticado) {
     return (
       <div 
-        className="min-h-screen w-full bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-4 selection:bg-blue-600 selection:text-white"
+        className="min-h-screen w-full bg-nc-tinta text-nc-papel flex flex-col items-center justify-center p-4 selection:bg-nc-rio selection:text-nc-branco"
         style={{ touchAction: 'pan-y' }}
       >
-        <div className="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl space-y-6 animate-in fade-in zoom-in-95 duration-200">
+        <div className="w-full max-w-sm bg-nc-tinta border border-nc-tinta rounded-3xl p-6 sm:p-8 shadow-[5px_5px_0_rgba(4,48,63,.55)] space-y-6 animate-in fade-in zoom-in-95 duration-200">
           
           <div className="text-center space-y-2">
-            <div className="w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-500/20 text-blue-400 flex items-center justify-center mx-auto shadow-inner">
+            <div className="w-12 h-12 rounded-2xl bg-nc-rio/10 border border-nc-rio/20 text-nc-rio flex items-center justify-center mx-auto shadow-inner">
               <Lock className="w-6 h-6" />
             </div>
-            <h2 className="text-xl font-bold text-white tracking-tight">Painel Reservado</h2>
-            <p className="text-xs text-slate-400">
+            <h2 className="text-xl font-bold text-nc-branco tracking-tight">Painel Reservado</h2>
+            <p className="text-xs text-nc-sec">
               Digite a chave mestre de administrador para acessar a telemetria e o tráfego do Na Cota.
             </p>
           </div>
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="block text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-1.5">
+              <label className="block text-[11px] font-semibold text-nc-sec uppercase tracking-wider mb-1.5">
                 Senha de Acesso
               </label>
               <div className="relative">
@@ -121,14 +121,14 @@ export default function AnalyticsDashboard({ onVoltar }) {
                   onChange={(e) => setSenhaInput(e.target.value)}
                   placeholder="••••••••••••"
                   autoFocus
-                  className="w-full bg-slate-950/80 border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition font-mono"
+                  className="w-full bg-nc-tinta/80 border border-nc-tinta rounded-xl px-4 py-2.5 text-sm text-nc-branco placeholder-nc-texto focus:outline-none focus:border-nc-rio focus:ring-1 focus:ring-nc-rio transition font-mono"
                 />
-                <KeyRound className="w-4 h-4 text-slate-600 absolute right-3 top-3 pointer-events-none" />
+                <KeyRound className="w-4 h-4 text-nc-texto absolute right-3 top-3 pointer-events-none" />
               </div>
             </div>
 
             {erroLogin && (
-              <div className="flex items-center gap-2 p-2.5 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-xs animate-in fade-in">
+              <div className="flex items-center gap-2 p-2.5 rounded-xl bg-nc-inundacao/10 border border-nc-inundacao/20 text-nc-inundacao text-xs animate-in fade-in">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{erroLogin}</span>
               </div>
@@ -137,16 +137,16 @@ export default function AnalyticsDashboard({ onVoltar }) {
             <button
               type="submit"
               disabled={loadingLogin || !senhaInput}
-              className="w-full py-3 bg-blue-600 hover:bg-blue-500 active:scale-95 text-white font-bold text-xs rounded-xl shadow-lg shadow-blue-600/20 transition disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
+              className="w-full py-3 bg-nc-rio hover:bg-nc-rio active:scale-95 text-nc-branco font-bold text-xs rounded-xl shadow-lg shadow-nc-rio/20 transition disabled:opacity-50 cursor-pointer flex items-center justify-center gap-2"
             >
               {loadingLogin ? <RefreshCw className="w-4 h-4 animate-spin" /> : 'Desbloquear Painel'}
             </button>
           </form>
 
-          <div className="pt-2 text-center border-t border-slate-800/80">
+          <div className="pt-2 text-center border-t border-nc-tinta/80">
             <button
               onClick={onVoltar}
-              className="text-xs text-slate-500 hover:text-slate-300 transition flex items-center gap-1.5 mx-auto cursor-pointer"
+              className="text-xs text-nc-sec hover:text-nc-filete transition flex items-center gap-1.5 mx-auto cursor-pointer"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Voltar ao Na Cota</span>
@@ -160,32 +160,32 @@ export default function AnalyticsDashboard({ onVoltar }) {
 
   return (
     <div 
-      className="w-full min-h-screen bg-slate-900 text-slate-100 flex flex-col font-sans selection:bg-blue-600 selection:text-white"
+      className="w-full min-h-screen bg-nc-tinta text-nc-papel flex flex-col font-sans selection:bg-nc-rio selection:text-nc-branco"
       style={{ touchAction: 'auto' }}
     >
       
       {/* Barra de Topo do Painel */}
-      <header className="bg-slate-800/90 backdrop-blur-md border-b border-slate-700/60 sticky top-0 z-20 px-4 py-3.5">
+      <header className="bg-nc-tinta/90 backdrop-blur-md border-b border-nc-texto/60 sticky top-0 z-20 px-4 py-3.5">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
           
           <div className="flex items-center gap-3">
             <button
               onClick={onVoltar}
-              className="p-2 hover:bg-slate-700 rounded-xl transition text-slate-300 hover:text-white cursor-pointer"
+              className="p-2 hover:bg-nc-texto rounded-xl transition text-nc-filete hover:text-nc-branco cursor-pointer"
               title="Voltar ao mapa"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-base sm:text-lg font-bold text-white tracking-tight">
+                <h1 className="text-base sm:text-lg font-bold text-nc-branco tracking-tight">
                   Na Cota Analytics & Telemetria
                 </h1>
-                <span className="text-[10px] font-semibold bg-blue-500/20 text-blue-400 border border-blue-500/30 px-2 py-0.5 rounded-full">
+                <span className="text-[10px] font-semibold bg-nc-rio/20 text-nc-rio border border-nc-rio/30 px-2 py-0.5 rounded-full">
                   Admin Restrito
                 </span>
               </div>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-nc-sec">
                 Monitoramento de acessos, simulações de cota e adoção de rotas em tempo real
               </p>
             </div>
@@ -195,7 +195,7 @@ export default function AnalyticsDashboard({ onVoltar }) {
             <button
               onClick={() => carregarMetricas()}
               disabled={loading}
-              className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-700 hover:bg-slate-600 active:scale-95 text-xs font-semibold rounded-lg text-slate-200 transition cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-nc-texto hover:bg-nc-texto active:scale-95 text-xs font-semibold rounded-lg text-nc-filete transition cursor-pointer"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
               <span className="hidden sm:inline">Atualizar</span>
@@ -205,7 +205,7 @@ export default function AnalyticsDashboard({ onVoltar }) {
                 sessionStorage.removeItem(ADMIN_STORAGE_KEY);
                 setAutenticado(false);
               }}
-              className="px-2.5 py-1.5 text-xs font-semibold text-slate-400 hover:text-red-400 hover:bg-slate-700/50 rounded-lg transition cursor-pointer"
+              className="px-2.5 py-1.5 text-xs font-semibold text-nc-sec hover:text-nc-inundacao hover:bg-nc-texto/50 rounded-lg transition cursor-pointer"
               title="Bloquear painel"
             >
               Bloquear
@@ -219,13 +219,13 @@ export default function AnalyticsDashboard({ onVoltar }) {
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-6">
 
         {/* Abas */}
-        <div className="flex items-center gap-2 border-b border-slate-800 pb-2 overflow-x-auto">
+        <div className="flex items-center gap-2 border-b border-nc-tinta pb-2 overflow-x-auto">
           <button
             onClick={() => setAbaAtiva('visao_geral')}
             className={`px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition whitespace-nowrap cursor-pointer ${
               abaAtiva === 'visao_geral'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+                ? 'bg-nc-rio text-nc-branco shadow-sm'
+                : 'text-nc-sec hover:text-nc-filete hover:bg-nc-tinta'
             }`}
           >
             Visão Geral & Dispositivos
@@ -234,8 +234,8 @@ export default function AnalyticsDashboard({ onVoltar }) {
             onClick={() => setAbaAtiva('simulacoes')}
             className={`px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition whitespace-nowrap cursor-pointer ${
               abaAtiva === 'simulacoes'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+                ? 'bg-nc-rio text-nc-branco shadow-sm'
+                : 'text-nc-sec hover:text-nc-filete hover:bg-nc-tinta'
             }`}
           >
             Comportamento & Cotas Simuladas
@@ -244,8 +244,8 @@ export default function AnalyticsDashboard({ onVoltar }) {
             onClick={() => setAbaAtiva('eventos')}
             className={`px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition whitespace-nowrap cursor-pointer ${
               abaAtiva === 'eventos'
-                ? 'bg-blue-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+                ? 'bg-nc-rio text-nc-branco shadow-sm'
+                : 'text-nc-sec hover:text-nc-filete hover:bg-nc-tinta'
             }`}
           >
             Feed de Telemetria (Logs)
@@ -254,8 +254,8 @@ export default function AnalyticsDashboard({ onVoltar }) {
             onClick={() => setAbaAtiva('demografia')}
             className={`px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition whitespace-nowrap cursor-pointer ${
               abaAtiva === 'demografia'
-                ? 'bg-purple-600 text-white shadow-sm'
-                : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800'
+                ? 'bg-nc-rio text-nc-branco shadow-sm'
+                : 'text-nc-sec hover:text-nc-filete hover:bg-nc-tinta'
             }`}
           >
             👥 Perfil & Demografia (Idade/Gênero)
@@ -265,61 +265,61 @@ export default function AnalyticsDashboard({ onVoltar }) {
         {/* Cartões de Indicadores Chave (KPIs) */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
           
-          <div className="bg-slate-800/90 border border-slate-700/60 rounded-2xl p-4 flex flex-col justify-between shadow-lg">
-            <div className="flex items-center justify-between text-slate-400">
+          <div className="bg-nc-tinta/90 border border-nc-texto/60 rounded-2xl p-4 flex flex-col justify-between shadow-lg">
+            <div className="flex items-center justify-between text-nc-sec">
               <span className="text-xs font-medium">Eventos Rastreados</span>
-              <Activity className="w-4 h-4 text-blue-400" />
+              <Activity className="w-4 h-4 text-nc-rio" />
             </div>
             <div className="mt-2">
-              <p className="text-2xl sm:text-3xl font-extrabold text-white">
+              <p className="text-2xl sm:text-3xl font-extrabold text-nc-branco">
                 {metricas?.resumo?.totalEventos || '--'}
               </p>
-              <p className="text-[11px] text-emerald-400 mt-0.5 flex items-center gap-1">
+              <p className="text-[11px] text-nc-normal mt-0.5 flex items-center gap-1">
                 <span>↑ Em tempo real</span>
               </p>
             </div>
           </div>
 
-          <div className="bg-slate-800/90 border border-slate-700/60 rounded-2xl p-4 flex flex-col justify-between shadow-lg">
-            <div className="flex items-center justify-between text-slate-400">
+          <div className="bg-nc-tinta/90 border border-nc-texto/60 rounded-2xl p-4 flex flex-col justify-between shadow-lg">
+            <div className="flex items-center justify-between text-nc-sec">
               <span className="text-xs font-medium">Usuários Estimados</span>
-              <Users className="w-4 h-4 text-cyan-400" />
+              <Users className="w-4 h-4 text-nc-rio" />
             </div>
             <div className="mt-2">
-              <p className="text-2xl sm:text-3xl font-extrabold text-white">
+              <p className="text-2xl sm:text-3xl font-extrabold text-nc-branco">
                 {metricas?.resumo?.usuariosEstimados || '--'}
               </p>
-              <p className="text-[11px] text-slate-400 mt-0.5">
+              <p className="text-[11px] text-nc-sec mt-0.5">
                 Baseado em client_id
               </p>
             </div>
           </div>
 
-          <div className="bg-slate-800/90 border border-slate-700/60 rounded-2xl p-4 flex flex-col justify-between shadow-lg">
-            <div className="flex items-center justify-between text-slate-400">
+          <div className="bg-nc-tinta/90 border border-nc-texto/60 rounded-2xl p-4 flex flex-col justify-between shadow-lg">
+            <div className="flex items-center justify-between text-nc-sec">
               <span className="text-xs font-medium">Instalações PWA Ativas</span>
-              <Smartphone className="w-4 h-4 text-amber-400" />
+              <Smartphone className="w-4 h-4 text-nc-atencao" />
             </div>
             <div className="mt-2">
-              <p className="text-2xl sm:text-3xl font-extrabold text-white">
+              <p className="text-2xl sm:text-3xl font-extrabold text-nc-branco">
                 {metricas?.resumo?.pwaInstalados || '--'}
               </p>
-              <p className="text-[11px] text-amber-400/90 mt-0.5">
+              <p className="text-[11px] text-nc-atencao/90 mt-0.5">
                 {metricas?.resumo?.taxaPWA || '0%'} do total de acessos
               </p>
             </div>
           </div>
 
-          <div className="bg-slate-800/90 border border-slate-700/60 rounded-2xl p-4 flex flex-col justify-between shadow-lg">
-            <div className="flex items-center justify-between text-slate-400">
+          <div className="bg-nc-tinta/90 border border-nc-texto/60 rounded-2xl p-4 flex flex-col justify-between shadow-lg">
+            <div className="flex items-center justify-between text-nc-sec">
               <span className="text-xs font-medium">Conformidade LGPD</span>
-              <ShieldCheck className="w-4 h-4 text-emerald-400" />
+              <ShieldCheck className="w-4 h-4 text-nc-normal" />
             </div>
             <div className="mt-2">
-              <p className="text-xl sm:text-2xl font-extrabold text-emerald-300">
+              <p className="text-xl sm:text-2xl font-extrabold text-[#a9d3ae]">
                 100% Opt-in
               </p>
-              <p className="text-[11px] text-slate-400 mt-0.5">
+              <p className="text-[11px] text-nc-sec mt-0.5">
                 Banner de cookies ativo
               </p>
             </div>
@@ -332,12 +332,12 @@ export default function AnalyticsDashboard({ onVoltar }) {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             
             {/* Gráfico 1: Acessos por Tela / Página */}
-            <div className="bg-slate-800/80 border border-slate-700/60 rounded-2xl p-5 shadow-lg flex flex-col">
-              <h3 className="text-sm font-bold text-white mb-1 flex items-center gap-2">
-                <Layers className="w-4 h-4 text-blue-400" />
+            <div className="bg-nc-tinta/80 border border-nc-texto/60 rounded-2xl p-5 shadow-lg flex flex-col">
+              <h3 className="text-sm font-bold text-nc-branco mb-1 flex items-center gap-2">
+                <Layers className="w-4 h-4 text-nc-rio" />
                 Acessos por Tela e Seção
               </h3>
-              <p className="text-xs text-slate-400 mb-4">
+              <p className="text-xs text-nc-sec mb-4">
                 Distribuição de navegação entre o Portal Editorial e o Mapa Interativo
               </p>
               <div className="h-64 w-full">
@@ -356,12 +356,12 @@ export default function AnalyticsDashboard({ onVoltar }) {
             </div>
 
             {/* Gráfico 2: Sistemas Operacionais & Dispositivos */}
-            <div className="bg-slate-800/80 border border-slate-700/60 rounded-2xl p-5 shadow-lg flex flex-col">
-              <h3 className="text-sm font-bold text-white mb-1 flex items-center gap-2">
-                <Smartphone className="w-4 h-4 text-emerald-400" />
+            <div className="bg-nc-tinta/80 border border-nc-texto/60 rounded-2xl p-5 shadow-lg flex flex-col">
+              <h3 className="text-sm font-bold text-nc-branco mb-1 flex items-center gap-2">
+                <Smartphone className="w-4 h-4 text-nc-normal" />
                 Distribuição de Dispositivos (OS)
               </h3>
-              <p className="text-xs text-slate-400 mb-4">
+              <p className="text-xs text-nc-sec mb-4">
                 Proporção de acessos via Mobile (Android/iOS) vs Desktop (Windows/macOS)
               </p>
               <div className="h-64 w-full flex items-center justify-center">
@@ -395,14 +395,14 @@ export default function AnalyticsDashboard({ onVoltar }) {
         {/* Conteúdo da Aba: Simulações & Comportamento */}
         {abaAtiva === 'simulacoes' && (
           <div className="space-y-6">
-            <div className="bg-slate-800/80 border border-slate-700/60 rounded-2xl p-5 shadow-lg">
+            <div className="bg-nc-tinta/80 border border-nc-texto/60 rounded-2xl p-5 shadow-lg">
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <h3 className="text-sm sm:text-base font-bold text-white flex items-center gap-2">
-                    <Gauge className="w-4 h-4 text-amber-400" />
+                  <h3 className="text-sm sm:text-base font-bold text-nc-branco flex items-center gap-2">
+                    <Gauge className="w-4 h-4 text-nc-atencao" />
                     Cotas Mais Testadas no Simulador de Enchente
                   </h3>
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <p className="text-xs text-nc-sec mt-0.5">
                     Revela o nível de preocupação e cenários de cheia que os cidadãos de Lajeado estão prevenindo
                   </p>
                 </div>
@@ -431,11 +431,11 @@ export default function AnalyticsDashboard({ onVoltar }) {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               
               {/* Gráfico 1: Faixas Etárias */}
-              <div className="bg-slate-800/80 border border-slate-700/60 rounded-2xl p-5 shadow-lg">
-                <h3 className="text-sm sm:text-base font-bold text-white mb-1 flex items-center gap-2">
+              <div className="bg-nc-tinta/80 border border-nc-texto/60 rounded-2xl p-5 shadow-lg">
+                <h3 className="text-sm sm:text-base font-bold text-nc-branco mb-1 flex items-center gap-2">
                   <span>🎂</span> Distribuição por Faixa Etária
                 </h3>
-                <p className="text-xs text-slate-400 mb-4">
+                <p className="text-xs text-nc-sec mb-4">
                   Idades informadas pelos moradores no perfil comunitário e rastreadas via GA4 Signals
                 </p>
 
@@ -457,11 +457,11 @@ export default function AnalyticsDashboard({ onVoltar }) {
               </div>
 
               {/* Gráfico 2: Proporção por Gênero */}
-              <div className="bg-slate-800/80 border border-slate-700/60 rounded-2xl p-5 shadow-lg">
-                <h3 className="text-sm sm:text-base font-bold text-white mb-1 flex items-center gap-2">
+              <div className="bg-nc-tinta/80 border border-nc-texto/60 rounded-2xl p-5 shadow-lg">
+                <h3 className="text-sm sm:text-base font-bold text-nc-branco mb-1 flex items-center gap-2">
                   <span>⚧️</span> Proporção por Gênero
                 </h3>
-                <p className="text-xs text-slate-400 mb-4">
+                <p className="text-xs text-nc-sec mb-4">
                   Público atendido entre moradores e socorristas
                 </p>
 
@@ -494,12 +494,12 @@ export default function AnalyticsDashboard({ onVoltar }) {
             </div>
 
             {/* Banner de Integração com Google Analytics 4 */}
-            <div className="bg-gradient-to-r from-blue-900/40 via-purple-900/30 to-slate-900 p-5 rounded-2xl border border-blue-500/30 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="bg-gradient-to-r from-nc-rio/40 via-nc-rio/30 to-nc-tinta p-5 rounded-2xl border border-nc-rio/30 flex flex-col sm:flex-row items-center justify-between gap-4">
               <div>
-                <h4 className="text-sm font-bold text-white flex items-center gap-2">
+                <h4 className="text-sm font-bold text-nc-branco flex items-center gap-2">
                   <span>⚡</span> Google Analytics 4 (GA4 Signals) Ativo
                 </h4>
-                <p className="text-xs text-slate-300 mt-1 max-w-2xl">
+                <p className="text-xs text-nc-filete mt-1 max-w-2xl">
                   A tag de mensuração do Google Analytics está instalada e configurada com <strong>allow_google_signals: true</strong>. Relatórios detalhados com inferência de idade e afinidades de interesse podem ser acessados diretamente em tempo real pelo console do GA4 sem custos.
                 </p>
               </div>
@@ -507,7 +507,7 @@ export default function AnalyticsDashboard({ onVoltar }) {
                 href="https://analytics.google.com/"
                 target="_blank"
                 rel="noreferrer"
-                className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-xl shadow-md transition whitespace-nowrap active:scale-95"
+                className="px-4 py-2 bg-nc-rio hover:bg-nc-rio text-nc-branco font-bold text-xs rounded-xl shadow-md transition whitespace-nowrap active:scale-95"
               >
                 Abrir Console GA4 ↗
               </a>
@@ -517,18 +517,18 @@ export default function AnalyticsDashboard({ onVoltar }) {
 
         {/* Conteúdo da Aba: Eventos em Tempo Real (Logs) */}
         {abaAtiva === 'eventos' && (
-          <div className="bg-slate-800/80 border border-slate-700/60 rounded-2xl p-5 shadow-lg">
-            <h3 className="text-sm sm:text-base font-bold text-white mb-1 flex items-center gap-2">
-              <Activity className="w-4 h-4 text-cyan-400" />
+          <div className="bg-nc-tinta/80 border border-nc-texto/60 rounded-2xl p-5 shadow-lg">
+            <h3 className="text-sm sm:text-base font-bold text-nc-branco mb-1 flex items-center gap-2">
+              <Activity className="w-4 h-4 text-nc-rio" />
               Feed Recente de Telemetria Anônima
             </h3>
-            <p className="text-xs text-slate-400 mb-4">
+            <p className="text-xs text-nc-sec mb-4">
               Últimas interações registradas no frontend com localização aproximada via Vercel Edge
             </p>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs text-slate-300">
-                <thead className="bg-slate-900/60 text-slate-400 uppercase font-semibold text-[10px] tracking-wider border-b border-slate-700">
+              <table className="w-full text-left text-xs text-nc-filete">
+                <thead className="bg-nc-tinta/60 text-nc-sec uppercase font-semibold text-[10px] tracking-wider border-b border-nc-texto">
                   <tr>
                     <th className="py-2.5 px-3">Horário</th>
                     <th className="py-2.5 px-3">Evento</th>
@@ -537,31 +537,31 @@ export default function AnalyticsDashboard({ onVoltar }) {
                     <th className="py-2.5 px-3">Detalhes</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800 font-mono">
+                <tbody className="divide-y divide-nc-tinta font-mono">
                   {(metricas?.ultimosEventos && metricas.ultimosEventos.length > 0) ? (
                     metricas.ultimosEventos.map((evt, idx) => (
-                      <tr key={idx} className="hover:bg-slate-700/30 transition">
-                        <td className="py-2 px-3 text-slate-400">
+                      <tr key={idx} className="hover:bg-nc-texto/30 transition">
+                        <td className="py-2 px-3 text-nc-sec">
                           {evt.timestamp ? new Date(evt.timestamp).toLocaleTimeString('pt-BR') : '--'}
                         </td>
-                        <td className="py-2 px-3 font-semibold text-blue-400">
+                        <td className="py-2 px-3 font-semibold text-nc-rio">
                           {evt.event_type}
                         </td>
-                        <td className="py-2 px-3 text-slate-300">
+                        <td className="py-2 px-3 text-nc-filete">
                           {evt.device?.os || 'Outro'} ({evt.device?.browser || 'Web'})
-                          {evt.device?.isPWA && <span className="ml-1.5 text-[10px] bg-emerald-500/20 text-emerald-400 px-1 py-0.5 rounded">PWA</span>}
+                          {evt.device?.isPWA && <span className="ml-1.5 text-[10px] bg-nc-normal/20 text-nc-normal px-1 py-0.5 rounded">PWA</span>}
                         </td>
-                        <td className="py-2 px-3 text-slate-300">
+                        <td className="py-2 px-3 text-nc-filete">
                           {evt.geo ? `${evt.geo.city}/${evt.geo.region}` : 'Lajeado/RS'}
                         </td>
-                        <td className="py-2 px-3 text-slate-400 truncate max-w-xs">
+                        <td className="py-2 px-3 text-nc-sec truncate max-w-xs">
                           {JSON.stringify(evt.data || {})}
                         </td>
                       </tr>
                     ))
                   ) : (
                     <tr>
-                      <td colSpan="5" className="py-6 text-center text-slate-500">
+                      <td colSpan="5" className="py-6 text-center text-nc-sec">
                         Nenhum evento registrado no buffer ainda nesta sessão. Os acessos ao site serão listados aqui.
                       </td>
                     </tr>

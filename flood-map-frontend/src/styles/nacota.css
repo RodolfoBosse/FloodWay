@@ -121,6 +121,13 @@ body{
   border-radius:18px;box-shadow:4px 4px 0 rgba(11,122,107,.75)}
 .nc-secao{background:var(--branco);border:1.5px solid var(--filete);border-radius:16px}
 
+/* Folha/modal (clima, login, perfil): papel branco quente, borda tinta,
+   sombra curta seca, topo com filete em latão — mesmo sistema do mapa */
+.nc-folha{background:var(--branco);color:var(--texto);
+  border:1.5px solid var(--tinta);border-top:4px solid var(--latao);
+  border-radius:22px 22px 0 0;box-shadow:5px 5px 0 rgba(4,48,63,.55)}
+@media (min-width:640px){.nc-folha{border-radius:18px}}
+
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
