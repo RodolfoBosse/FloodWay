@@ -56,9 +56,26 @@
           "value": "public, max-age=0, must-revalidate"
         }
       ]
+    },
+    {
+      "source": "/widget.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
     }
   ],
   "rewrites": [
+    {
+      "source": "/widget",
+      "destination": "/widget.html"
+    },
+    {
+      "source": "/nivel",
+      "destination": "/widget.html"
+    },
     {
       "source": "/api/analytics/stats",
       "destination": "/api/telemetria"

@@ -3,6 +3,8 @@
   "short_name": "Na Cota",
   "description": "Tá quanto o rio? Olha na cota. Nível do Rio Taquari, chuva e rotas seguras em Lajeado e Estrela.",
   "start_url": "/",
+  "id": "/",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#f4f8f7",
   "theme_color": "#06406e",
@@ -31,6 +33,50 @@
       "type": "image/svg+xml",
       "sizes": "any",
       "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Rio hoje: nível e previsão",
+      "short_name": "Rio hoje",
+      "description": "Nível atual do Rio Taquari e previsão do dia",
+      "url": "/widget.html?origem=atalho",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
+        }
+      ]
+    },
+    {
+      "name": "Mapa e rotas",
+      "short_name": "Mapa",
+      "description": "Mapa de cotas e rotas em Lajeado e Estrela",
+      "url": "/mapa?origem=atalho",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
+        }
+      ]
+    },
+    {
+      "name": "Na Cota completo",
+      "short_name": "Na Cota",
+      "description": "Página inicial completa do Na Cota",
+      "url": "/?origem=atalho",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png",
+          "purpose": "any"
+        }
+      ]
     }
   ]
 }

@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Rio hoje — Na Cota</title>
+<meta name="description" content="Nível atual do Rio Taquari e previsão do dia em Lajeado, em uma tela leve para a tela inicial do celular." />
+<link rel="manifest" href="/manifest-widget.json" />
+<meta name="theme-color" content="#06406e" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Rio hoje" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
+<style>
+  :root{--azul:#06406e;--azul2:#0b5f8a;--fundo:#f4f8f7;--texto:#173042;--muted:#5b7183;--linha:#d7e4e8;--ok:#177245;--atencao:#b7791f;--alerta:#c2410c;--inundacao:#b42318}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--fundo);color:var(--texto)}
+  main{max-width:480px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 18px 28px}
+  header{display:flex;align-items:center;gap:12px;margin-bottom:18px}
+  header img{width:48px;height:48px;border-radius:12px}
+  header h1{font-size:22px;margin:0;color:var(--azul)}
+  header p{margin:2px 0 0;color:var(--muted);font-size:14px}
+  section{background:#fff;border:1px solid var(--linha);border-radius:18px;padding:20px;margin-bottom:14px}
+  .rotulo{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .nivel{font-size:64px;line-height:1;font-weight:800;color:var(--azul);margin:10px 0 4px;font-variant-numeric:tabular-nums}
+  .nivel small{font-size:26px;font-weight:700}
+  .situacao{display:inline-block;font-weight:800;font-size:17px;margin:6px 0}
+  .ok{color:var(--ok)}.atencao{color:var(--atencao)}.alerta{color:var(--alerta)}.inundacao{color:var(--inundacao)}
+  .detalhe{color:var(--muted);font-size:15px;line-height:1.5;margin:4px 0}
+  .aviso{background:#fff7e6;border:1px solid #ecd9a8;color:#6b4e12;border-radius:12px;padding:12px 14px;font-size:14px;line-height:1.45;margin-top:12px}
+  .regua{height:10px;background:#e3edf0;border-radius:99px;position:relative;margin:18px 0 6px}
+  .regua i{position:absolute;left:0;top:0;bottom:0;border-radius:99px;background:var(--azul2);max-width:100%}
+  .marcas{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+  .previsao{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px}
+  .previsao b{display:block;font-size:26px;color:var(--azul);font-variant-numeric:tabular-nums}
+  .previsao span{font-size:13px;color:var(--muted)}
+  .condicao{font-size:20px;font-weight:800;margin-top:8px}
+  button,a.botao{display:block;width:100%;border:0;border-radius:14px;padding:15px;font-size:16px;font-weight:800;text-align:center;text-decoration:none;cursor:pointer}
+  #instalar{background:var(--azul);color:#fff;margin-bottom:10px;display:none}
+  #atualizar{background:#e7f0f3;color:var(--azul)}
+  a.botao{background:#fff;border:1px solid var(--linha);color:var(--azul);margin-top:10px}
+  details{font-size:14px;color:var(--muted);line-height:1.55;margin-top:16px}
+  summary{font-weight:800;color:var(--azul);cursor:pointer}
+  footer{font-size:12px;color:var(--muted);line-height:1.5;margin-top:16px}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <img src="/icon-192.png" alt="" />
+    <div><h1>Rio hoje</h1><p>Na Cota · Lajeado e Estrela</p></div>
+  </header>
+
+  <section aria-live="polite">
+    <div class="rotulo">Nível do Rio Taquari</div>
+    <div class="nivel" id="nivel">—</div>
+    <div class="situacao" id="situacao">Buscando a leitura oficial…</div>
+    <p class="detalhe" id="tendencia"></p>
+    <p class="detalhe" id="horario"></p>
+    <div class="regua" aria-hidden="true"><i id="barra" style="width:0"></i></div>
+    <div class="marcas"><span>0 m</span><span>15 m Atenção</span><span>17 m Alerta</span><span>19 m Inundação</span></div>
+    <div class="aviso" id="aviso" hidden></div>
+  </section>
+
+  <section aria-live="polite">
+    <div class="rotulo">Previsão de hoje · Lajeado</div>
+    <div class="condicao" id="condicao">Buscando a previsão…</div>
+    <div class="previsao">
+      <div><span>Temperatura</span><b id="temperatura">—</b><span id="minmax"></span></div>
+      <div><span>Chuva prevista hoje</span><b id="chuva">—</b><span id="probchuva"></span></div>
+    </div>
+  </section>
+
+  <button id="instalar" type="button">Adicionar à tela inicial</button>
+  <button id="atualizar" type="button">Atualizar agora</button>
+  <a class="botao" href="/mapa">Abrir mapa e rotas</a>
+  <a class="botao" href="/">Abrir o Na Cota completo</a>
+
+  <details>
+    <summary>Como deixar na tela inicial</summary>
+    <p><strong>Android (Chrome):</strong> toque em “Adicionar à tela inicial” acima, se aparecer. Se não aparecer, abra o menu ⋮ do navegador e escolha “Adicionar à tela inicial” ou “Instalar app”. O ícone “Rio hoje” abre direto nesta tela.</p>
+    <p><strong>iPhone (Safari):</strong> toque em Compartilhar e depois em “Adicionar à Tela de Início”.</p>
+    <p>Segurando o ícone do Na Cota no Android, também aparece o atalho “Rio hoje”.</p>
+  </details>
+
+  <footer>
+    Nível: ANA/SGB, estação Porto de Estrela (86879300), com o horário da leitura. Previsão: Open-Meteo para Lajeado, a mesma fonte já usada no Na Cota. Sem leitura ou sem previsão, esta tela diz que não há dado — não inventa número.
+  </footer>
+</main>
+<script>
+(function () {
+  var LIMIARES = { atencao: 15, alerta: 17, inundacao: 19 };
+  var $ = function (id) { return document.getElementById(id); };
+  var fmt = function (v, casas) {
+    return Number(v).toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
+  };
+  var numero = function (v) {
+    if (v === null || v === undefined || v === '') return null;
+    var n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  };
+
+  function situacao(nivel) {
+    if (nivel >= LIMIARES.inundacao) return { texto: 'Inundação', classe: 'inundacao' };
+    if (nivel >= LIMIARES.alerta) return { texto: 'Alerta', classe: 'alerta' };
+    if (nivel >= LIMIARES.atencao) return { texto: 'Atenção', classe: 'atencao' };
+    return { texto: 'Normal', classe: 'ok' };
+  }
+
+  function distancia(nivel) {
+    if (nivel < LIMIARES.atencao) return fmt(LIMIARES.atencao - nivel, 2) + ' m abaixo da cota de Atenção (15 m).';
+    if (nivel < LIMIARES.alerta) return fmt(LIMIARES.alerta - nivel, 2) + ' m abaixo da cota de Alerta (17 m).';
+    if (nivel < LIMIARES.inundacao) return fmt(LIMIARES.inundacao - nivel, 2) + ' m abaixo da cota de Inundação (19 m).';
+    return 'Acima da cota de Inundação (19 m). Siga as orientações da Defesa Civil.';
+  }
+
+  function idade(minutos) {
+    var m = numero(minutos);
+    if (m === null) return '';
+    if (m < 60) return 'há ' + Math.round(m) + ' min';
+    var h = Math.floor(m / 60);
+    var resto = Math.round(m % 60);
+    return 'há ' + h + 'h' + (resto ? String(resto).padStart(2, '0') : '');
+  }
+
+  function horarioLeitura(dataLeitura) {
+    if (!dataLeitura) return '';
+    var p = String(dataLeitura).slice(0, 16).split(' ');
+    if (p.length !== 2) return String(dataLeitura);
+    var d = p[0].split('-');
+    return d[2] + '/' + d[1] + ' às ' + p[1];
+  }
+
+  function mostrarCota(cota, guardada) {
+    var nivel = numero(cota && (cota.nivel !== undefined ? cota.nivel : cota.cota_atual));
+    var aviso = $('aviso');
+    if (nivel === null) {
+      $('nivel').textContent = '—';
+      $('situacao').textContent = 'Sem leitura oficial agora';
+      $('situacao').className = 'situacao alerta';
+      $('tendencia').textContent = '';
+      $('horario').textContent = 'A estação Porto de Estrela (86879300) não respondeu. Nenhum nível é exibido sem fonte.';
+      $('barra').style.width = '0';
+      aviso.hidden = true;
+      return;
+    }
+    var s = situacao(nivel);
+    $('nivel').innerHTML = fmt(nivel, 2) + ' <small>m</small>';
+    $('situacao').textContent = s.texto;
+    $('situacao').className = 'situacao ' + s.classe;
+    var velha = Boolean(cota.leitura_desatualizada || cota.estacao_offline);
+    $('tendencia').textContent = velha
+      ? distancia(nivel)
+      : ((cota.velocidade_formatada ? cota.velocidade_formatada.replace(/^[▲▼⏸]\s*/, '') + '. ' : '') + distancia(nivel));
+    $('horario').textContent =
+      'Leitura de ' + horarioLeitura(cota.data_leitura) +
+      (idade(cota.minutos_atras) ? ' (' + idade(cota.minutos_atras) + ')' : '') +
+      ' · ' + (cota.fonte || 'ANA/SGB — estação Porto de Estrela (86879300)');
+    $('barra').style.width = Math.min(100, Math.max(0, nivel / LIMIARES.inundacao * 100)) + '%';
+    if (guardada) {
+      aviso.hidden = false;
+      aviso.textContent = 'Sem conexão com a fonte agora: esta é a última leitura guardada neste aparelho, com o horário original acima.';
+    } else if (velha) {
+      aviso.hidden = false;
+      aviso.textContent = 'Leitura antiga: a estação não transmitiu recentemente. O nível acima é o último adquirido, não uma estimativa de agora.';
+    } else {
+      aviso.hidden = true;
+    }
+  }
+
+  function carregarCota() {
+    return fetch('/api/cota', { headers: { Accept: 'application/json' } })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, json: j }; }); })
+      .then(function (res) {
+        if (res.ok && numero(res.json.nivel) !== null) {
+          try { localStorage.setItem('nacota_widget_ultima_leitura', JSON.stringify(res.json)); } catch (e) {}
+          mostrarCota(res.json, false);
+        } else {
+          throw new Error('sem leitura');
+        }
+      })
+      .catch(function () {
+        var guardada = null;
+        try { guardada = JSON.parse(localStorage.getItem('nacota_widget_ultima_leitura') || 'null'); } catch (e) {}
+        mostrarCota(guardada, Boolean(guardada));
+      });
+  }
+
+  function descricaoTempo(code) {
+    if (code === 0) return 'Céu limpo';
+    if (code === 1 || code === 2) return 'Parcialmente nublado';
+    if (code === 3) return 'Nublado';
+    if ([45, 48].indexOf(code) >= 0) return 'Névoa';
+    if ([51, 53, 55].indexOf(code) >= 0) return 'Garoa';
+    if ([61, 63, 65].indexOf(code) >= 0) return 'Chuva';
+    if ([80, 81, 82].indexOf(code) >= 0) return 'Pancadas de chuva';
+    if ([95, 96, 99].indexOf(code) >= 0) return 'Tempestade com trovoadas';
+    return 'Condição sem descrição';
+  }
+
+  function carregarPrevisao() {
+    // Mesma fonte e coordenada de Lajeado já usadas no app (App.jsx).
+    var url = 'https://api.open-meteo.com/v1/forecast?latitude=-29.4669&longitude=-51.9611' +
+      '&current=temperature_2m,weather_code' +
+      '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max' +
+      '&timezone=America%2FSao_Paulo&forecast_days=1';
+    return fetch(url, { headers: { Accept: 'application/json' } })
+      .then(function (r) { if (!r.ok) throw new Error('previsao'); return r.json(); })
+      .then(function (j) {
+        var daily = j.daily || {};
+        var atual = numero(j.current && j.current.temperature_2m);
+        var maxima = numero(daily.temperature_2m_max && daily.temperature_2m_max[0]);
+        var minima = numero(daily.temperature_2m_min && daily.temperature_2m_min[0]);
+        var chuva = numero(daily.precipitation_sum && daily.precipitation_sum[0]);
+        var prob = numero(daily.precipitation_probability_max && daily.precipitation_probability_max[0]);
+        var code = numero(daily.weather_code && daily.weather_code[0]);
+        if (maxima === null && minima === null && chuva === null) throw new Error('previsao vazia');
+        $('condicao').textContent = code === null ? 'Previsão de hoje' : descricaoTempo(code);
+        $('temperatura').textContent = atual === null ? '—' : Math.round(atual) + '°C';
+        $('minmax').textContent =
+          (minima === null ? '' : 'mín. ' + Math.round(minima) + '°') +
+          (minima !== null && maxima !== null ? ' · ' : '') +
+          (maxima === null ? '' : 'máx. ' + Math.round(maxima) + '°');
+        $('chuva').textContent = chuva === null ? '—' : fmt(chuva, 1) + ' mm';
+        $('probchuva').textContent = prob === null ? 'probabilidade sem dado' : 'probabilidade máxima de ' + Math.round(prob) + '%';
+      })
+      .catch(function () {
+        $('condicao').textContent = 'Previsão indisponível agora';
+        $('temperatura').textContent = '—';
+        $('minmax').textContent = '';
+        $('chuva').textContent = '—';
+        $('probchuva').textContent = 'a Open-Meteo não respondeu';
+      });
+  }
+
+  function atualizar() { carregarCota(); carregarPrevisao(); }
+  $('atualizar').addEventListener('click', atualizar);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) atualizar(); });
+  setInterval(atualizar, 5 * 60 * 1000);
+  atualizar();
+
+  var promptInstalar = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    promptInstalar = e;
+    $('instalar').style.display = 'block';
+  });
+  $('instalar').addEventListener('click', function () {
+    if (!promptInstalar) return;
+    promptInstalar.prompt();
+    promptInstalar.userChoice.then(function () {
+      promptInstalar = null;
+      $('instalar').style.display = 'none';
+    });
+  });
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(function () {});
+  }
+})();
+</script>
+</body>
+</html>

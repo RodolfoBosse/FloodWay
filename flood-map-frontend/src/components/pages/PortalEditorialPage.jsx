@@ -821,6 +821,10 @@ export default function PortalEditorialPage({
             <button onClick={onIniciarNavegacao} className="hover:text-blue-600 underline transition cursor-pointer">
               Mapa
             </button>
+            <span>•</span>
+            <a href="/widget.html" className="hover:text-blue-600 underline transition cursor-pointer">
+              Rio hoje na tela inicial
+            </a>
           </div>
           <span className="text-[11px] text-gray-400">
             © 2026 Na Cota • Plataforma de Prevenção e Rotas no Vale do Taquari
