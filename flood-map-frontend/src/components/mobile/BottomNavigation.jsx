@@ -1,5 +1,5 @@
 import React from "react";
-import { Compass, Route, SlidersHorizontal, BookOpen } from "lucide-react";
+import { Compass, Route, SlidersHorizontal, BookOpen, User } from "lucide-react";
 
 const BottomNavigation = ({
   abaAtiva = "mapa",
@@ -8,13 +8,15 @@ const BottomNavigation = ({
   onGraficosClick,
   onSimularClick,
   onInfoClick,
+  onContaClick,
+  usuario = null,
   isSimulando = false,
   painelRotaAberto = false,
 }) => {
   return (
     <div
       style={{ zIndex: 1200 }}
-      className="nc-nav fixed bottom-0 left-0 right-0 py-1.5 px-4 flex justify-center gap-2 sm:gap-10 items-center pointer-events-auto"
+      className="nc-nav fixed bottom-0 left-0 right-0 px-2 flex justify-around sm:justify-center sm:gap-10 items-center pointer-events-auto"
     >
       {/* 1. Mapa */}
       <button
@@ -50,6 +52,22 @@ const BottomNavigation = ({
       >
         <BookOpen size={21} strokeWidth={abaAtiva === "info" ? 2.2 : 1.7} />
         <span className="text-[11px] font-bold tracking-tight">Guia</span>
+      </button>
+
+      {/* 5. Conta (login/alertas — saíram do topo do mapa) */}
+      <button
+        onClick={onContaClick}
+        className="flex flex-col items-center gap-0.5 transition"
+        aria-label={usuario ? "Minha conta e alertas" : "Entrar ou criar conta"}
+      >
+        {usuario?.nome ? (
+          <span className="w-[21px] h-[21px] rounded-md bg-[#d8f651] text-[#04303f] text-[12px] font-extrabold flex items-center justify-center">
+            {usuario.nome.charAt(0).toUpperCase()}
+          </span>
+        ) : (
+          <User size={21} strokeWidth={1.7} />
+        )}
+        <span className="text-[11px] font-bold tracking-tight">Conta</span>
       </button>
     </div>
   );

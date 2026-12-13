@@ -625,27 +625,25 @@ const MetricsBottomSheet = ({
 	}, [ruas, nivelBanner]);
 	const temBloqueios = isInundacao && qtdBloqueios > 0;
 
-	// Expandido nunca sobe para baixo da barra de busca (top-3 + ~52px):
-	// reserva busca + respiro no topo e a navegação inferior (bottom-14).
+	// Alturas proporcionais à tela (dvh via innerHeight), nunca fixas em px:
+	// em celular baixo o painel encolhe e rola por dentro, sem cortar
+	// conteúdo atrás da navegação. Reserva o topo empilhado (busca+selo,
+	// ~150px) e a navegação inferior (--nc-nav-h, 64px).
 	const getMaxHeight = () =>
-		Math.max(getMidHeight(), Math.min(Math.round(window.innerHeight * 0.82), window.innerHeight - 140));
+		Math.max(getMidHeight(), window.innerHeight - 150 - 64);
 	const getMidHeight = () => {
-		if (abaAtiva === "rotas") return dadosRota ? 620 : 460;
-		if (abaAtiva === "simular") return 320;
-		// Recolhido precisa caber nível + régua + tendência + fonte sem rolagem
-		return Math.min(376, Math.max(336, Math.round(window.innerHeight * 0.52)));
+		const vh = window.innerHeight;
+		const teto = vh - 150 - 64;
+		if (abaAtiva === "rotas") return Math.min(teto, Math.max(380, Math.round(vh * (dadosRota ? 0.72 : 0.58))));
+		if (abaAtiva === "simular") return Math.min(teto, Math.max(360, Math.round(vh * 0.62)));
+		return Math.min(teto, Math.max(336, Math.round(vh * 0.48)));
 	};
 	const getMinHeight = () => 60;
 
 	// Ajusta a altura da barra suavemente ao trocar entre as abas ou gerar rota
 	useEffect(() => {
-		if (abaAtiva === "rotas") {
-			setCurrentHeight(dadosRota ? 620 : 460);
-		} else if (abaAtiva === "simular") {
-			setCurrentHeight(320);
-		} else {
-			setCurrentHeight(Math.min(376, Math.max(336, Math.round(window.innerHeight * 0.52))));
-		}
+		setCurrentHeight(getMidHeight());
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [abaAtiva, !!dadosRota]);
 
 	const abrirGoogleMaps = () => {
@@ -760,7 +758,7 @@ const MetricsBottomSheet = ({
 				<div
 					style={{
 						zIndex: 1150,
-						bottom: `${currentHeight + 46}px`,
+						bottom: `${currentHeight + 64}px`,
 						transition: isDragging
 							? "none"
 							: "bottom 0.25s cubic-bezier(0.16, 1, 0.3, 1)",
@@ -785,7 +783,7 @@ const MetricsBottomSheet = ({
 						? "none"
 						: "height 0.3s cubic-bezier(0.2, 0.8, 0.2, 1)",
 				}}
-				className="nc-painel fixed bottom-[62px] left-0 right-0 px-5 pt-1 pb-3 pointer-events-auto select-none overflow-hidden flex flex-col max-w-2xl mx-auto">
+				className="nc-painel fixed bottom-[64px] left-0 right-0 px-5 pt-1 pb-3 pointer-events-auto select-none overflow-hidden flex flex-col max-w-2xl mx-auto">
 				{/* ÁREA DE ARRASTO (HANDLE) */}
 				<div
 					onTouchStart={handleTouchStart}
@@ -846,7 +844,7 @@ const MetricsBottomSheet = ({
 
 				{/* MÉTRICAS PRINCIPAIS (ESTILO NOVO LAYOUT) */}
 				{!isMinimized && (
-					<div className={`flex-1 pr-1 flex flex-col gap-y-2.5 pt-0.5 ${abaAtiva === "mapa" && !isExpanded ? "overflow-hidden" : "overflow-y-auto"}`}>
+					<div className="flex-1 min-h-0 pr-1 pb-8 flex flex-col gap-y-2.5 pt-0.5 overflow-y-auto overscroll-contain">
 						{/* VISTA 1: MÉTRICAS (Aba Mapa) */}
 						{abaAtiva === "mapa" && (
 							<div className="flex flex-col gap-y-2 animate-in fade-in duration-300">
@@ -1205,7 +1203,7 @@ const MetricsBottomSheet = ({
 									</div>
 
 									{/* Botões de Precisão +/- 0.2m e Presets Rápidos */}
-									<div className="flex items-center justify-between gap-1.5 pt-0.5">
+									<div className="flex items-stretch justify-between gap-1.5 pt-0.5">
 										<button
 											type="button"
 											onClick={() => {
@@ -1221,7 +1219,7 @@ const MetricsBottomSheet = ({
 											<span className="text-[11px] font-semibold">0.2m</span>
 										</button>
 
-										<div className="flex items-center gap-1">
+										<div className="grid grid-cols-2 min-[420px]:grid-cols-4 gap-1 flex-1 min-w-0">
 											<button
 												onClick={() => {
 													triggerHaptic();

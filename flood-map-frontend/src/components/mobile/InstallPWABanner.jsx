@@ -78,7 +78,7 @@ export default function InstallPWABanner() {
   return (
     <div
       style={{ zIndex: 3200 }}
-      className="fixed top-[76px] left-3 right-3 sm:left-auto sm:right-4 sm:w-96 bg-[#04303f] text-white p-3.5 rounded-2xl border-[1.5px] border-[#04303f] shadow-[3px_3px_0_rgba(4,48,63,.5)] animate-in slide-in-from-top duration-300"
+      className="fixed top-[144px] left-3 right-3 sm:left-auto sm:right-4 sm:w-96 bg-[#04303f] text-white p-3.5 rounded-2xl border-[1.5px] border-[#04303f] shadow-[3px_3px_0_rgba(4,48,63,.5)] animate-in slide-in-from-top duration-300"
     >
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">

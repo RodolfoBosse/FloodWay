@@ -18,6 +18,7 @@ import TermosUsoPage from "./components/pages/TermosUsoPage";
 import PortalEditorialPage from "./components/pages/PortalEditorialPage";
 import { estimarCotaTerreno, carregarRuasCalibradasLajeado } from "./services/locaisLajeado";
 import { trackPageView, trackSimulacao } from "./services/telemetryTracker";
+import { Navigation, Layers } from "lucide-react";
 import { normalizarTendencia, comIdadeRecalculada, parseDataLeitura, LIMIARES_COTA, statusCota } from "./services/cotas";
 
 function App() {
@@ -101,6 +102,7 @@ function App() {
 	const [erroRota, setErroRota] = useState(null);
 	const [localizacaoGPS, setLocalizacaoGPS] = useState(null);
 	const [obtendoGPS, setObtendoGPS] = useState(false);
+	const [legendaAberta, setLegendaAberta] = useState(false);
 
 	const limparRota = () => {
 		setDadosRota(null);
@@ -433,42 +435,44 @@ function App() {
 				onGpsLoadingChange={(loading) => setObtendoGPS(loading)}
 			/>
 
-			{/* Selo da cota + legenda: mapa e cota sempre juntos, mesmo
-			    com o painel recolhido. Nível da leitura oficial; sem
-			    leitura, nenhum número é inventado. */}
-			<div className="absolute left-3 z-[1100] flex flex-col items-start gap-2 pointer-events-none" style={{ top: "76px" }}>
-				<div className="nc-cota-selo" aria-live="polite">
-					<div className="rotulo">{simulacaoAtiva && cotaSimulada != null ? "SIMULAÇÃO NO MAPA" : "RIO TAQUARI AGORA"}</div>
-					<div className="valor">
-						{(simulacaoAtiva && cotaSimulada != null ? Number(cotaSimulada) : cotaAtual?.nivel != null ? Number(cotaAtual.nivel) : null)?.toFixed(2).replace(".", ",") ?? "—"} <small>m</small>
+			{/* Topo em pilha única: busca, selo da cota e legenda empilhados
+			    no mesmo contêiner — sem offsets absolutos, nenhuma parte
+			    sobre a outra em qualquer altura de tela. Login/alertas
+			    vivem na navegação inferior ("Conta"); GPS ao lado do selo. */}
+			<div className="fixed top-3 left-3 right-3 z-[1200] max-w-md mx-auto flex flex-col gap-2 pointer-events-none">
+				<TopSearchBar
+					temRotaAtiva={!!dadosRota || !!pontoOrigem || !!pontoDestino}
+					onLimparRota={limparRota}
+					onBuscarClick={() => {
+						// Consulta de endereço e rota são livres, sem cadastro
+						setPainelRotaAberto(true);
+						setIsSimulando(false);
+					}}
+				/>
+				<div className="flex items-stretch gap-2">
+					<div className="nc-cota-selo flex-1 min-w-0 pointer-events-none" aria-live="polite">
+						<div className="flex items-baseline gap-2">
+							<span className="rotulo">{simulacaoAtiva && cotaSimulada != null ? "SIMULAÇÃO" : "RIO TAQUARI"}</span>
+							<span className="valor">
+								{(simulacaoAtiva && cotaSimulada != null ? Number(cotaSimulada) : cotaAtual?.nivel != null ? Number(cotaAtual.nivel) : null)?.toFixed(2).replace(".", ",") ?? "—"} <small>m</small>
+							</span>
+						</div>
+						<div className="situacao truncate">
+							{simulacaoAtiva && cotaSimulada != null
+								? `${statusCota(cotaSimulada)} na simulação · real ${cotaAtual?.nivel != null ? Number(cotaAtual.nivel).toFixed(2).replace(".", ",") + " m" : "sem leitura"}`
+								: cotaAtual?.nivel == null
+									? "aguardando leitura oficial"
+									: cotaAtual.estacao_offline || cotaAtual.leitura_desatualizada
+										? `${statusCota(cotaAtual.nivel)} · última leitura, confira o horário`
+										: statusCota(cotaAtual.nivel) === "Normal"
+											? `Normal · faltam ${(LIMIARES_COTA.atencao - cotaAtual.nivel).toFixed(2).replace(".", ",")} m p/ Atenção`
+											: `Cota de ${statusCota(cotaAtual.nivel)}`}
+						</div>
 					</div>
-					<div className="situacao">
-						{simulacaoAtiva && cotaSimulada != null
-							? `${statusCota(cotaSimulada)} na simulação · real ${cotaAtual?.nivel != null ? Number(cotaAtual.nivel).toFixed(2).replace(".", ",") + " m" : "sem leitura"}`
-							: cotaAtual?.nivel == null
-								? "aguardando leitura oficial"
-								: cotaAtual.estacao_offline || cotaAtual.leitura_desatualizada
-									? `${statusCota(cotaAtual.nivel)} · última leitura, confira o horário`
-									: statusCota(cotaAtual.nivel) === "Normal"
-										? `Normal · faltam ${(LIMIARES_COTA.atencao - cotaAtual.nivel).toFixed(2).replace(".", ",")} m p/ Atenção`
-										: `Cota de ${statusCota(cotaAtual.nivel)}`}
-					</div>
-				</div>
-				<div className="nc-legenda" aria-label="Legenda das ruas no mapa">
-					<div className="linha"><span className="traco" style={{ background: "#177245" }} /> sem bloqueio conhecido</div>
-					<div className="linha"><span className="traco" style={{ background: "#d97706" }} /> trecho incerto (±1,0 m)</div>
-					<div className="linha"><span className="traco tracejado" /> bloqueado neste nível</div>
-					<div className="linha"><span className="traco" style={{ background: "#8a958c" }} /> sem dado de cota</div>
-				</div>
-			</div>
-
-			{/* Barra de Pesquisa e Perfil Superior Fixa */}
-			<TopSearchBar
-				usuario={usuario}
-				temRotaAtiva={!!dadosRota || !!pontoOrigem || !!pontoDestino}
-				onLimparRota={limparRota}
-				obtendoGPS={obtendoGPS}
-				onGpsClick={() => {
+					<button
+						type="button"
+						disabled={obtendoGPS}
+				onClick={() => {
 					if (!("geolocation" in navigator)) {
 						alert("Geolocalização não é suportada pelo seu dispositivo.");
 						return;
@@ -490,27 +494,32 @@ function App() {
 						{ enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
 					);
 				}}
-				onBuscarClick={() => {
-					// Consulta de endereço e rota são livres, sem cadastro
-					setPainelRotaAberto(true);
-					setIsSimulando(false);
-				}}
-				onPerfilClick={() => {
-					if (usuario) {
-						setModalPerfilAberto(true);
-					} else {
-						setModalAuthAberto(true);
-					}
-				}}
-				onNotifClick={() => {
-					if (!usuario) {
-						setMotivoAuth("alertas");
-						setModalAuthAberto(true);
-					} else {
-						setModalPerfilAberto(true);
-					}
-				}}
-			/>
+						className={`nc-topo-btn pointer-events-auto ${obtendoGPS ? "ativo" : ""}`}
+						title="Minha Localização GPS"
+						aria-label="Minha Localização GPS"
+					>
+						<Navigation size={18} strokeWidth={1.9} className={obtendoGPS ? "animate-spin" : "transform rotate-45"} />
+					</button>
+					<button
+						type="button"
+						onClick={() => setLegendaAberta((v) => !v)}
+						className={`nc-topo-btn pointer-events-auto ${legendaAberta ? "ativo" : ""}`}
+						title="Legenda das ruas no mapa"
+						aria-label="Legenda das ruas no mapa"
+						aria-expanded={legendaAberta}
+					>
+						<Layers size={18} strokeWidth={1.9} />
+					</button>
+				</div>
+				{legendaAberta && (
+					<div className="nc-legenda pointer-events-none self-start" aria-label="Legenda das ruas no mapa">
+						<div className="linha"><span className="traco" style={{ background: "#177245" }} /> sem bloqueio conhecido</div>
+						<div className="linha"><span className="traco" style={{ background: "#d97706" }} /> trecho incerto (±1,0 m)</div>
+						<div className="linha"><span className="traco tracejado" /> bloqueado neste nível</div>
+						<div className="linha"><span className="traco" style={{ background: "#8a958c" }} /> sem dado de cota</div>
+					</div>
+				)}
+			</div>
 
 			{/* Painel Inferior Deslizante */}
 			<MetricsBottomSheet
@@ -589,6 +598,14 @@ function App() {
 					setIsSimulando(false);
 				}}
 				onInfoClick={() => irParaPagina("portal")}
+				usuario={usuario}
+				onContaClick={() => {
+					if (usuario) {
+						setModalPerfilAberto(true);
+					} else {
+						setModalAuthAberto(true);
+					}
+				}}
 				onGraficosClick={() => {}}
 				onSimularClick={() => {
 					setPaginaAtiva(null);

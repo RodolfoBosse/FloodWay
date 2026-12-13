@@ -63,7 +63,7 @@ export default function AlertaSimulacaoAtiva({
   const isEmergencia = !!localAtingido;
 
   return (
-    <div className="fixed top-16 left-3 right-3 max-w-md mx-auto z-[2400] pointer-events-auto animate-in slide-in-from-top-3 duration-300">
+    <div className="fixed top-[144px] left-3 right-3 max-w-md mx-auto z-[2400] pointer-events-auto animate-in slide-in-from-top-3 duration-300">
       <div className={`text-nc-branco rounded-2xl p-2.5 sm:p-3 shadow-[4px_4px_0_rgba(4,48,63,.45)] border flex items-center justify-between gap-2.5 transition-all ${
         isEmergencia
           ? "bg-nc-inundacao/95 border-nc-inundacao/80 ring-2 ring-nc-inundacao/30"

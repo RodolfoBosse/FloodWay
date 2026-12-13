@@ -29,6 +29,7 @@
   --alerta:#bc4309;
   --inundacao:#b42318;
   --sombra-curta:0 2px 0 rgba(4,48,63,.9);
+  --nc-nav-h:64px;
 }
 
 html,body{background:var(--papel)}
@@ -59,7 +60,7 @@ body{
   padding:8px 12px 9px;line-height:1;
 }
 .nc-cota-selo .rotulo{font-size:10px;font-weight:700;letter-spacing:.04em;color:var(--lima)}
-.nc-cota-selo .valor{font-size:34px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.nc-cota-selo .valor{font-size:26px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .nc-cota-selo .valor small{font-size:16px;font-weight:700;color:#bfe3da}
 .nc-cota-selo .situacao{font-size:11px;font-weight:700;margin-top:3px}
 .nc-legenda{
@@ -106,7 +107,7 @@ body{
   border-radius:22px 22px 0 0;box-shadow:0 -6px 24px rgba(4,48,63,.22)}
 
 /* Navegação inferior escura, item ativo em bloco lima */
-.nc-nav{background:var(--tinta);border-top:3px solid var(--latao)}
+.nc-nav{background:var(--tinta);border-top:3px solid var(--latao);height:var(--nc-nav-h);padding-bottom:env(safe-area-inset-bottom)}
 .nc-nav button{color:#9fc6bc;font-weight:700;border-radius:10px;padding:5px 10px 4px;min-height:48px}
 .nc-nav button.ativo{background:var(--lima);color:var(--tinta)}
 
@@ -131,3 +132,10 @@ body{
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
+
+/* Botões do topo ao lado do selo (GPS, legenda) */
+.nc-topo-btn{width:48px;flex:none;display:flex;align-items:center;justify-content:center;
+  background:var(--tinta);color:var(--branco);border:1.5px solid var(--tinta);
+  border-radius:14px;box-shadow:3px 3px 0 rgba(4,48,63,.55);transition:transform .08s ease}
+.nc-topo-btn:active{transform:translate(2px,2px);box-shadow:none}
+.nc-topo-btn.ativo{background:var(--lima);color:var(--tinta)}
