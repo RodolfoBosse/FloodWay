@@ -19,7 +19,7 @@ import PortalEditorialPage from "./components/pages/PortalEditorialPage";
 import { estimarCotaTerreno, carregarRuasCalibradasLajeado } from "./services/locaisLajeado";
 import { trackPageView, trackSimulacao } from "./services/telemetryTracker";
 import { IconeGPS, IconeLegenda } from './components/icons';
-import { normalizarTendencia, comIdadeRecalculada, parseDataLeitura, LIMIARES_COTA, statusCota } from "./services/cotas";
+import { normalizarTendencia, comIdadeRecalculada, parseDataLeitura, LIMIARES_COTA, statusCota, formatarMargemFaixa } from "./services/cotas";
 
 function App() {
 	const [cotaAtual, setCotaAtual] = useState(null);
@@ -102,6 +102,11 @@ function App() {
 	const [erroRota, setErroRota] = useState(null);
 	const [localizacaoGPS, setLocalizacaoGPS] = useState(null);
 	const [obtendoGPS, setObtendoGPS] = useState(false);
+	// Contador: cada toque na mira pede ao mapa para centralizar no GPS.
+	const [centralizarGPS, setCentralizarGPS] = useState(0);
+	// Endereço buscado no topo: pin + cota dele no mapa (não é rota).
+	const [pontoBusca, setPontoBusca] = useState(null);
+	const [buscaAberta, setBuscaAberta] = useState(false);
 	const [legendaAberta, setLegendaAberta] = useState(false);
 	const [camadaBase, setCamadaBase] = useState("ruas");
 	// Altura real da zona do topo (busca + banners + legenda): o painel
@@ -115,6 +120,31 @@ function App() {
 		obs.observe(el);
 		return () => obs.disconnect();
 	});
+
+	const nivelAtivoBusca = simulacaoAtiva && cotaSimulada !== null && cotaSimulada !== undefined
+		? Number(cotaSimulada)
+		: (cotaAtual?.nivel ?? null);
+
+	const selecionarEnderecoBusca = (resultado) => {
+		if (!resultado?.coords) return;
+		const cotaBruta = resultado.cota;
+		const cotaResultado = cotaBruta === null || cotaBruta === undefined || cotaBruta === ""
+			? NaN
+			: Number(cotaBruta);
+		// Cota plausível na régua ANA em Lajeado/Estrela; fora disso é
+		// dado quebrado e cai para a estimativa da malha (ou sem dado).
+		const cota = Number.isFinite(cotaResultado) && cotaResultado >= 5 && cotaResultado <= 140
+			? cotaResultado
+			: estimarCotaTerreno(resultado.coords[0], resultado.coords[1], resultado.nome || "", ruas, resultado.cidade || null);
+		setPontoBusca({
+			nome: resultado.nome,
+			detalhe: resultado.detalhe || "",
+			coords: resultado.coords,
+			cota: cota ?? null,
+		});
+		setPainelRotaAberto(false);
+		setIsSimulando(false);
+	};
 
 	const limparRota = () => {
 		setDadosRota(null);
@@ -386,19 +416,75 @@ function App() {
 	if (paginaAtiva === "portal") {
 		return (
 			<>
-				<PortalEditorialPage
-					cotaAtual={cotaAtual}
-					onIniciarNavegacao={() => irParaPagina(null)}
-					onAbrirPolitica={() => irParaPagina("politica")}
-					onAbrirTermos={() => irParaPagina("termos")}
-					onAbrirAnalytics={() => irParaPagina("analytics")}
-					onAbrirAlertas={() => {
-						setMotivoAuth("alertas");
+				{/* Respiro no fim da página para a barra inferior não cobrir conteúdo */}
+				<div style={{ paddingBottom: "calc(var(--nc-nav-total, 64px) + 16px)" }}>
+					<PortalEditorialPage
+						cotaAtual={cotaAtual}
+						onIniciarNavegacao={() => irParaPagina(null)}
+						onAbrirPolitica={() => irParaPagina("politica")}
+						onAbrirTermos={() => irParaPagina("termos")}
+						onAbrirAnalytics={() => irParaPagina("analytics")}
+						onAbrirAlertas={() => {
+							setMotivoAuth("alertas");
+							setModalAuthAberto(true);
+						}}
+					/>
+				</div>
+				<CookieConsentBanner onAbrirPolitica={() => irParaPagina("politica")} />
+				{/* A barra inferior continua no Guia, igual às demais telas */}
+				<BottomNavigation
+					abaAtiva="info"
+					usuario={usuario}
+					isSimulando={isSimulando}
+					painelRotaAberto={false}
+					onMapaClick={() => {
+						setPainelRotaAberto(false);
+						setIsSimulando(false);
 						irParaPagina(null);
-						setModalAuthAberto(true);
+					}}
+					onRotasClick={() => {
+						irParaPagina(null);
+						setPainelRotaAberto(true);
+						setIsSimulando(false);
+					}}
+					onSimularClick={() => {
+						irParaPagina(null);
+						setPainelRotaAberto(false);
+						setIsSimulando(true);
+					}}
+					onInfoClick={() => {}}
+					onContaClick={() => {
+						if (usuario) setModalPerfilAberto(true);
+						else setModalAuthAberto(true);
+					}}
+					onGraficosClick={() => {}}
+				/>
+				<AuthLGPDModal
+					isOpen={modalAuthAberto}
+					motivo={motivoAuth}
+					onClose={() => setModalAuthAberto(false)}
+					onLoginSucesso={(novoUser) => {
+						setUsuario(novoUser);
+						if (!novoUser?.residencia) setModalCasaAberto(true);
 					}}
 				/>
-				<CookieConsentBanner onAbrirPolitica={() => irParaPagina("politica")} />
+				<PerfilLGPDModal
+					isOpen={modalPerfilAberto}
+					onClose={() => setModalPerfilAberto(false)}
+					usuario={usuario}
+					onLogout={() => setUsuario(null)}
+					onUsuarioAtualizado={(atualizado) => setUsuario(atualizado)}
+					onAbrirConfigCasa={() => {
+						irParaPagina(null);
+						setModalCasaAberto(true);
+					}}
+					cotaAtual={cotaAtual?.nivel ?? cotaReal ?? null}
+					onAbrirPolitica={() => irParaPagina("politica")}
+					onAbrirSobre={() => irParaPagina("sobre")}
+					onAbrirTermos={() => irParaPagina("termos")}
+					onAbrirAnalytics={() => irParaPagina("analytics")}
+					onAtivarModoTeste={() => atualizarCotaSimulada(24.5)}
+				/>
 			</>
 		);
 	}
@@ -447,6 +533,9 @@ function App() {
 				onGpsLoadingChange={(loading) => setObtendoGPS(loading)}
 				camadaBase={camadaBase}
 				alturaTopo={alturaTopo}
+				pontoBusca={pontoBusca}
+				localizacaoGPSProp={localizacaoGPS}
+				centralizarGPS={centralizarGPS}
 			/>
 
 			{/* ZONA DO TOPO — regra anti-sobreposição: tudo que flutua sobre
@@ -457,12 +546,46 @@ function App() {
 				<TopSearchBar
 					temRotaAtiva={!!dadosRota || !!pontoOrigem || !!pontoDestino}
 					onLimparRota={limparRota}
-					onBuscarClick={() => {
-						// Consulta de endereço e rota são livres, sem cadastro
-						setPainelRotaAberto(true);
-						setIsSimulando(false);
-					}}
+					onSelecionarEndereco={selecionarEnderecoBusca}
+					resultadoNome={pontoBusca?.nome || ""}
+					onLimparResultado={() => setPontoBusca(null)}
+					onAbertaChange={setBuscaAberta}
 				/>
+				{pontoBusca && (
+					<div className="nc-legenda pointer-events-auto" aria-label="Cota do endereço buscado">
+						{pontoBusca.cota !== null ? (
+							<p className="text-[13px] text-[#17251f] leading-snug">
+								Cota estimada aqui:{" "}
+								<strong className="text-[#0b7a6b] text-[16px]">
+									{pontoBusca.cota.toFixed(1).replace(".", ",")} m (±1,0 m)
+								</strong>
+								{nivelAtivoBusca !== null && (
+									<span className="font-semibold text-[#5d6b60]">
+										{" "}· folga estimada de {formatarMargemFaixa(pontoBusca.cota, nivelAtivoBusca)} neste nível
+										{simulacaoAtiva ? " (simulação)" : ""}
+									</span>
+								)}
+							</p>
+						) : (
+							<p className="text-[13px] font-semibold text-[#5d6b60] leading-snug">
+								Sem dado de cota neste endereço — trate como incerto.
+							</p>
+						)}
+						<button
+							type="button"
+							onClick={() => {
+								setPontoDestino(pontoBusca.coords);
+								setTextoDestino(pontoBusca.nome);
+								setPainelRotaAberto(true);
+								setIsSimulando(false);
+							}}
+							className="mt-2 bg-[#04303f] text-white font-extrabold text-[12.5px] px-3.5 py-2 rounded-xl active:scale-[0.99] transition"
+						>
+							Traçar rota até aqui
+						</button>
+					</div>
+				)}
+				{!buscaAberta && (
 				<div className="flex items-start gap-2">
 					{/* Slot de banners: empilham em fluxo, nunca sobrepostos.
 					    Prioridade: simulação > atualização > cookies > instalação.
@@ -501,9 +624,9 @@ function App() {
 										const coords = [pos.coords.latitude, pos.coords.longitude];
 										setLocalizacaoGPS(coords);
 										setObtendoGPS(false);
-										setPontoOrigem(coords);
-										setTextoOrigem("Minha Posição Atual (GPS)");
-										setPainelRotaAberto(true);
+										// A mira centraliza o mapa onde a pessoa está.
+										// Não abre rotas nem redefine a origem sozinha.
+										setCentralizarGPS((c) => c + 1);
 									},
 									() => {
 										setObtendoGPS(false);
@@ -530,7 +653,8 @@ function App() {
 						</button>
 					</div>
 				</div>
-				{legendaAberta && (
+				)}
+				{legendaAberta && !buscaAberta && (
 					<div className="nc-legenda pointer-events-auto" aria-label="Legenda das ruas no mapa">
 						<div className="linha"><span className="traco" style={{ background: "#177245" }} /> sem bloqueio conhecido</div>
 						<div className="linha"><span className="traco" style={{ background: "#d97706" }} /> trecho incerto (±1,0 m)</div>

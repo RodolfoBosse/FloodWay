@@ -18,6 +18,7 @@ import { IconeCasa, IconeEstrela, IconeSino, IconeRotas, IconeFechar, IconeChevr
 import { buscarDestinosCalibrados, estimarCotaTerreno, LOCAIS_OFICIAIS_LAJEADO } from "../services/locaisLajeado";
 import { LIMIARES_COTA, converterElevacaoDemParaRegua, formatarMargemFaixa } from "../services/cotas";
 import { construirGrafo, calcularRota, avaliarRotaExterna, rotuloRota } from "../services/roteador";
+import { segmentoMaisProximoDoToque, construirIndiceEspacial, TOLERANCIA_TOQUE_RUA_PX } from "../services/toqueRua";
 
 const ESTILOS_RUA = {
 	alagada: { color: "#b42318", weight: 5.5, opacity: 1.0, dashArray: "8,4" },
@@ -38,12 +39,118 @@ const estadoSegmento = (cota, nivel, ponte = false) => {
 	return margem <= 0 ? "alagada" : margem <= incerteza ? "risco" : "livre";
 };
 
-const CamadaRuasOtimizada = React.memo(({ segmentosBase, nivelAtivo }) => {
+const escaparHtml = (texto) => String(texto ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// Popup da cota do trecho tocado — mesma peça para o clique exato na
+// linha e para o toque perto dela (alvo generoso no celular).
+const htmlPopupRua = (seg, nv) => {
+	const semCota = seg.cota === null || seg.cota === undefined;
+	const semLeitura = nv === null || nv === undefined || !Number.isFinite(Number(nv));
+	const m = semCota || semLeitura ? Infinity : seg.cota - nv;
+	const isBloqueado = m <= 0;
+	const isRisco = !isBloqueado && m <= (seg.ponte ? 3.0 : 1.0);
+	const margemStr = semCota || semLeitura ? "" : formatarMargemFaixa(seg.cota, nv);
+	const fmt = (v) => Number(v).toFixed(1).replace(".", ",");
+
+	const statusHtml = semLeitura
+		? `<div style="margin-top:8px;padding:7px;border-radius:6px;font-weight:700;text-align:center;background:#f6f1e3;color:#5d6b60;">Sem leitura do rio agora — não dá para dizer se este trecho está livre.</div>`
+		: semCota
+			? `<div style="margin-top:8px;padding:7px;border-radius:6px;font-weight:700;text-align:center;background:#f6f1e3;color:#5d6b60;">Sem dado de cota neste trecho — trate como incerto.</div>`
+			: isBloqueado
+				? `<div style="margin-top:8px;padding:7px;border-radius:6px;font-weight:700;text-align:center;background:#fee2e2;color:#991b1b;">Bloqueado neste nível (estimativa)</div>`
+				: isRisco
+					? `<div style="margin-top:8px;padding:7px;border-radius:6px;font-weight:700;text-align:center;background:#fef9c3;color:#713f12;border:1px solid #fde047;">Trecho incerto: folga estimada de ${margemStr}</div>`
+					: `<div style="margin-top:8px;padding:7px;border-radius:6px;font-weight:700;text-align:center;background:#dcfce7;color:#166534;">Sem bloqueio conhecido neste nível</div>`;
+
+	const cotaHtml = semCota
+		? `<p style="color:#4b5563;margin:2px 0;">Cota: <strong style="color:#0b7a6b;">sem dado</strong></p>`
+		: seg.ponte
+			? `<p style="color:#4b5563;margin:2px 0;">Cota estimada da ponte (régua ANA): <strong style="color:#0b7a6b;">${fmt(seg.cota)} m (±3,0 m, estimativa pelas cabeceiras)</strong></p>`
+			: `<p style="color:#4b5563;margin:2px 0;">Cota estimada (régua ANA): <strong style="color:#0b7a6b;">${fmt(seg.cota)} m (±1,0 m)</strong></p>`;
+
+	return `
+		<div style="font-size:12.5px;padding:4px;font-family:'Plus Jakarta Sans',sans-serif;min-width:215px;">
+			<h4 style="font-weight:800;color:#04303f;font-size:14.5px;margin:0 0 4px;">${escaparHtml(seg.nome || "Trecho sem nome")}</h4>
+			${cotaHtml}
+			${semLeitura ? "" : `<p style="color:#4b5563;margin:2px 0;">Nível do rio: <strong>${fmt(nv)} m</strong></p>`}
+			${semCota || semLeitura ? "" : `<p style="color:#4b5563;margin:2px 0;">Folga estimada: <strong>${margemStr}</strong></p>`}
+			${statusHtml}
+		</div>
+	`;
+};
+
+const CamadaRuasOtimizada = React.memo(({ segmentosBase, nivelAtivo, toqueAtivo = true, alturaTopo = 120 }) => {
 	const map = useMap();
 	const layerGroupRef = useRef(null);
 	const polylinesRef = useRef(new Map());
 	const nivelAtivoRef = useRef(nivelAtivo);
 	nivelAtivoRef.current = nivelAtivo;
+	const toqueAtivoRef = useRef(toqueAtivo);
+	toqueAtivoRef.current = toqueAtivo;
+	const alturaTopoRef = useRef(alturaTopo);
+	alturaTopoRef.current = alturaTopo;
+	const indiceRef = useRef(null);
+	const destaqueRef = useRef(null);
+
+	const abrirPopupRua = (seg, latlng) => {
+		L.popup({
+			autoPanPaddingTopLeft: [16, alturaTopoRef.current + 24],
+			autoPanPaddingBottomRight: [16, 240],
+		})
+			.setLatLng(latlng)
+			.setContent(htmlPopupRua(seg, nivelAtivoRef.current))
+			.openOn(map);
+		// Destaque breve do trecho tocado: a pessoa vê qual rua respondeu.
+		if (destaqueRef.current) {
+			destaqueRef.current.remove();
+			destaqueRef.current = null;
+		}
+		const destaque = L.polyline(seg.coords, {
+			color: "#d8f651",
+			weight: 10,
+			opacity: 0.85,
+			interactive: false,
+		}).addTo(map);
+		destaqueRef.current = destaque;
+		setTimeout(() => {
+			destaque.remove();
+			if (destaqueRef.current === destaque) destaqueRef.current = null;
+		}, 2600);
+	};
+
+	// Toque fácil na rua: a linha tem ~3,5 px, alvo impossível no dedo.
+	// Qualquer toque a até TOLERANCIA px de um trecho abre a cota dele,
+	// no ponto mais próximo do trecho. Longe de qualquer rua, nada abre.
+	useEffect(() => {
+		if (!map) return undefined;
+		indiceRef.current = construirIndiceEspacial(segmentosBase);
+		const aoTocar = (e) => {
+			if (!toqueAtivoRef.current) return;
+			const { lat, lng } = e.latlng;
+			// Tolerância em graus, a partir dos metros por pixel no zoom atual
+			const centro = map.getCenter();
+			const deslocado = map.containerPointToLatLng(
+				map.latLngToContainerPoint(centro).add([100, 0])
+			);
+			const metrosPorPixel = Math.max(map.distance(centro, deslocado) / 100, 0.01);
+			const raioMetros = TOLERANCIA_TOQUE_RUA_PX * metrosPorPixel;
+			const raioLat = raioMetros / 111320;
+			const raioLng = raioMetros / (111320 * Math.max(Math.cos((lat * Math.PI) / 180), 0.2));
+			const candidatos = indiceRef.current
+				? indiceRef.current.candidatos(lat, lng, raioLat, raioLng)
+				: segmentosBase;
+			const achado = segmentoMaisProximoDoToque(
+				candidatos,
+				e.containerPoint,
+				(coord) => map.latLngToContainerPoint(coord)
+			);
+			if (!achado) return;
+			abrirPopupRua(achado.seg, map.containerPointToLatLng(achado.pontoPx));
+		};
+		map.on("click", aoTocar);
+		return () => map.off("click", aoTocar);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [map, segmentosBase]);
 
 	// Cria as polylines uma única vez quando a malha de ruas carrega
 	useEffect(() => {
@@ -58,49 +165,10 @@ const CamadaRuasOtimizada = React.memo(({ segmentosBase, nivelAtivo }) => {
 		const nivel = nivelAtivoRef.current;
 		for (const seg of segmentosBase) {
 			const estado = estadoSegmento(seg.cota, nivel, seg.ponte);
-			const poly = L.polyline(seg.coords, ESTILOS_RUA[estado]);
+			const poly = L.polyline(seg.coords, { ...ESTILOS_RUA[estado], bubblingMouseEvents: false });
 
 			poly.on("click", (e) => {
-				const nv = nivelAtivoRef.current;
-				const semCota = seg.cota === null || seg.cota === undefined;
-				const m = semCota ? Infinity : seg.cota - nv;
-				const isBloqueado = m <= 0;
-				const isRisco = !isBloqueado && m <= (seg.ponte ? 3.0 : 1.0);
-				const lamina = isBloqueado ? Math.max(nv - seg.cota, 0.1).toFixed(1) : "0";
-				const margemStr = formatarMargemFaixa(seg.cota, nv);
-
-				const badgeHtml = "";
-
-				const semLeitura = nv === null || nv === undefined;
-				const statusHtml = semLeitura
-					? `<div style="margin-top:8px;padding:6px;border-radius:4px;font-weight:700;text-align:center;background:#f6f1e3;color:#5d6b60;">Sem leitura do rio agora — não dá para dizer se este trecho está livre.</div>`
-					: semCota
-						? `<div style="margin-top:8px;padding:6px;border-radius:4px;font-weight:700;text-align:center;background:#f6f1e3;color:#5d6b60;">Sem dado de cota neste trecho — trate como incerto.</div>`
-						: isBloqueado
-							? `<div style="margin-top:8px;padding:6px;border-radius:4px;font-weight:700;text-align:center;background:#fee2e2;color:#991b1b;">Bloqueado neste nível (estimativa)</div>`
-							: isRisco
-								? `<div style="margin-top:8px;padding:6px;border-radius:4px;font-weight:700;text-align:center;background:#fef9c3;color:#713f12;border:1px solid #fde047;">Trecho incerto: folga estimada de ${margemStr}</div>`
-								: `<div style="margin-top:8px;padding:6px;border-radius:4px;font-weight:700;text-align:center;background:#dcfce7;color:#166534;">Sem bloqueio conhecido neste nível</div>`;
-
-				const cotaHtml = semCota
-					? `<p style="color:#4b5563;margin:2px 0;">Cota: <strong style="color:#0b7a6b;">sem dado</strong></p>`
-					: seg.ponte
-						? `<p style="color:#4b5563;margin:2px 0;">Cota estimada da ponte (régua ANA): <strong style="color:#0b7a6b;">${seg.cota.toFixed(1).replace(".", ",")} m (±3,0 m, estimativa pelas cabeceiras)</strong></p>`
-						: `<p style="color:#4b5563;margin:2px 0;">Cota estimada (régua ANA): <strong style="color:#0b7a6b;">${seg.cota.toFixed(1)}m</strong></p>`;
-
-				const html = `
-					<div style="font-size:12px;padding:4px;font-family:'Plus Jakarta Sans',sans-serif;min-width:210px;">
-						<div style="display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:4px;">
-							<h4 style="font-weight:700;color:#111827;font-size:14px;margin:0;">${seg.nome}</h4>
-							${badgeHtml}
-						</div>
-						${cotaHtml}
-						${semLeitura ? "" : `<p style="color:#4b5563;margin:2px 0;">Nível do rio: <strong>${Number(nv).toFixed(1).replace(".", ",")} m</strong></p>`}
-						${semCota || semLeitura ? "" : `<p style="color:#4b5563;margin:2px 0;">Folga estimada: <strong>${margemStr}</strong></p>`}
-						${statusHtml}
-					</div>
-				`;
-				L.popup().setLatLng(e.latlng).setContent(html).openOn(map);
+				abrirPopupRua(seg, e.latlng);
 			});
 
 			poly.addTo(group);
@@ -181,6 +249,21 @@ const iconeDestino = new L.DivIcon({
 	iconAnchor: [17, 34],
 });
 
+const iconeBusca = new L.DivIcon({
+	html: `
+		<div style="position: relative; width: 38px; height: 48px; display: flex; flex-direction: column; align-items: center; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.45));">
+			<div style="width: 38px; height: 38px; background: #d8f651; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); display: flex; align-items: center; justify-content: center; border: 2.5px solid #04303f;">
+				<svg style="transform: rotate(45deg)" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#04303f" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/></svg>
+			</div>
+			<div style="width: 8px; height: 8px; background: rgba(0,0,0,0.3); border-radius: 50%; margin-top: 1px; filter: blur(1px);"></div>
+		</div>
+	`,
+	className: "custom-busca-pin",
+	iconSize: [38, 48],
+	iconAnchor: [19, 46],
+	popupAnchor: [0, -44],
+});
+
 const iconeUsuarioGPS = new L.DivIcon({
 	html: `
 		<div style="position: relative; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;">
@@ -237,6 +320,9 @@ const MapaInterativo = ({
 	onGpsLoadingChange,
 	camadaBase = "ruas",
 	alturaTopo = 120,
+	pontoBusca = null,
+	localizacaoGPSProp = null,
+	centralizarGPS = 0,
 }) => {
 	const config = {
 		centro: [-29.4669, -51.9611],
@@ -355,6 +441,35 @@ const MapaInterativo = ({
 			);
 		}
 	}, []);
+
+	// GPS capturado pelo botão do topo (App): mostra o ponto e
+	// centraliza o mapa nele — é o que a mira promete.
+	useEffect(() => {
+		if (localizacaoGPSProp) setLocalizacaoGPS(localizacaoGPSProp);
+	}, [localizacaoGPSProp]);
+
+	// Centraliza na área visível: o centro geométrico fica atrás da
+	// faixa da cota, então o ponto alvo sobe na tela.
+	const voarPara = (coords, zoom, subirPx) => {
+		const mapa = mapRef.current;
+		if (!mapa || !coords) return;
+		const alvo = mapa.unproject(mapa.project(coords, zoom).add([0, subirPx]), zoom);
+		mapa.flyTo(alvo, zoom, { animate: true, duration: 1.1 });
+	};
+
+	useEffect(() => {
+		if (!centralizarGPS || !localizacaoGPSProp || !mapRef.current) return;
+		const zoomAtual = mapRef.current.getZoom() || 15;
+		voarPara(localizacaoGPSProp, Math.max(zoomAtual, 16), 120);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [centralizarGPS, localizacaoGPSProp]);
+
+	// Endereço buscado: voa até ele e deixa o pin no mapa.
+	useEffect(() => {
+		if (!pontoBusca?.coords || !mapRef.current) return;
+		voarPara(pontoBusca.coords, 17, 70);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [pontoBusca]);
 
 	// Registro do Service Worker para Push
 	useEffect(() => {
@@ -1718,6 +1833,8 @@ const MapaInterativo = ({
 					<CamadaRuasOtimizada
 						segmentosBase={segmentosBase}
 						nivelAtivo={nivelAtivo}
+						toqueAtivo={!modoSelecao}
+						alturaTopo={alturaTopo}
 					/>
 
 					{/* ROTA NAVEGÁVEL DE CARRO (ROXO VIBRANTE DE ALTO CONTRASTE) */}
@@ -1925,6 +2042,28 @@ const MapaInterativo = ({
 							</Marker>
 						);
 					})}
+					{pontoBusca?.coords && (
+						<Marker position={pontoBusca.coords} icon={iconeBusca}>
+							<Popup autoPanPaddingTopLeft={[16, alturaTopo + 24]} autoPanPaddingBottomRight={[16, 240]}>
+								<div className="text-xs p-1 font-sans min-w-[200px]">
+									<h4 className="font-bold text-[#04303f] text-sm">{pontoBusca.nome}</h4>
+									{pontoBusca.detalhe && <p className="text-[#5d6b60] text-[11px] mt-0.5">{pontoBusca.detalhe}</p>}
+									{pontoBusca.cota !== null && pontoBusca.cota !== undefined ? (
+										<p className="text-[#17251f] mt-1.5">
+											Cota estimada (régua ANA):{" "}
+											<strong className="text-[#0b7a6b]">
+												{Number(pontoBusca.cota).toFixed(1).replace(".", ",")} m (±1,0 m)
+											</strong>
+										</p>
+									) : (
+										<p className="text-[#5d6b60] mt-1.5 font-semibold">
+											Sem dado de cota neste endereço — trate como incerto.
+										</p>
+									)}
+								</div>
+							</Popup>
+						</Marker>
+					)}
 					{pontoOrigem && <Marker position={pontoOrigem} icon={iconeOrigem} />}
 					{pontoDestino && (
 						<Marker position={pontoDestino} icon={iconeDestino} />
