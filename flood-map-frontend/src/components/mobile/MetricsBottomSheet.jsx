@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo, startTransition } from "react";
-import { CloudRain, MoreHorizontal, Trash2, Bookmark, Star, Check, Navigation, X, Plus, Minus, Bell, BellRing, Play, Pause, RotateCcw, ChevronDown } from "lucide-react";
+import { CloudRain, MoreHorizontal, Trash2, Bookmark, Star, Check, Navigation, X, Plus, Minus, Bell, BellRing, Play, Pause, RotateCcw, ChevronDown, ChevronUp } from "lucide-react";
 import BannerPatrocinador from "./BannerPatrocinador";
 import GoogleAdBlock from "./GoogleAdBlock";
 import { buscarDestinosCalibrados, estimarCotaTerreno } from "../../services/locaisLajeado";
@@ -295,7 +295,7 @@ const MetricsBottomSheet = ({
 	ruas = [],
 }) => {
 	// Alturas em pixels: min = 60px, mid = 295px (exibe cota, barra e tendência com folga), max = 85vh (calculado dinamicamente)
-	const [currentHeight, setCurrentHeight] = useState(295);
+	const [currentHeight, setCurrentHeight] = useState(76);
 	const [isDragging, setIsDragging] = useState(false);
 	const [sugestoesOrigem, setSugestoesOrigem] = useState([]);
 	const [sugestoesDestino, setSugestoesDestino] = useState([]);
@@ -629,16 +629,24 @@ const MetricsBottomSheet = ({
 	// em celular baixo o painel encolhe e rola por dentro, sem cortar
 	// conteúdo atrás da navegação. Reserva o topo empilhado (busca+selo,
 	// ~150px) e a navegação inferior (--nc-nav-h, 64px).
-	const getMaxHeight = () =>
-		Math.max(getMidHeight(), window.innerHeight - 150 - 64);
+	// Arquitetura mapa-protagonista (Vitrino + Letreiro): na aba Mapa o
+	// painel nasce recolhido numa faixa única com a cota — o mapa fica
+	// com a tela. Detalhe (régua, tendência, fonte, clima) só sob toque
+	// ou arrasto. Rotas e Simular são gavetas de tarefa: abrem o
+	// suficiente para a tarefa e devolvem o mapa ao fechar.
+	const getMinHeight = () => 76;
+	const getMaxHeight = () => {
+		const vh = window.innerHeight;
+		if (abaAtiva === "mapa") return Math.min(vh - 120 - 64, Math.round(vh * 0.66));
+		return Math.max(getMidHeight(), vh - 120 - 64);
+	};
 	const getMidHeight = () => {
 		const vh = window.innerHeight;
-		const teto = vh - 150 - 64;
-		if (abaAtiva === "rotas") return Math.min(teto, Math.max(380, Math.round(vh * (dadosRota ? 0.72 : 0.58))));
-		if (abaAtiva === "simular") return Math.min(teto, Math.max(360, Math.round(vh * 0.62)));
-		return Math.min(teto, Math.max(336, Math.round(vh * 0.48)));
+		const teto = vh - 120 - 64;
+		if (abaAtiva === "rotas") return Math.min(teto, Math.max(340, Math.round(vh * (dadosRota ? 0.62 : 0.5))));
+		if (abaAtiva === "simular") return Math.min(teto, Math.max(330, Math.round(vh * 0.54)));
+		return getMinHeight();
 	};
-	const getMinHeight = () => 60;
 
 	// Ajusta a altura da barra suavemente ao trocar entre as abas ou gerar rota
 	useEffect(() => {
@@ -738,7 +746,10 @@ const MetricsBottomSheet = ({
 		const midH = getMidHeight();
 		const maxH = getMaxHeight();
 		const minH = getMinHeight();
-
+		if (abaAtiva === "mapa") {
+			setCurrentHeight(currentHeight > minH + 20 ? minH : maxH);
+			return;
+		}
 		if (currentHeight >= maxH - 20) {
 			setCurrentHeight(midH);
 		} else if (currentHeight >= midH - 20) {
@@ -748,8 +759,8 @@ const MetricsBottomSheet = ({
 		}
 	};
 
-	const isExpanded = currentHeight > getMidHeight() + 40;
-	const isMinimized = currentHeight < 100;
+	const isExpanded = abaAtiva === "mapa" ? currentHeight > getMinHeight() + 20 : currentHeight > getMidHeight() + 40;
+	const isMinimized = currentHeight <= getMinHeight() + 20;
 
 	return (
 		<div className="pointer-events-none">
@@ -795,7 +806,7 @@ const MetricsBottomSheet = ({
 					onClick={toggleSnap}
 					role="button"
 					aria-label={isExpanded ? "Recolher painel" : "Expandir painel"}
-					className="relative w-full min-h-[38px] py-2 flex items-center justify-center cursor-grab active:cursor-grabbing touch-none shrink-0">
+					className={`relative w-full flex items-center justify-center cursor-grab active:cursor-grabbing touch-none shrink-0 ${isMinimized ? "min-h-[16px] py-1" : "min-h-[38px] py-2"}`}>
 					<div
 						className={`w-12 h-1.5 rounded-full transition-all duration-300 ${isDragging ? "bg-[#0b7a6b] w-16" : "bg-[#ddd3ba] hover:bg-[#b98a2f]"}`}
 					/>
@@ -806,41 +817,39 @@ const MetricsBottomSheet = ({
 					)}
 				</div>
 
-				{/* CABEÇALHO (Lajeado RS + Clima) */}
-				<div
-					onClick={toggleSnap}
-					className="w-full flex items-center justify-between cursor-pointer mb-2 shrink-0 transition-opacity duration-300"
-					style={{ opacity: isMinimized ? 0.5 : 1 }}>
-					<div className="flex items-center gap-2">
-						<img src="/logo-pin.svg" alt="" className="w-8 h-8 shrink-0" />
-						<div>
-							<h2 className="text-[22px] font-extrabold text-[#04303f] tracking-tight leading-none">Na Cota</h2>
-							<span className="text-xs font-bold text-[#0b7a6b]">olha na cota · Lajeado/Estrela</span>
-						</div>
-					</div>
-					<div className="flex items-center gap-3">
-						<button
-							type="button"
-							onClick={(e) => {
-								e.stopPropagation();
-								if (onAbrirClima) onAbrirClima();
-							}}
-							className="flex items-center gap-1.5 text-xs text-[#04303f] font-bold bg-[#d8f651] active:scale-95 border-[1.5px] border-[#04303f] px-3 py-1.5 rounded-[10px] transition-all"
-							title="Ver Previsão do Tempo Completa"
-						>
-							<CloudRain size={16} className="text-[#04303f]" />
-							<span className="text-sm font-extrabold text-[#04303f] tabular-nums">{temperatura}</span>
-						</button>
-						<button
-							className="text-gray-400 hover:text-gray-600 p-1 bg-gray-100/50 rounded-full transition-colors"
-							onClick={(e) => {
-								e.stopPropagation();
-								toggleSnap();
-							}}>
-							<MoreHorizontal size={18} />
-						</button>
-					</div>
-				</div>
+				{/* FAIXA DA COTA — única exibição do nível na tela do mapa.
+				    Recolhida: nível, situação e tendência em uma linha.
+				    Toque/arrasto abre o detalhe. Clima é secundário. */}
+				{isMinimized && (
+					<button
+						type="button"
+						onClick={toggleSnap}
+						aria-label="Ver detalhes do nível do rio"
+						className="w-full flex items-center gap-3 text-left shrink-0 pb-1"
+					>
+						<span className="text-[30px] font-extrabold text-[#04303f] leading-none tracking-[-0.03em] tabular-nums">
+							{nivelBanner !== null && nivelBanner !== undefined ? Number(nivelBanner).toFixed(2).replace(".", ",") : "—"}
+							<span className="text-base font-bold text-[#0b7a6b]"> m</span>
+						</span>
+						<span className="flex-1 min-w-0">
+							<span className="block text-[13px] font-extrabold text-[#04303f] truncate">
+								{simulacaoAtiva && cotaSimulada != null
+									? `Simulação · real ${cotaReal != null ? Number(cotaReal).toFixed(2).replace(".", ",") + " m" : "sem leitura"}`
+									: cotaReal == null
+										? "Aguardando leitura oficial"
+										: cotaAtual?.estacao_offline || cotaAtual?.leitura_desatualizada
+											? `${statusCota(cotaReal)} · última leitura, confira o horário`
+											: statusCota(cotaReal) === "Normal"
+												? `Normal · faltam ${(LIMIARES_COTA.atencao - cotaReal).toFixed(2).replace(".", ",")} m p/ Atenção`
+												: `Cota de ${statusCota(cotaReal)}`}
+							</span>
+							<span className="block text-[11px] font-bold text-[#5d6b60] truncate">
+								{textoFonteHorario(cotaAtual)} · detalhes
+							</span>
+						</span>
+							<ChevronUp size={20} className="text-[#0b7a6b] shrink-0" />
+					</button>
+				)}
 
 				{/* MÉTRICAS PRINCIPAIS (ESTILO NOVO LAYOUT) */}
 				{!isMinimized && (
@@ -848,6 +857,12 @@ const MetricsBottomSheet = ({
 						{/* VISTA 1: MÉTRICAS (Aba Mapa) */}
 						{abaAtiva === "mapa" && (
 							<div className="flex flex-col gap-y-2 animate-in fade-in duration-300">
+								<div className="flex items-center justify-between">
+									<span className="text-xs font-bold text-[#0b7a6b]">olha na cota · Lajeado/Estrela</span>
+									<button type="button" onClick={() => onAbrirClima && onAbrirClima()} className="flex items-center gap-1.5 text-[#04303f] font-extrabold bg-[#d8f651] border-[1.5px] border-[#04303f] px-2.5 py-1.5 rounded-[10px] text-sm tabular-nums" aria-label="Ver previsão do tempo">
+										<CloudRain size={15} /> {temperatura}
+									</button>
+								</div>
 								<div className="flex justify-between items-baseline">
 									<div>
 										<span className="text-[12px] font-bold text-[#5d6b60] block mb-0.5">Nível do Rio Taquari agora</span>

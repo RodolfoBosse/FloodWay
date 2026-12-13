@@ -51,8 +51,8 @@ export default function CookieConsentBanner({ onAbrirPolitica }) {
   if (!visivel) return null;
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-[12000] p-3 sm:p-4 pointer-events-none animate-in fade-in slide-in-from-bottom duration-300">
-      <div className="max-w-2xl mx-auto bg-[#fffdf4] border-[1.5px] border-[#04303f] rounded-2xl shadow-[4px_4px_0_rgba(4,48,63,.55)] p-4 pointer-events-auto text-[#17251f]">
+    <div className="fixed bottom-[148px] left-0 right-0 z-[12000] px-3 pointer-events-none animate-in fade-in slide-in-from-bottom duration-300">
+      <div className="max-w-2xl mx-auto bg-[#fffdf4] border-[1.5px] border-[#04303f] rounded-2xl shadow-[4px_4px_0_rgba(4,48,63,.55)] p-3 pointer-events-auto text-[#17251f]">
         
         {/* Cabeçalho */}
         <div className="flex items-start gap-3">
@@ -76,8 +76,8 @@ export default function CookieConsentBanner({ onAbrirPolitica }) {
               </button>
             </div>
             
-            <p className="text-xs sm:text-sm text-slate-600 mt-1 leading-relaxed">
-              O <strong>Na Cota</strong> utiliza cookies e telemetria anônima para compreender as áreas de maior risco simuladas em Lajeado, otimizar rotas e melhorar o tempo de resposta em enchentes. Seus dados nunca são vendidos.
+            <p className="text-xs text-slate-600 mt-0.5 leading-snug">
+              Cookies essenciais e telemetria anônima opcional. Seus dados nunca são vendidos.
             </p>
 
             {/* Alternar detalhes */}

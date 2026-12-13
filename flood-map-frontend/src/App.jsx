@@ -435,10 +435,7 @@ function App() {
 				onGpsLoadingChange={(loading) => setObtendoGPS(loading)}
 			/>
 
-			{/* Topo em pilha única: busca, selo da cota e legenda empilhados
-			    no mesmo contêiner — sem offsets absolutos, nenhuma parte
-			    sobre a outra em qualquer altura de tela. Login/alertas
-			    vivem na navegação inferior ("Conta"); GPS ao lado do selo. */}
+			{/* Topo mínimo sobre o mapa: só busca. Cota não duplica aqui. */}
 			<div className="fixed top-3 left-3 right-3 z-[1200] max-w-md mx-auto flex flex-col gap-2 pointer-events-none">
 				<TopSearchBar
 					temRotaAtiva={!!dadosRota || !!pontoOrigem || !!pontoDestino}
@@ -449,70 +446,54 @@ function App() {
 						setIsSimulando(false);
 					}}
 				/>
-				<div className="flex items-stretch gap-2">
-					<div className="nc-cota-selo flex-1 min-w-0 pointer-events-none" aria-live="polite">
-						<div className="flex items-baseline gap-2">
-							<span className="rotulo">{simulacaoAtiva && cotaSimulada != null ? "SIMULAÇÃO" : "RIO TAQUARI"}</span>
-							<span className="valor">
-								{(simulacaoAtiva && cotaSimulada != null ? Number(cotaSimulada) : cotaAtual?.nivel != null ? Number(cotaAtual.nivel) : null)?.toFixed(2).replace(".", ",") ?? "—"} <small>m</small>
-							</span>
-						</div>
-						<div className="situacao truncate">
-							{simulacaoAtiva && cotaSimulada != null
-								? `${statusCota(cotaSimulada)} na simulação · real ${cotaAtual?.nivel != null ? Number(cotaAtual.nivel).toFixed(2).replace(".", ",") + " m" : "sem leitura"}`
-								: cotaAtual?.nivel == null
-									? "aguardando leitura oficial"
-									: cotaAtual.estacao_offline || cotaAtual.leitura_desatualizada
-										? `${statusCota(cotaAtual.nivel)} · última leitura, confira o horário`
-										: statusCota(cotaAtual.nivel) === "Normal"
-											? `Normal · faltam ${(LIMIARES_COTA.atencao - cotaAtual.nivel).toFixed(2).replace(".", ",")} m p/ Atenção`
-											: `Cota de ${statusCota(cotaAtual.nivel)}`}
-						</div>
-					</div>
-					<button
-						type="button"
-						disabled={obtendoGPS}
-				onClick={() => {
-					if (!("geolocation" in navigator)) {
-						alert("Geolocalização não é suportada pelo seu dispositivo.");
-						return;
-					}
-					setObtendoGPS(true);
-					navigator.geolocation.getCurrentPosition(
-						(pos) => {
-							const coords = [pos.coords.latitude, pos.coords.longitude];
-							setLocalizacaoGPS(coords);
-							setObtendoGPS(false);
-							setPontoOrigem(coords);
-							setTextoOrigem("Minha Posição Atual (GPS)");
-							setPainelRotaAberto(true);
-						},
-						(err) => {
-							setObtendoGPS(false);
-							alert("Por favor, autorize o acesso à localização nas configurações do seu navegador para ver sua posição no mapa.");
-						},
-						{ enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
-					);
-				}}
-						className={`nc-topo-btn pointer-events-auto ${obtendoGPS ? "ativo" : ""}`}
-						title="Minha Localização GPS"
-						aria-label="Minha Localização GPS"
-					>
-						<Navigation size={18} strokeWidth={1.9} className={obtendoGPS ? "animate-spin" : "transform rotate-45"} />
-					</button>
-					<button
-						type="button"
-						onClick={() => setLegendaAberta((v) => !v)}
-						className={`nc-topo-btn pointer-events-auto ${legendaAberta ? "ativo" : ""}`}
-						title="Legenda das ruas no mapa"
-						aria-label="Legenda das ruas no mapa"
-						aria-expanded={legendaAberta}
-					>
-						<Layers size={18} strokeWidth={1.9} />
-					</button>
+				{/* Mapa protagonista: topo só busca; GPS e legenda flutuam à
+				    direita, pequenos. A cota vive uma única vez, na faixa
+				    inferior tocável do painel (detalhes sob demanda). */}
+				<div className="flex flex-col items-end gap-2">
+				<button
+					type="button"
+					disabled={obtendoGPS}
+			onClick={() => {
+				if (!("geolocation" in navigator)) {
+					alert("Geolocalização não é suportada pelo seu dispositivo.");
+					return;
+				}
+				setObtendoGPS(true);
+				navigator.geolocation.getCurrentPosition(
+					(pos) => {
+						const coords = [pos.coords.latitude, pos.coords.longitude];
+						setLocalizacaoGPS(coords);
+						setObtendoGPS(false);
+						setPontoOrigem(coords);
+						setTextoOrigem("Minha Posição Atual (GPS)");
+						setPainelRotaAberto(true);
+					},
+					(err) => {
+						setObtendoGPS(false);
+						alert("Por favor, autorize o acesso à localização nas configurações do seu navegador para ver sua posição no mapa.");
+					},
+					{ enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
+				);
+			}}
+					className={`nc-topo-btn pointer-events-auto ${obtendoGPS ? "ativo" : ""}`}
+					title="Minha Localização GPS"
+					aria-label="Minha Localização GPS"
+				>
+					<Navigation size={18} strokeWidth={1.9} className={obtendoGPS ? "animate-spin" : "transform rotate-45"} />
+				</button>
+				<button
+					type="button"
+					onClick={() => setLegendaAberta((v) => !v)}
+					className={`nc-topo-btn pointer-events-auto ${legendaAberta ? "ativo" : ""}`}
+					title="Legenda das ruas no mapa"
+					aria-label="Legenda das ruas no mapa"
+					aria-expanded={legendaAberta}
+				>
+					<Layers size={18} strokeWidth={1.9} />
+				</button>
 				</div>
 				{legendaAberta && (
-					<div className="nc-legenda pointer-events-none self-start" aria-label="Legenda das ruas no mapa">
+					<div className="nc-legenda pointer-events-none self-end" aria-label="Legenda das ruas no mapa">
 						<div className="linha"><span className="traco" style={{ background: "#177245" }} /> sem bloqueio conhecido</div>
 						<div className="linha"><span className="traco" style={{ background: "#d97706" }} /> trecho incerto (±1,0 m)</div>
 						<div className="linha"><span className="traco tracejado" /> bloqueado neste nível</div>

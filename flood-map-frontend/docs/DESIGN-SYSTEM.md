@@ -42,3 +42,13 @@ ação primária lima, campos com borda tinta e foco lima, temperatura em
 número grande extrabold. Tokens `nc-*` no Tailwind espelham as variáveis
 CSS. Sem dado de clima, mostra-se "—", nunca número inventado; cópia de
 alerta declara "em preparação" e sem promessa de WhatsApp.
+
+## Arquitetura da tela do mapa (13/12/2026, Vitrino + Letreiro)
+Regra: um número, uma situação, um mapa, uma ação. Mapa é o
+protagonista (tela cheia); topo só com busca fina ("Buscar rua, bairro
+ou destino") e GPS/legenda flutuantes à direita. A cota aparece uma
+única vez, na faixa inferior recolhida (nível, situação/distância ao
+limiar, fonte e idade); toque ou arrasto abre Detalhes com régua,
+tendência, clima e referência histórica. Rotas e Simular são gavetas
+de tarefa sobre o mapa, menores que meia tela quando possível.
+Cookies compactos acima da faixa, nunca cobrindo mapa nem cota.

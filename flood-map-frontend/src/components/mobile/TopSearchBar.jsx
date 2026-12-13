@@ -22,7 +22,7 @@ const TopSearchBar = ({
         <img src="/logo-pin.svg" alt="" className="w-7 h-7 mr-2 shrink-0" />
         <Search size={16} className="text-[#d8f651] mr-2 shrink-0" strokeWidth={2.2} />
         <span className="truncate text-white font-bold text-[13px]">
-          {textoBusca || (temRotaAtiva ? "Rota ativa no mapa" : "Na Cota · para onde você vai?")}
+          {textoBusca || (temRotaAtiva ? "Rota ativa no mapa" : "Buscar rua, bairro ou destino")}
         </span>
       </button>
 
