@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { IconeFechar, IconePin } from "../icons";
+import { IconeFechar, LogoNaCota } from "../icons";
 import { buscarDestinosCalibrados } from "../../services/locaisLajeado";
 
 // Busca de endereço recolhida num botão compacto, para o mapa respirar.
@@ -85,8 +85,8 @@ const TopSearchBar = ({
           className="nc-topo pointer-events-auto flex items-center gap-2 pl-2 pr-3.5 py-2 text-left"
           aria-label="Buscar endereço e ver a cota dele no mapa"
         >
-          <span className="w-8 h-8 shrink-0 rounded-[9px] bg-[#d8f651] text-[#04303f] flex items-center justify-center">
-            <IconePin size={19} strokeWidth={2.1} />
+          <span className="w-9 h-9 shrink-0 rounded-[9px] bg-[#fffdf4] flex items-center justify-center overflow-hidden">
+            <LogoNaCota size={32} />
           </span>
           <span className="max-w-[46vw] truncate text-white font-bold text-[13px]">
             {resultadoNome || "Buscar endereço"}
@@ -122,8 +122,8 @@ const TopSearchBar = ({
   return (
     <header className="nc-topo pointer-events-auto px-3 py-2.5">
       <div className="flex items-center gap-2">
-        <span className="w-8 h-8 shrink-0 rounded-[9px] bg-[#d8f651] text-[#04303f] flex items-center justify-center">
-          <IconePin size={19} strokeWidth={2.1} />
+        <span className="w-9 h-9 shrink-0 rounded-[9px] bg-[#fffdf4] flex items-center justify-center overflow-hidden">
+          <LogoNaCota size={32} />
         </span>
         <input
           ref={inputRef}

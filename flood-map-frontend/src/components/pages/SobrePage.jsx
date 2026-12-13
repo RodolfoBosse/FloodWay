@@ -1,5 +1,5 @@
 import React from "react";
-import { ArrowLeft, BookOpen, AlertTriangle, ShieldCheck, Waves, MapPin, Compass } from "../icons";
+import { ArrowLeft, BookOpen, AlertTriangle, ShieldCheck, Waves, MapPin, Compass, LogoNaCota } from "../icons";
 import GoogleAdSenseBlock from "../common/GoogleAdSenseBlock";
 
 export default function SobrePage({ onVoltar }) {
@@ -17,8 +17,8 @@ export default function SobrePage({ onVoltar }) {
         )}
 
         <div className="flex items-center gap-3 border-b-2 border-nc-filete pb-5 mb-6">
-          <div className="p-3 bg-[#f7ead2]/70 text-nc-atencao rounded-xl">
-            <Waves size={28} />
+          <div className="p-1.5 bg-[#fffdf4] border-[1.5px] border-nc-tinta rounded-xl shrink-0">
+            <LogoNaCota size={44} />
           </div>
           <div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-nc-tinta tracking-tight">

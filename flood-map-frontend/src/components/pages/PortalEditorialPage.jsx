@@ -6,7 +6,7 @@ import {
   CloudRain,
   History,
   Waves,
-  Map as MapIcon, IconePin
+  Map as MapIcon, LogoNaCota
 } from "../icons";
 import GoogleAdSenseBlock from "../common/GoogleAdSenseBlock";
 import { LIMIARES_COTA, parseDataLeitura, statusCota, textoFonteHorario } from "../../services/cotas";
@@ -504,12 +504,12 @@ export default function PortalEditorialPage({
       {/* BARRA SUPERIOR CLEAN NO PADRÃO DO APP */}
       <header className="nc-portal-topo w-full sticky top-0 z-30 px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <span className="w-10 h-10 shrink-0 rounded-[11px] bg-[#d8f651] border-[1.5px] border-[#04303f] text-[#04303f] flex items-center justify-center"><IconePin size={23} strokeWidth={2.1} /></span>
+          <span className="w-11 h-11 shrink-0 rounded-[11px] bg-[#fffdf4] border-[1.5px] border-[#04303f] flex items-center justify-center overflow-hidden"><LogoNaCota size={38} /></span>
           <div>
             <h1 className="font-extrabold text-xl text-white tracking-tight leading-none">
               Na Cota
             </h1>
-            <span className="text-xs text-[#d8f651] font-bold">{emergencia ? "nível do rio e rotas" : "olha na cota"}</span>
+            <span className="text-xs text-[#d8f651] font-bold">{emergencia ? "nível do rio e rotas" : "sempre de olho na cota"}</span>
           </div>
         </div>
 

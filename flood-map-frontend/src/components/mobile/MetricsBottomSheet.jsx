@@ -928,7 +928,7 @@ const MetricsBottomSheet = ({
 						{abaAtiva === "mapa" && (
 							<div className="flex flex-col gap-y-2 animate-in fade-in duration-300">
 								<div className="flex items-center justify-between">
-									<span className="text-xs font-bold text-[#0b7a6b]">olha na cota · Lajeado/Estrela</span>
+									<span className="text-xs font-bold text-[#0b7a6b]">sempre de olho na cota · Lajeado/Estrela</span>
 									<button type="button" onClick={() => onAbrirClima && onAbrirClima()} className="flex items-center gap-1.5 text-[#04303f] font-extrabold bg-[#d8f651] border-[1.5px] border-[#04303f] px-2.5 py-1.5 rounded-[10px] text-sm tabular-nums" aria-label="Ver previsão do tempo">
 										<CloudRain size={15} /> {temperatura}
 									</button>

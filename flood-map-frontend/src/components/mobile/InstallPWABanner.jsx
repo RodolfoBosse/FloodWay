@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Download, X, Smartphone, Share, PlusSquare } from '../icons';
+import { Download, X, Share, PlusSquare, LogoNaCota } from '../icons';
 
 export default function InstallPWABanner() {
   const [deferredPrompt, setDeferredPrompt] = useState(null);
@@ -79,8 +79,8 @@ export default function InstallPWABanner() {
     <div className="pointer-events-auto bg-[#04303f] text-white p-3.5 rounded-2xl border-[1.5px] border-[#04303f] shadow-[3px_3px_0_rgba(4,48,63,.5)] animate-in slide-in-from-top duration-300">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-[#d8f651] flex items-center justify-center shrink-0">
-            <Smartphone className="w-5 h-5 text-[#04303f]" />
+          <div className="w-11 h-11 rounded-xl bg-[#fffdf4] border-[1.5px] border-[#04303f] flex items-center justify-center shrink-0 overflow-hidden">
+            <LogoNaCota size={38} />
           </div>
           <div className="min-w-0">
             <h4 className="font-extrabold text-xs text-white leading-tight">

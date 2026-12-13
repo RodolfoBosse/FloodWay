@@ -1,11 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- Na Cota: pin com régua do rio. Vetor leve, mesmo desenho dos ícones. -->
-  <path d="M32 60S10 39.5 10 24.5a22 22 0 0 1 44 0C54 39.5 32 60 32 60Z" fill="#04303f"/>
-  <path d="M32 54.5S15.5 38 15.5 25.2a16.5 16.5 0 0 1 33 0C48.5 38 32 54.5 32 54.5Z" fill="#0b7a6b"/>
-  <g stroke="#fffdf4" stroke-width="3.4" stroke-linecap="round">
-    <path d="M24 19h10"/>
-    <path d="M24 26.5h16"/>
-    <path d="M24 34h10"/>
+  <!-- Na Cota: logo aprovada — pin com régua 15/17/19 e água subindo. -->
+  <defs>
+    <clipPath id="pin">
+      <path d="M32 58.5S11.5 39.8 11.5 25a20.5 20.5 0 0 1 41 0C52.5 39.8 32 58.5 32 58.5Z"/>
+    </clipPath>
+  </defs>
+  <rect width="64" height="64" rx="13" fill="#fffdf4"/>
+  <path d="M32 60S9.5 40.5 9.5 24.8a22.5 22.5 0 0 1 45 0C54.5 40.5 32 60 32 60Z" fill="#fffdf4" stroke="#04303f" stroke-width="4" stroke-linejoin="round"/>
+  <g clip-path="url(#pin)">
+    <path d="M8 43c6-3.4 11 2.4 17-.6s11 2.4 17-.6 10 2 14-.4V64H8Z" fill="#0b7a6b"/>
+    <path d="M8 48c6-3.4 11 2.4 17-.6s11 2.4 17-.6 10 2 14-.4" fill="none" stroke="#d8f651" stroke-width="2.4"/>
   </g>
-  <circle cx="42" cy="19" r="3.2" fill="#d8f651"/>
+  <path d="M30.5 17.5v35" stroke="#04303f" stroke-width="3.6" stroke-linecap="round"/>
+  <path d="M27 17.5h7M27 26.5h7M27 35.5h7" stroke="#04303f" stroke-width="3.6" stroke-linecap="round"/>
+  <g fill="#04303f" font-family="Arial, sans-serif" font-size="10" font-weight="800">
+    <text x="24.5" y="21.5" text-anchor="end">19</text>
+    <text x="24.5" y="30.5" text-anchor="end">17</text>
+    <text x="24.5" y="39.5" text-anchor="end">15</text>
+  </g>
 </svg>
