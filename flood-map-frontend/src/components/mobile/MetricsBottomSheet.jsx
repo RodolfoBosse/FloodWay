@@ -5,7 +5,7 @@ import GoogleAdBlock from "./GoogleAdBlock";
 import { buscarDestinosCalibrados, estimarCotaTerreno } from "../../services/locaisLajeado";
 import { API_BASE } from "../../services/config";
 import { dispararAlertaLocal, solicitarPermissaoNotificacao, registrarWebPushServerSide } from "../../services/notificationService";
-import { LIMIARES_COTA, converterElevacaoDemParaRegua, parseDataLeitura, statusCota, textoFonteHorario } from "../../services/cotas";
+import { LIMIARES_COTA, converterElevacaoDemParaRegua, parseDataLeitura, statusCota, textoFaixaCota, textoFonteHorario } from "../../services/cotas";
 import { rotuloRota } from "../../services/roteador";
 
 /* ------------------------------------------------------------------ */
@@ -20,6 +20,21 @@ const numeroOuNull = (valor) => {
 	if (valor === null || valor === undefined || valor === "") return null;
 	const n = Number(valor);
 	return Number.isFinite(n) ? n : null;
+};
+
+/* Faixa recolhida da cota: três linhas de leitura imediata (rótulo +
+   Detalhes; número + situação/distância; fonte e horário). Em tela
+   estreita (≤360px) distância e fonte quebram em duas linhas, então a
+   faixa cresce em vez de cortar texto. */
+const alturaFaixaRecolhida = () =>
+	typeof window !== "undefined" && window.innerWidth <= 360 ? 154 : 138;
+
+const COR_SITUACAO_FAIXA = {
+	normal: "#177245",
+	atencao: "#a85b06",
+	alerta: "#bc4309",
+	inundacao: "#b42318",
+	"sem-leitura": "#5d6b60",
 };
 
 const fmtBR = (valor, casas = 1) => {
@@ -295,8 +310,9 @@ const MetricsBottomSheet = ({
 	ruas = [],
 	alturaTopo = 120,
 }) => {
-	// Alturas em pixels: min = 60px, mid = 295px (exibe cota, barra e tendência com folga), max = 85vh (calculado dinamicamente)
-	const [currentHeight, setCurrentHeight] = useState(100);
+	// Nasce recolhido na faixa da cota (alturaFaixaRecolhida); mid/max
+	// são proporcionais à tela, calculados em getMidHeight/getMaxHeight.
+	const [currentHeight, setCurrentHeight] = useState(alturaFaixaRecolhida);
 	const [isDragging, setIsDragging] = useState(false);
 	const [sugestoesOrigem, setSugestoesOrigem] = useState([]);
 	const [sugestoesDestino, setSugestoesDestino] = useState([]);
@@ -635,7 +651,7 @@ const MetricsBottomSheet = ({
 	// com a tela. Detalhe (régua, tendência, fonte, clima) só sob toque
 	// ou arrasto. Rotas e Simular são gavetas de tarefa: abrem o
 	// suficiente para a tarefa e devolvem o mapa ao fechar.
-	const getMinHeight = () => 100;
+	const getMinHeight = alturaFaixaRecolhida;
 	const tetoPainel = () => Math.max(getMinHeight(), window.innerHeight - alturaTopo - 84 - (temBloqueios ? 46 : 0));
 	const getMaxHeight = () => {
 		const vh = window.innerHeight;
@@ -814,7 +830,7 @@ const MetricsBottomSheet = ({
 					onClick={toggleSnap}
 					role="button"
 					aria-label={isExpanded ? "Recolher painel" : "Expandir painel"}
-					className={`relative w-full flex items-center justify-center cursor-grab active:cursor-grabbing touch-none shrink-0 ${isMinimized ? "min-h-[16px] py-1" : "min-h-[38px] py-2"}`}>
+					className={`relative w-full flex items-center justify-center cursor-grab active:cursor-grabbing touch-none shrink-0 ${isMinimized ? "min-h-[14px] py-1" : "min-h-[38px] py-2"}`}>
 					<div
 						className={`w-12 h-1.5 rounded-full transition-all duration-300 ${isDragging ? "bg-[#0b7a6b] w-16" : "bg-[#ddd3ba] hover:bg-[#b98a2f]"}`}
 					/>
@@ -826,38 +842,53 @@ const MetricsBottomSheet = ({
 				</div>
 
 				{/* FAIXA DA COTA — única exibição do nível na tela do mapa.
-				    Recolhida: nível, situação e tendência em uma linha.
+				    Recolhida, leitura imediata em três linhas: rótulo do
+				    número + Detalhes; número + situação e distância por
+				    extenso; fonte e horário/idade. Texto puro de
+				    textoFaixaCota (services/cotas.js), testado por estado.
 				    Toque/arrasto abre o detalhe. Clima é secundário. */}
-				{isMinimized && (
-					<button
-						type="button"
-						onClick={toggleSnap}
-						aria-label="Ver detalhes do nível do rio"
-						className="w-full flex items-center gap-3 text-left shrink-0 pb-1"
-					>
-						<span className="text-[30px] font-extrabold text-[#04303f] leading-none tracking-[-0.03em] tabular-nums">
-							{nivelBanner !== null && nivelBanner !== undefined ? Number(nivelBanner).toFixed(2).replace(".", ",") : "—"}
-							<span className="text-base font-bold text-[#0b7a6b]"> m</span>
-						</span>
-						<span className="flex-1 min-w-0">
-							<span className="block text-[13px] font-extrabold text-[#04303f] leading-tight">
-								{simulacaoAtiva && cotaSimulada != null
-									? `Simulação · real ${cotaReal != null ? Number(cotaReal).toFixed(2).replace(".", ",") + " m" : "sem leitura"}`
-									: cotaReal == null
-										? "Aguardando leitura oficial"
-										: cotaAtual?.estacao_offline || cotaAtual?.leitura_desatualizada
-											? `${statusCota(cotaReal)} · última leitura, confira o horário`
-											: statusCota(cotaReal) === "Normal"
-												? `Normal · faltam ${(LIMIARES_COTA.atencao - cotaReal).toFixed(2).replace(".", ",")} m p/ Atenção`
-												: `Cota de ${statusCota(cotaReal)}`}
+				{isMinimized && (() => {
+					const faixa = textoFaixaCota({ cotaReal, cotaAtual, simulacaoAtiva, cotaSimulada });
+					const corSituacao = COR_SITUACAO_FAIXA[faixa.situacaoChave];
+					return (
+						<button
+							type="button"
+							onClick={toggleSnap}
+							aria-label={faixa.ariaLabel}
+							className="w-full text-left flex-1 min-h-0 flex flex-col justify-between"
+						>
+							<span className="flex items-center justify-between gap-3">
+								<span className={`text-[11.5px] font-bold leading-tight ${faixa.estado === "simulacao" ? "text-[#8a6414] border-b-2 border-[#b98a2f] pb-0.5" : "text-[#5d6b60]"}`}>
+									{faixa.rotulo}
+								</span>
+								<span className="flex items-center gap-0.5 shrink-0 text-xs font-bold leading-none text-[#04303f] bg-[#f6f1e3] border-[1.5px] border-[#04303f] rounded-lg pl-2.5 pr-1.5 py-[3px]">
+									Detalhes <ChevronUp size={15} />
+								</span>
 							</span>
-							<span className="block text-[11px] font-bold text-[#5d6b60] leading-tight mt-0.5">
-								{cotaReal == null ? "Fonte oficial · aguardando leitura" : cotaAtual?.estacao_offline || cotaAtual?.leitura_desatualizada ? `Última leitura · confira o horário` : `Porto de Estrela · detalhes`}
+							<span className="flex items-center gap-3 mt-1 mb-1.5">
+								<span className="text-[28px] font-extrabold text-[#04303f] leading-none tracking-[-0.03em] tabular-nums shrink-0 min-w-[72px]">
+									{faixa.numero}
+									{faixa.unidade && <span className="text-[15px] font-bold text-[#0b7a6b] ml-0.5">{faixa.unidade}</span>}
+								</span>
+								<span className="flex-1 min-w-0">
+									<span className="flex items-center gap-1.5 text-[13.5px] font-extrabold leading-tight" style={{ color: corSituacao }}>
+										<span className="w-2.5 h-2.5 rounded-[3px] shrink-0" style={{ background: corSituacao }} />
+										{faixa.situacao}
+										{faixa.velha && faixa.estado !== "simulacao" && (
+											<span className="text-xs font-bold text-[#8a6414]">na última leitura</span>
+										)}
+									</span>
+									<span className="block text-xs font-semibold text-[#04303f] leading-snug mt-0.5">
+										{faixa.distancia}
+									</span>
+								</span>
 							</span>
-						</span>
-							<ChevronUp size={20} className="text-[#0b7a6b] shrink-0" />
-					</button>
-				)}
+							<span className={`block pt-[5px] border-t border-[#ddd3ba] text-[10.5px] leading-snug tabular-nums ${faixa.velha ? "font-extrabold text-[#8a6414]" : "font-semibold text-[#5d6b60]"}`}>
+								{faixa.fonte}
+							</span>
+						</button>
+					);
+				})()}
 
 				{/* MÉTRICAS PRINCIPAIS (ESTILO NOVO LAYOUT) */}
 				{!isMinimized && (

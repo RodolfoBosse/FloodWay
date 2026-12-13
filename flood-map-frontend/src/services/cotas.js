@@ -192,6 +192,186 @@ export function textoFonteHorario(cotaAtual) {
 	return `Fonte: ${fonte} • horário da leitura indisponível${sufixo}`;
 }
 
+/* ------------------------------------------------------------------ */
+/* Faixa recolhida da cota (mapa protagonista): texto puro e testável. */
+/* Leitura imediata em três linhas — rótulo do número, situação por    */
+/* extenso com distância ao próximo limiar, fonte e horário/idade.    */
+/* Nenhum número inventado: sem leitura o número é "—"; leitura velha */
+/* fala no passado ("faltavam"); simulação nunca parece oficial.     */
+/* ------------------------------------------------------------------ */
+
+const fmtNumeroFaixa = (v) => Number(v).toFixed(2).replace(".", ",");
+
+function fmtDistanciaFaixa(diff) {
+	if (diff > 0 && diff < 0.005) return "menos de 0,01";
+	return fmtNumeroFaixa(diff);
+}
+
+/** Idade da leitura por extenso: "agora", "há 12 min", "há 5h20", "há 2 dias". */
+export function textoIdadeLeitura(minutos) {
+	const min = Math.max(0, Math.round(minutos));
+	if (min === 0) return "agora";
+	if (min < 60) return `há ${min} min`;
+	if (min < 24 * 60) {
+		const h = Math.floor(min / 60);
+		const resto = min % 60;
+		return resto === 0 ? `há ${h}h` : `há ${h}h${String(resto).padStart(2, "0")}`;
+	}
+	const dias = Math.round(min / (24 * 60));
+	return dias === 1 ? "há 1 dia" : `há ${dias} dias`;
+}
+
+/**
+ * Distância ao próximo limiar, por extenso. `passado` para leitura velha:
+ * a distância valia na hora da medição, não é afirmação do presente.
+ */
+function textoDistanciaFaixa(nivel, passado = false) {
+	const { atencao, alerta, inundacao } = LIMIARES_COTA;
+	if (nivel >= inundacao) {
+		const acima = nivel - inundacao;
+		if (acima < 0.005) {
+			return passado
+				? `Na última leitura, na cota de inundação (${inundacao} m)`
+				: `Na cota de inundação (${inundacao} m)`;
+		}
+		return passado
+			? `Na última leitura, ${fmtDistanciaFaixa(acima)} m acima da cota de inundação (${inundacao} m)`
+			: `${fmtDistanciaFaixa(acima)} m acima da cota de inundação (${inundacao} m)`;
+	}
+	const proximo = nivel >= alerta
+		? { limiar: inundacao, nome: "Inundação" }
+		: nivel >= atencao
+			? { limiar: alerta, nome: "Alerta" }
+			: { limiar: atencao, nome: "Atenção" };
+	const faltam = proximo.limiar - nivel;
+	return passado
+		? `Na última leitura, faltavam ${fmtDistanciaFaixa(faltam)} m para ${proximo.nome} (${proximo.limiar} m)`
+		: `Faltam ${fmtDistanciaFaixa(faltam)} m para ${proximo.nome} (${proximo.limiar} m)`;
+}
+
+/**
+ * Linha de fonte da faixa: "ANA/SGB · Porto de Estrela · leitura às
+ * 14:58 (há 12 min)". A idade é sempre exibida e recalculada de
+ * data_leitura no momento de mostrar. Sem horário conhecido, declara
+ * a indisponibilidade — nunca inventa. Leitura velha vira "última
+ * leitura" com dia quando não é hoje.
+ */
+function textoFonteFaixa(cotaAtual, { velha, agora }) {
+	const sufixo = cotaAtual?.atualizando ? " · atualizando…" : "";
+	const data = parseDataLeitura(cotaAtual?.data_leitura);
+	if (!data) {
+		return velha
+			? `Última leitura · ANA/SGB · Porto de Estrela · horário da leitura indisponível${sufixo}`
+			: `ANA/SGB · Porto de Estrela · horário da leitura indisponível${sufixo}`;
+	}
+	const hora = data.toLocaleTimeString("pt-BR", {
+		hour: "2-digit",
+		minute: "2-digit",
+		timeZone: "America/Sao_Paulo",
+	});
+	const minutos = Math.max(0, Math.round((agora - data.getTime()) / 60000));
+	const idade = textoIdadeLeitura(minutos);
+	if (velha) {
+		const dia = data.toLocaleDateString("pt-BR", {
+			day: "2-digit",
+			month: "2-digit",
+			timeZone: "America/Sao_Paulo",
+		});
+		const hoje = new Date(agora).toLocaleDateString("pt-BR", {
+			day: "2-digit",
+			month: "2-digit",
+			timeZone: "America/Sao_Paulo",
+		});
+		return `Última leitura · ANA/SGB · Porto de Estrela · ${dia === hoje ? "" : `em ${dia} `}às ${hora} (${idade})${sufixo}`;
+	}
+	return `ANA/SGB · Porto de Estrela · leitura às ${hora} (${idade})${sufixo}`;
+}
+
+const CHAVE_SITUACAO = {
+	Normal: "normal",
+	"Atenção": "atencao",
+	Alerta: "alerta",
+	"Inundação": "inundacao",
+};
+
+/**
+ * Texto completo da faixa recolhida.
+ *
+ * Entrada: { cotaReal, cotaAtual, simulacaoAtiva, cotaSimulada, agora }.
+ * Saída: { estado, rotulo, numero, unidade, situacao, situacaoChave,
+ * distancia, fonte, velha, ariaLabel } — a interface só desenha.
+ * estado: normal | atencao | alerta | inundacao | simulacao |
+ * sem-leitura | velha. Em "velha", situacaoChave guarda a situação da
+ * última leitura (cor do ponto) e a distância fala no passado.
+ */
+export function textoFaixaCota({ cotaReal = null, cotaAtual = null, simulacaoAtiva = false, cotaSimulada = null, agora = Date.now() } = {}) {
+	const real = cotaReal === null || cotaReal === undefined || cotaReal === "" ? null : Number(cotaReal);
+	const realValido = real !== null && Number.isFinite(real) ? real : null;
+	const dataLeitura = parseDataLeitura(cotaAtual?.data_leitura);
+	const idadeMin = dataLeitura ? Math.max(0, Math.round((agora - dataLeitura.getTime()) / 60000)) : null;
+	const velha = Boolean(
+		realValido !== null &&
+		(cotaAtual?.estacao_offline || cotaAtual?.leitura_desatualizada || (idadeMin !== null && idadeMin > 120)),
+	);
+
+	// Simulação ativa: número rotulado como simulação, situação e
+	// distância do nível simulado, e o nível real (ou a falta dele)
+	// sempre na linha de fonte — nunca parece leitura oficial.
+	if (simulacaoAtiva && cotaSimulada !== null && cotaSimulada !== undefined && Number.isFinite(Number(cotaSimulada))) {
+		const simulado = Number(cotaSimulada);
+		const situacao = statusCota(simulado);
+		const distancia = textoDistanciaFaixa(simulado);
+		const fonteReal = realValido !== null
+			? `Nível real agora: ${fmtNumeroFaixa(realValido)} m · ${textoFonteFaixa(cotaAtual, { velha, agora })}`
+			: `Sem leitura real agora · ANA/SGB · Porto de Estrela · aguardando a medição${cotaAtual?.atualizando ? " · atualizando…" : ""}`;
+		return {
+			estado: "simulacao",
+			rotulo: "Simulação de nível",
+			numero: fmtNumeroFaixa(simulado),
+			unidade: "m",
+			situacao,
+			situacaoChave: CHAVE_SITUACAO[situacao],
+			distancia,
+			fonte: fonteReal,
+			velha,
+			ariaLabel: `Ver detalhes do nível do rio. Simulação de nível: ${fmtNumeroFaixa(simulado)} metros, ${situacao}. ${distancia}. ${fonteReal}.`,
+		};
+	}
+
+	// Sem leitura: nenhum número, situação e espera declaradas.
+	if (realValido === null) {
+		const fonte = `ANA/SGB · Porto de Estrela · horário da leitura indisponível${cotaAtual?.atualizando ? " · atualizando…" : ""}`;
+		return {
+			estado: "sem-leitura",
+			rotulo: "Nível do Rio Taquari",
+			numero: "—",
+			unidade: null,
+			situacao: "Sem leitura oficial agora",
+			situacaoChave: "sem-leitura",
+			distancia: "Aguardando a medição da ANA/SGB",
+			fonte,
+			velha: false,
+			ariaLabel: `Ver detalhes do nível do rio. Sem leitura oficial agora. Aguardando a medição da ANA/SGB. ${fonte}.`,
+		};
+	}
+
+	const situacao = statusCota(realValido);
+	const distancia = textoDistanciaFaixa(realValido, velha);
+	const fonte = textoFonteFaixa(cotaAtual, { velha, agora });
+	return {
+		estado: velha ? "velha" : CHAVE_SITUACAO[situacao],
+		rotulo: "Nível do Rio Taquari",
+		numero: fmtNumeroFaixa(realValido),
+		unidade: "m",
+		situacao,
+		situacaoChave: CHAVE_SITUACAO[situacao],
+		distancia,
+		fonte,
+		velha,
+		ariaLabel: `Ver detalhes do nível do rio. Nível do Rio Taquari: ${fmtNumeroFaixa(realValido)} metros, ${situacao}${velha ? " na última leitura" : ""}. ${distancia}. ${fonte}.`,
+	};
+}
+
 function formatarVelocidade(velCmH) {
 	if (velCmH > 0.5) return `Subindo a ${velCmH.toFixed(1).replace(".", ",")} cm/hora`;
 	if (velCmH < -0.5) return `Descendo a ${Math.abs(velCmH).toFixed(1).replace(".", ",")} cm/hora`;

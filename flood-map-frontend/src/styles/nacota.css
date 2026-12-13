@@ -152,7 +152,8 @@ body{
 .nc-regua>span:first-child{border-radius:2px 0 0 2px}
 .nc-regua>span:last-child{border-radius:0 2px 2px 0}
 /* Atribuição do mapa visível acima da faixa da cota e da navegação */
-.leaflet-bottom.leaflet-right{bottom:calc(var(--nc-nav-total) + 108px);right:6px}
+.leaflet-bottom.leaflet-right{bottom:calc(var(--nc-nav-total) + 146px);right:6px}
+@media (max-width:360px){.leaflet-bottom.leaflet-right{bottom:calc(var(--nc-nav-total) + 162px)}}
 .leaflet-control-attribution{border-radius:6px;border:1px solid var(--filete)}
 /* Folhas/modais respeitam safe-area inferior */
 .nc-folha{padding-bottom:env(safe-area-inset-bottom)}
