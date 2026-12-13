@@ -295,6 +295,37 @@ const CHAVE_SITUACAO = {
 };
 
 /**
+ * Tendência da faixa (copy do Letreiro): linha de movimento com o quanto
+ * o rio está subindo/descendo, em cm/h, valor absoluto — o verbo diz a
+ * direção. Uma casa abaixo de 10 cm/h, inteiro a partir de 10. Sem dado
+ * suficiente, suspensa ou anômala: declara a espera, nunca inventa
+ * "estável" nem expõe número suspeito. Leitura velha não afirma
+ * tendência. Retorna { texto, chave } com chave subindo | descendo |
+ * estavel | aguardando | velha.
+ */
+function textoTendenciaFaixa(cotaAtual, { velha, nivel }) {
+	if (velha) return { texto: "Sem tendência — leitura antiga", chave: "velha" };
+	const aguardando = { texto: "Tendência aguardando próxima leitura", chave: "aguardando" };
+	const formatada = String(cotaAtual?.velocidade_formatada || "");
+	if (/aguardando pr[óo]xima leitura|sem leitura/i.test(formatada)) return aguardando;
+	const bruto = cotaAtual?.velocidade_cm_h;
+	if (bruto === null || bruto === undefined || bruto === "") return aguardando;
+	const vel = Number(bruto);
+	if (!Number.isFinite(vel)) return aguardando;
+	// Mesma guarda de sanidade do painel expandido: fora de pico
+	// (nível < 18 m), taxa acima de 25 cm/h é anomalia de telemetria.
+	if (Math.abs(vel) > 25 && nivel < 18) return aguardando;
+	if (Math.abs(vel) <= 0.5) return { texto: "Nível estável", chave: "estavel" };
+	const absoluto = Math.abs(vel);
+	const valor = absoluto < 10
+		? absoluto.toFixed(1).replace(".", ",")
+		: String(Math.round(absoluto));
+	return vel > 0
+		? { texto: `Subindo ${valor} cm/h`, chave: "subindo" }
+		: { texto: `Descendo ${valor} cm/h`, chave: "descendo" };
+}
+
+/**
  * Texto completo da faixa recolhida.
  *
  * Entrada: { cotaReal, cotaAtual, simulacaoAtiva, cotaSimulada, agora }.
@@ -332,9 +363,13 @@ export function textoFaixaCota({ cotaReal = null, cotaAtual = null, simulacaoAti
 			situacao,
 			situacaoChave: CHAVE_SITUACAO[situacao],
 			distancia,
+			// A tendência real nunca é lida como movimento do nível
+			// simulado; o nível real segue declarado na linha de fonte.
+			tendencia: "Sem tendência na simulação",
+			tendenciaChave: "simulacao",
 			fonte: fonteReal,
 			velha,
-			ariaLabel: `Ver detalhes do nível do rio. Simulação de nível: ${fmtNumeroFaixa(simulado)} metros, ${situacao}. ${distancia}. ${fonteReal}.`,
+			ariaLabel: `Ver detalhes do nível do rio. Simulação de nível: ${fmtNumeroFaixa(simulado)} metros, ${situacao}. Sem tendência na simulação. ${distancia}. ${fonteReal}.`,
 		};
 	}
 
@@ -349,6 +384,10 @@ export function textoFaixaCota({ cotaReal = null, cotaAtual = null, simulacaoAti
 			situacao: "Sem leitura oficial agora",
 			situacaoChave: "sem-leitura",
 			distancia: "Aguardando a medição da ANA/SGB",
+			// Sem número não há movimento para afirmar: a linha de
+			// movimento não é exibida neste estado.
+			tendencia: null,
+			tendenciaChave: null,
 			fonte,
 			velha: false,
 			ariaLabel: `Ver detalhes do nível do rio. Sem leitura oficial agora. Aguardando a medição da ANA/SGB. ${fonte}.`,
@@ -357,6 +396,7 @@ export function textoFaixaCota({ cotaReal = null, cotaAtual = null, simulacaoAti
 
 	const situacao = statusCota(realValido);
 	const distancia = textoDistanciaFaixa(realValido, velha);
+	const tendencia = textoTendenciaFaixa(cotaAtual, { velha, nivel: realValido });
 	const fonte = textoFonteFaixa(cotaAtual, { velha, agora });
 	return {
 		estado: velha ? "velha" : CHAVE_SITUACAO[situacao],
@@ -366,9 +406,11 @@ export function textoFaixaCota({ cotaReal = null, cotaAtual = null, simulacaoAti
 		situacao,
 		situacaoChave: CHAVE_SITUACAO[situacao],
 		distancia,
+		tendencia: tendencia.texto,
+		tendenciaChave: tendencia.chave,
 		fonte,
 		velha,
-		ariaLabel: `Ver detalhes do nível do rio. Nível do Rio Taquari: ${fmtNumeroFaixa(realValido)} metros, ${situacao}${velha ? " na última leitura" : ""}. ${distancia}. ${fonte}.`,
+		ariaLabel: `Ver detalhes do nível do rio. Nível do Rio Taquari: ${fmtNumeroFaixa(realValido)} metros, ${situacao}${velha ? " na última leitura" : ""}. ${tendencia.texto}. ${distancia}. ${fonte}.`,
 	};
 }
 
@@ -397,6 +439,16 @@ function formatarVelocidade(velCmH) {
 export function normalizarTendencia(dados, leituraAnterior) {
 	if (!dados || !Number.isFinite(Number(dados.nivel))) return dados;
 	const resultado = { ...dados };
+	// Sem velocidade calculada (leituras insuficientes na fonte), a
+	// tendência fica aguardando — não vira 0/"estável" inventado.
+	if (resultado.velocidade_cm_h === null || resultado.velocidade_cm_h === undefined || resultado.velocidade_cm_h === "") {
+		resultado.velocidade_cm_h = null;
+		if (!/sem leitura/i.test(String(resultado.velocidade_formatada || ""))) {
+			resultado.velocidade_formatada = "Tendência aguardando próxima leitura";
+			resultado.tendencia = null;
+		}
+		return resultado;
+	}
 	let vel = Number(resultado.velocidade_cm_h);
 	if (!Number.isFinite(vel)) vel = 0;
 

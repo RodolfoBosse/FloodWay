@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo, startTransition } from "react";
-import { CloudRain, MoreHorizontal, Trash2, Bookmark, Star, Check, Navigation, X, Plus, Minus, Bell, BellRing, Play, Pause, RotateCcw, ChevronDown, ChevronUp } from "../icons";
+import { CloudRain, MoreHorizontal, Trash2, Bookmark, Star, Check, Navigation, X, Plus, Minus, Bell, BellRing, Play, Pause, RotateCcw, ChevronDown, ChevronUp, IconeTendencia, IconeOndas } from "../icons";
 import BannerPatrocinador from "./BannerPatrocinador";
 import GoogleAdBlock from "./GoogleAdBlock";
 import { buscarDestinosCalibrados, estimarCotaTerreno } from "../../services/locaisLajeado";
@@ -22,12 +22,13 @@ const numeroOuNull = (valor) => {
 	return Number.isFinite(n) ? n : null;
 };
 
-/* Faixa recolhida da cota: três linhas de leitura imediata (rótulo +
-   Detalhes; número + situação/distância; fonte e horário). Em tela
-   estreita (≤360px) distância e fonte quebram em duas linhas, então a
-   faixa cresce em vez de cortar texto. */
+/* Faixa recolhida da cota: leitura imediata em quatro linhas (rótulo +
+   Detalhes; número + situação; movimento — tendência em cm/h e distância
+   ao próximo limiar; fonte e horário). Em tela estreita (≤360px)
+   movimento e fonte quebram em duas linhas, então a faixa cresce em
+   vez de cortar texto. */
 const alturaFaixaRecolhida = () =>
-	typeof window !== "undefined" && window.innerWidth <= 360 ? 154 : 138;
+	typeof window !== "undefined" && window.innerWidth <= 360 ? 192 : 168;
 
 const COR_SITUACAO_FAIXA = {
 	normal: "#177245",
@@ -35,6 +36,18 @@ const COR_SITUACAO_FAIXA = {
 	alerta: "#bc4309",
 	inundacao: "#b42318",
 	"sem-leitura": "#5d6b60",
+};
+
+/* Cor da tendência: subindo pede atenção (âmbar), descendo alivia
+   (verde-rio), estável confirma (verde); sem tendência declarada fica
+   no tom de espera, sem fingir movimento. */
+const COR_TENDENCIA_FAIXA = {
+	subindo: "#a85b06",
+	descendo: "#0b7a6b",
+	estavel: "#177245",
+	aguardando: "#8a6414",
+	velha: "#8a6414",
+	simulacao: "#8a6414",
 };
 
 const fmtBR = (valor, casas = 1) => {
@@ -842,14 +855,16 @@ const MetricsBottomSheet = ({
 				</div>
 
 				{/* FAIXA DA COTA — única exibição do nível na tela do mapa.
-				    Recolhida, leitura imediata em três linhas: rótulo do
-				    número + Detalhes; número + situação e distância por
-				    extenso; fonte e horário/idade. Texto puro de
-				    textoFaixaCota (services/cotas.js), testado por estado.
-				    Toque/arrasto abre o detalhe. Clima é secundário. */}
+				    Recolhida, leitura imediata: rótulo do número + Detalhes;
+				    número + situação (o agora); linha de movimento com a
+				    tendência em cm/h e a distância ao próximo limiar (para
+				    onde vai); fonte e horário/idade (a confiança). Texto
+				    puro de textoFaixaCota (services/cotas.js), testado por
+				    estado. Toque/arrasto abre o detalhe. Clima é secundário. */}
 				{isMinimized && (() => {
 					const faixa = textoFaixaCota({ cotaReal, cotaAtual, simulacaoAtiva, cotaSimulada });
 					const corSituacao = COR_SITUACAO_FAIXA[faixa.situacaoChave];
+					const corTendencia = COR_TENDENCIA_FAIXA[faixa.tendenciaChave] || "#5d6b60";
 					return (
 						<button
 							type="button"
@@ -865,24 +880,40 @@ const MetricsBottomSheet = ({
 									Detalhes <ChevronUp size={15} />
 								</span>
 							</span>
-							<span className="flex items-center gap-3 mt-1 mb-1.5">
+							<span className="flex items-center gap-3 mt-1">
 								<span className="text-[28px] font-extrabold text-[#04303f] leading-none tracking-[-0.03em] tabular-nums shrink-0 min-w-[72px]">
 									{faixa.numero}
 									{faixa.unidade && <span className="text-[15px] font-bold text-[#0b7a6b] ml-0.5">{faixa.unidade}</span>}
 								</span>
-								<span className="flex-1 min-w-0">
-									<span className="flex items-center gap-1.5 text-[13.5px] font-extrabold leading-tight" style={{ color: corSituacao }}>
-										<span className="w-2.5 h-2.5 rounded-[3px] shrink-0" style={{ background: corSituacao }} />
-										{faixa.situacao}
-										{faixa.velha && faixa.estado !== "simulacao" && (
-											<span className="text-xs font-bold text-[#8a6414]">na última leitura</span>
-										)}
-									</span>
-									<span className="block text-xs font-semibold text-[#04303f] leading-snug mt-0.5">
-										{faixa.distancia}
-									</span>
+								<span className="flex items-center gap-1.5 text-[13.5px] font-extrabold leading-tight" style={{ color: corSituacao }}>
+									<span className="w-2.5 h-2.5 rounded-[3px] shrink-0" style={{ background: corSituacao }} />
+									{faixa.situacao}
+									{faixa.velha && faixa.estado !== "simulacao" && (
+										<span className="text-xs font-bold text-[#8a6414]">na última leitura</span>
+									)}
 								</span>
 							</span>
+							{faixa.tendencia ? (
+								<span className="flex items-start gap-1.5 text-xs leading-snug tabular-nums mt-1 mb-1.5">
+									<span className="shrink-0 mt-[1px]" style={{ color: corTendencia }} aria-hidden="true">
+										{faixa.tendenciaChave !== "subindo" && faixa.tendenciaChave !== "descendo" ? (
+											<IconeOndas size={15} />
+										) : (
+											<span className="block" style={faixa.tendenciaChave === "descendo" ? { transform: "scaleY(-1)" } : undefined}>
+												<IconeTendencia size={15} />
+											</span>
+										)}
+									</span>
+									<span>
+										<span className="font-extrabold" style={{ color: corTendencia }}>{faixa.tendencia}</span>
+										<span className="font-semibold text-[#04303f]"> · {faixa.distancia}</span>
+									</span>
+								</span>
+							) : (
+								<span className="block text-xs font-semibold text-[#04303f] leading-snug mt-1 mb-1.5">
+									{faixa.distancia}
+								</span>
+							)}
 							<span className={`block pt-[5px] border-t border-[#ddd3ba] text-[10.5px] leading-snug tabular-nums ${faixa.velha ? "font-extrabold text-[#8a6414]" : "font-semibold text-[#5d6b60]"}`}>
 								{faixa.fonte}
 							</span>

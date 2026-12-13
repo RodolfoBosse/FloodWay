@@ -267,9 +267,13 @@ function montarCota(leituras, origemLeitura) {
   const minutosAtras = Math.max(0, Math.round((Date.now() - atual.epoch) / 60000));
   const estacaoOffline = minutosAtras > OFFLINE_APOS_MIN;
 
-  let velocidadeCmH = 0;
-  let tendencia = 'Estável';
-  let velocidadeFormatada = estacaoOffline ? 'Sem leitura recente' : 'Estável';
+  // Sem leituras suficientes para calcular a tendência, ela fica
+  // aguardando (null) — nunca "Estável" com 0 inventado.
+  let velocidadeCmH = null;
+  let tendencia = null;
+  let velocidadeFormatada = estacaoOffline
+    ? 'Sem leitura recente'
+    : 'Tendência aguardando próxima leitura';
   const velocidade = estacaoOffline ? null : tendenciaCmH(leituras);
   if (velocidade !== null) {
     velocidadeCmH = velocidade;

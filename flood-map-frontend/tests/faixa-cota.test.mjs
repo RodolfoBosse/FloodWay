@@ -5,7 +5,7 @@
  * e idade sempre declaradas.
  */
 import assert from "node:assert";
-import { textoFaixaCota, textoIdadeLeitura } from "../src/services/cotas.js";
+import { textoFaixaCota, textoIdadeLeitura, normalizarTendencia } from "../src/services/cotas.js";
 
 let passaram = 0;
 const teste = (nome, fn) => {
@@ -162,6 +162,87 @@ teste("textoIdadeLeitura cobre min, horas e dias", () => {
 	assert.equal(textoIdadeLeitura(125), "há 2h05");
 	assert.equal(textoIdadeLeitura(24 * 60), "há 1 dia");
 	assert.equal(textoIdadeLeitura(72 * 60), "há 3 dias");
+});
+
+teste("tendência subindo: cm/h com uma casa abaixo de 10", () => {
+	const f = textoFaixaCota({ cotaReal: 12.91, cotaAtual: leitura("14:58", { velocidade_cm_h: 3.2 }), agora: AGORA });
+	assert.equal(f.tendencia, "Subindo 3,2 cm/h");
+	assert.equal(f.tendenciaChave, "subindo");
+	assert.match(f.ariaLabel, /Subindo 3,2 cm\/h\. Faltam 2,09 m/);
+});
+
+teste("tendência descendo: valor absoluto, verbo diz a direção", () => {
+	const f = textoFaixaCota({ cotaReal: 12.91, cotaAtual: leitura("14:58", { velocidade_cm_h: -7 }), agora: AGORA });
+	assert.equal(f.tendencia, "Descendo 7,0 cm/h");
+	assert.equal(f.tendenciaChave, "descendo");
+});
+
+teste("tendência rápida: inteiro a partir de 10 cm/h", () => {
+	const f = textoFaixaCota({ cotaReal: 16.2, cotaAtual: leitura("14:58", { velocidade_cm_h: 18.4 }), agora: AGORA });
+	assert.equal(f.tendencia, "Subindo 18 cm/h");
+	const descendo = textoFaixaCota({ cotaReal: 16.2, cotaAtual: leitura("14:58", { velocidade_cm_h: -12.6 }), agora: AGORA });
+	assert.equal(descendo.tendencia, "Descendo 13 cm/h");
+});
+
+teste("tendência estável dentro de ±0,5 cm/h, sem fingir precisão", () => {
+	for (const vel of [0, 0.5, -0.5, 0.3]) {
+		const f = textoFaixaCota({ cotaReal: 12.91, cotaAtual: leitura("14:58", { velocidade_cm_h: vel }), agora: AGORA });
+		assert.equal(f.tendencia, "Nível estável");
+		assert.equal(f.tendenciaChave, "estavel");
+	}
+});
+
+teste("tendência aguardando: suspensa, ausente ou anômala não inventa número", () => {
+	const suspensa = textoFaixaCota({
+		cotaReal: 12.91,
+		cotaAtual: leitura("14:58", { velocidade_cm_h: 0, velocidade_formatada: "Tendência aguardando próxima leitura" }),
+		agora: AGORA,
+	});
+	assert.equal(suspensa.tendencia, "Tendência aguardando próxima leitura");
+	assert.equal(suspensa.tendenciaChave, "aguardando");
+	const ausente = textoFaixaCota({ cotaReal: 12.91, cotaAtual: leitura("14:58", { velocidade_cm_h: null }), agora: AGORA });
+	assert.equal(ausente.tendencia, "Tendência aguardando próxima leitura");
+	const semCampo = textoFaixaCota({ cotaReal: 12.91, cotaAtual: leitura("14:58"), agora: AGORA });
+	assert.equal(semCampo.tendencia, "Tendência aguardando próxima leitura");
+	// Anomalia fora de pico: não expõe número suspeito.
+	const anomala = textoFaixaCota({ cotaReal: 12.91, cotaAtual: leitura("14:58", { velocidade_cm_h: 40 }), agora: AGORA });
+	assert.equal(anomala.tendencia, "Tendência aguardando próxima leitura");
+	// Em cheia (≥18 m) taxa alta é plausível e aparece.
+	const cheia = textoFaixaCota({ cotaReal: 19.5, cotaAtual: leitura("14:58", { velocidade_cm_h: 40 }), agora: AGORA });
+	assert.equal(cheia.tendencia, "Subindo 40 cm/h");
+});
+
+teste("leitura velha não afirma tendência, mesmo com velocidade no dado", () => {
+	const f = textoFaixaCota({ cotaReal: 12.91, cotaAtual: leitura("09:50", { velocidade_cm_h: 5 }), agora: AGORA });
+	assert.equal(f.estado, "velha");
+	assert.equal(f.tendencia, "Sem tendência — leitura antiga");
+	assert.equal(f.tendenciaChave, "velha");
+});
+
+teste("sem leitura: tendência nula, linha de movimento some", () => {
+	const f = textoFaixaCota({ cotaReal: null, cotaAtual: null, agora: AGORA });
+	assert.equal(f.tendencia, null);
+	assert.equal(f.tendenciaChave, null);
+});
+
+teste("simulação: sem tendência, real nunca vira movimento do simulado", () => {
+	const f = textoFaixaCota({
+		cotaReal: 12.91,
+		cotaAtual: leitura("14:58", { velocidade_cm_h: 3.2 }),
+		simulacaoAtiva: true,
+		cotaSimulada: 20.5,
+		agora: AGORA,
+	});
+	assert.equal(f.tendencia, "Sem tendência na simulação");
+	assert.equal(f.tendenciaChave, "simulacao");
+	assert.doesNotMatch(f.tendencia, /3,2/);
+});
+
+teste("normalizarTendencia preserva velocidade ausente como aguardando", () => {
+	const n = normalizarTendencia({ nivel: 12.91, velocidade_cm_h: null, velocidade_formatada: "Tendência aguardando próxima leitura" }, null);
+	assert.equal(n.velocidade_cm_h, null);
+	assert.equal(n.velocidade_formatada, "Tendência aguardando próxima leitura");
+	assert.equal(n.tendencia, null);
 });
 
 console.log(`\n${passaram} testes da faixa da cota passaram.`);
