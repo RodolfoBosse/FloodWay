@@ -126,5 +126,13 @@
       "source": "/(.*)",
       "destination": "/index.html"
     }
-  ]
+  ],
+  "schedules": {
+    "aquecer-cota": {
+      "schedule": "*/15 * * * *",
+      "path": "/api/cron/aquecer-cota",
+      "requestMethod": "GET",
+      "timezone": "America/Sao_Paulo"
+    }
+  }
 }
