@@ -250,15 +250,15 @@ function GraficoHistorico({ dias, maxima, referenciaMaio24 }) {
   const larguraBarra = Math.max(2, passo * 0.7);
 
   const corBarra = (nivel) =>
-    nivel >= LIMIARES_COTA.inundacao ? "#dc2626"
-    : nivel >= LIMIARES_COTA.alerta ? "#ea580c"
-    : nivel >= LIMIARES_COTA.atencao ? "#eab308"
-    : "#2563eb";
+    nivel >= LIMIARES_COTA.inundacao ? "#b42318"
+    : nivel >= LIMIARES_COTA.alerta ? "#bc4309"
+    : nivel >= LIMIARES_COTA.atencao ? "#a85b06"
+    : "#177245";
 
   const limiares = [
-    { valor: LIMIARES_COTA.atencao, rotulo: "Atenção", cor: "#ca8a04" },
-    { valor: LIMIARES_COTA.alerta, rotulo: "Alerta", cor: "#ea580c" },
-    { valor: LIMIARES_COTA.inundacao, rotulo: "Inundação", cor: "#dc2626" },
+    { valor: LIMIARES_COTA.atencao, rotulo: "Atenção", cor: "#a85b06" },
+    { valor: LIMIARES_COTA.alerta, rotulo: "Alerta", cor: "#bc4309" },
+    { valor: LIMIARES_COTA.inundacao, rotulo: "Inundação", cor: "#b42318" },
   ].filter((l) => l.valor <= yMax);
 
   return (
@@ -275,10 +275,10 @@ function GraficoHistorico({ dias, maxima, referenciaMaio24 }) {
             x2={largura - margemDir}
             y1={y(valor)}
             y2={y(valor)}
-            stroke="#e5e7eb"
+            stroke="#ddd3ba"
             strokeWidth="1"
           />
-          <text x={margemEsq - 4} y={y(valor) + 3} textAnchor="end" fontSize="8" fill="#9ca3af">
+          <text x={margemEsq - 4} y={y(valor) + 3} textAnchor="end" fontSize="8" fill="#8a958c">
             {fmt(valor, 0)}m
           </text>
         </g>
@@ -748,7 +748,7 @@ export default function PortalEditorialPage({
 
             {/* ARTIGO EDITORIAL 2: GUIA DE COTAS OFICIAIS */}
             <section className="nc-secao p-6 shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-[#f6f1e3] space-y-3">
-              <div className="flex items-center gap-2 text-[#d97706] font-extrabold text-sm">
+              <div className="flex items-center gap-2 text-[#a85b06] font-extrabold text-sm">
                 <AlertTriangle size={18} />
                 <span>Entenda as Cotas Oficiais do SGB</span>
               </div>
@@ -767,10 +767,10 @@ export default function PortalEditorialPage({
 
                 <div className="p-3 bg-[#fff7e0]/60 border border-[#fff3d6] rounded-2xl flex items-center justify-between">
                   <div>
-                    <span className="font-bold text-[#d97706] block">15,00 m • Cota de Atenção</span>
+                    <span className="font-bold text-[#a85b06] block">15,00 m • Cota de Atenção</span>
                     <span className="text-[11px] text-[#a85b06]">Equipes de socorro monitoram as cabeceiras.</span>
                   </div>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#fff3d6] text-[#d97706]">Atenção</span>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#fff3d6] text-[#a85b06]">Atenção</span>
                 </div>
 
                 <div className="p-3 bg-[#fdf0e6]/60 border border-[#fdeadd] rounded-2xl flex items-center justify-between">

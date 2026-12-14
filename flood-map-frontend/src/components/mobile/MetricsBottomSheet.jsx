@@ -962,8 +962,8 @@ const MetricsBottomSheet = ({
 											nome: 'Minha Casa',
 											icone: 'Casa',
 											cota: Number(usuario.residencia.cota),
-											cor: 'text-[#d97706]',
-											bg: 'bg-[#d97706]',
+											cor: 'text-[#a85b06]',
+											bg: 'bg-[#a85b06]',
 										});
 									}
 									if (Array.isArray(usuario?.pontosInteresse)) {
@@ -1139,7 +1139,7 @@ const MetricsBottomSheet = ({
 											}}
 											className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold transition shadow-xs active:scale-90 ${
 												isTocandoAnimacao
-													? "bg-[#d97706] text-white animate-pulse"
+													? "bg-[#a85b06] text-white animate-pulse"
 													: "bg-[#0b7a6b] hover:bg-[#04303f] text-white"
 											}`}
 											title={isTocandoAnimacao ? "Pausar simulação" : "Reproduzir simulação contínua do rio"}
@@ -1215,10 +1215,10 @@ const MetricsBottomSheet = ({
 														className="absolute -top-3.5 -translate-x-1/2 flex flex-col items-center pointer-events-none z-10"
 														style={{ left: `${pctInundacao}%` }}
 													>
-														<span className="text-[9px] font-black text-[#d97706] bg-[#f6f1e3] px-1 py-0.2 rounded border border-[#ddd3ba] shadow-xs">
+														<span className="text-[9px] font-black text-[#a85b06] bg-[#f6f1e3] px-1 py-0.2 rounded border border-[#ddd3ba] shadow-xs">
 															19m
 														</span>
-														<div className="w-0.5 h-2 bg-[#d97706]" />
+														<div className="w-0.5 h-2 bg-[#a85b06]" />
 													</div>
 
 													{/* Pin de Maio/24 33,67m */}
@@ -1279,7 +1279,7 @@ const MetricsBottomSheet = ({
 													handleSliderChange(e.target.value, false);
 												}}
 												style={{
-													background: `linear-gradient(to right, #177245 0%, #177245 26%, #d97706 26.1%, #d97706 48%, #bc4309 48.1%, #bc4309 73%, #7c2d12 73.1%, #7c2d12 100%)`
+													background: `linear-gradient(to right, #177245 0%, #177245 26%, #a85b06 26.1%, #a85b06 48%, #bc4309 48.1%, #bc4309 73%, #7c2d12 73.1%, #7c2d12 100%)`
 												}}
 												className="w-full h-3 rounded-full appearance-none cursor-pointer accent-[#04303f] shadow-inner touch-pan-x"
 											/>
@@ -1329,7 +1329,7 @@ const MetricsBottomSheet = ({
 												}}
 												className={`px-1 py-1.5 rounded-lg text-[11px] font-bold border transition active:scale-95 whitespace-nowrap ${
 													Math.abs((cotaLocalSlider || cotaSimulada) - LIMIARES_COTA.atencao) < 0.2
-														? "bg-[#d97706] text-white border-[#d97706] shadow-xs"
+														? "bg-[#a85b06] text-white border-[#a85b06] shadow-xs"
 														: "bg-white text-[#a85b06] border-[#ddd3ba] hover:bg-[#f6f1e3]"
 												}`}>
 												Atenção · 15 m
@@ -1342,7 +1342,7 @@ const MetricsBottomSheet = ({
 												}}
 												className={`px-1 py-1.5 rounded-lg text-[11px] font-bold border transition active:scale-95 whitespace-nowrap ${
 													Math.abs((cotaLocalSlider || cotaSimulada) - LIMIARES_COTA.alerta) < 0.2
-														? "bg-[#d97706] text-white border-[#d97706] shadow-xs"
+														? "bg-[#a85b06] text-white border-[#a85b06] shadow-xs"
 														: "bg-white text-[#a85b06] border-[#ddd3ba] hover:bg-[#f6f1e3]"
 												}`}>
 												Alerta · 17 m
@@ -1443,7 +1443,7 @@ const MetricsBottomSheet = ({
 																		isInundado
 																			? "bg-[#b42318] text-white"
 																			: isAlerta
-																			? "bg-[#d97706] text-white"
+																			? "bg-[#a85b06] text-white"
 																			: "bg-[#177245] text-white"
 																	}`}
 																>
@@ -1494,7 +1494,7 @@ const MetricsBottomSheet = ({
 										}}
 										className="w-full py-2.5 px-3 bg-[#04303f] hover:bg-[#17251f] text-white rounded-xl text-xs font-semibold transition flex items-center justify-center gap-2 active:scale-98 shadow-sm"
 									>
-										<BellRing size={14} className="text-[#d97706] animate-pulse" />
+										<BellRing size={14} className="text-[#a85b06] animate-pulse" />
 										<span>Ativar / Testar Alerta no Celular</span>
 									</button>
 								</div>
@@ -1574,7 +1574,7 @@ const MetricsBottomSheet = ({
 									<div className="space-y-1">
 										<div className="flex items-center justify-between">
 											<span className="text-[10px] text-[#8a958c] font-semibold uppercase tracking-wider flex items-center gap-1">
-												<Star size={11} className="text-[#d97706] fill-[#d97706]" />
+												<Star size={11} className="text-[#b98a2f] fill-[#a85b06]" />
 												Rotas Frequentes
 											</span>
 										</div>
@@ -1890,7 +1890,7 @@ const MetricsBottomSheet = ({
 												</>
 											) : (
 												<>
-													<Star size={14} className="text-[#d97706] fill-[#d97706]" />
+													<Star size={14} className="text-[#b98a2f] fill-[#a85b06]" />
 													<span>{usuario ? "Salvar como rota frequente" : "Criar conta para salvar a rota"}</span>
 												</>
 											)}
@@ -1934,7 +1934,7 @@ const MetricsBottomSheet = ({
 					<div className="bg-white w-full max-w-sm rounded-2xl p-5 shadow-2xl border border-[#f6f1e3] animate-in zoom-in-95 duration-150">
 						<div className="flex items-center justify-between pb-3 border-b border-[#f6f1e3] mb-3">
 							<div className="flex items-center gap-2 text-[#04303f] font-semibold text-sm">
-								<Star size={16} className="text-[#d97706] fill-[#d97706]" />
+								<Star size={16} className="text-[#b98a2f] fill-[#a85b06]" />
 								<span>Salvar Rota Frequente</span>
 							</div>
 							<button

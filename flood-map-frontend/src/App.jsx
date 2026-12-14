@@ -657,7 +657,7 @@ function App() {
 				{legendaAberta && !buscaAberta && (
 					<div className="nc-legenda pointer-events-auto" aria-label="Legenda das ruas no mapa">
 						<div className="linha"><span className="traco" style={{ background: "#177245" }} /> sem bloqueio conhecido</div>
-						<div className="linha"><span className="traco" style={{ background: "#d97706" }} /> trecho incerto (±1,0 m)</div>
+						<div className="linha"><span className="traco" style={{ background: "#a85b06" }} /> trecho incerto (±1,0 m)</div>
 						<div className="linha"><span className="traco tracejado" /> bloqueado neste nível</div>
 						<div className="linha"><span className="traco" style={{ background: "#8a958c" }} /> sem dado de cota</div>
 						<div className="mt-2 pt-2 border-t border-[#ddd3ba] flex items-center gap-2">

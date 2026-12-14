@@ -4,7 +4,7 @@
 
 /* Leaflet customization */
 .leaflet-container {
-  background-color: #f3f4f6;
+  background-color: #f6f1e3;
   border-radius: 0.5rem;
 }
 
@@ -70,8 +70,8 @@
 }
 
 .status-badge.alerta {
-  background-color: #fef3c7;
-  color: #b45309;
+  background-color: #fff3d6;
+  color: #a85b06;
 }
 
 .status-badge.critica {
@@ -139,16 +139,16 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: #f6f1e3;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #ddd3ba;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #8a958c;
 }
 
 /* Na Cota — sistema visual */

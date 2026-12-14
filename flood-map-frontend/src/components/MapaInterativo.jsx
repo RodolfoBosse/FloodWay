@@ -22,7 +22,7 @@ import { segmentoMaisProximoDoToque, construirIndiceEspacial, TOLERANCIA_TOQUE_R
 
 const ESTILOS_RUA = {
 	alagada: { color: "#b42318", weight: 5.5, opacity: 1.0, dashArray: "8,4" },
-	risco: { color: "#d97706", weight: 5.0, opacity: 0.95, dashArray: null },
+	risco: { color: "#a85b06", weight: 5.0, opacity: 0.95, dashArray: null },
 	livre: { color: "#177245", weight: 3.5, opacity: 0.8, dashArray: null },
 	// Sem leitura do rio a rua não é "livre": cinza, sem afirmar segurança.
 	semLeitura: { color: "#8a958c", weight: 3.5, opacity: 0.7, dashArray: null },
@@ -59,21 +59,21 @@ const htmlPopupRua = (seg, nv) => {
 			: isBloqueado
 				? `<div style="margin-top:8px;padding:7px;border-radius:6px;font-weight:700;text-align:center;background:#fee2e2;color:#991b1b;">Bloqueado neste nível (estimativa)</div>`
 				: isRisco
-					? `<div style="margin-top:8px;padding:7px;border-radius:6px;font-weight:700;text-align:center;background:#fef9c3;color:#713f12;border:1px solid #fde047;">Trecho incerto: folga estimada de ${margemStr}</div>`
+					? `<div style="margin-top:8px;padding:7px;border-radius:6px;font-weight:700;text-align:center;background:#fff3d6;color:#8a6414;border:1px solid #a85b06;">Trecho incerto: folga estimada de ${margemStr}</div>`
 					: `<div style="margin-top:8px;padding:7px;border-radius:6px;font-weight:700;text-align:center;background:#dcfce7;color:#166534;">Sem bloqueio conhecido neste nível</div>`;
 
 	const cotaHtml = semCota
-		? `<p style="color:#4b5563;margin:2px 0;">Cota: <strong style="color:#0b7a6b;">sem dado</strong></p>`
+		? `<p style="color:#5d6b60;margin:2px 0;">Cota: <strong style="color:#0b7a6b;">sem dado</strong></p>`
 		: seg.ponte
-			? `<p style="color:#4b5563;margin:2px 0;">Cota estimada da ponte (régua ANA): <strong style="color:#0b7a6b;">${fmt(seg.cota)} m (±3,0 m, estimativa pelas cabeceiras)</strong></p>`
-			: `<p style="color:#4b5563;margin:2px 0;">Cota estimada (régua ANA): <strong style="color:#0b7a6b;">${fmt(seg.cota)} m (±1,0 m)</strong></p>`;
+			? `<p style="color:#5d6b60;margin:2px 0;">Cota estimada da ponte (régua ANA): <strong style="color:#0b7a6b;">${fmt(seg.cota)} m (±3,0 m, estimativa pelas cabeceiras)</strong></p>`
+			: `<p style="color:#5d6b60;margin:2px 0;">Cota estimada (régua ANA): <strong style="color:#0b7a6b;">${fmt(seg.cota)} m (±1,0 m)</strong></p>`;
 
 	return `
 		<div style="font-size:12.5px;padding:4px;font-family:'Plus Jakarta Sans',sans-serif;min-width:215px;">
 			<h4 style="font-weight:800;color:#04303f;font-size:14.5px;margin:0 0 4px;">${escaparHtml(seg.nome || "Trecho sem nome")}</h4>
 			${cotaHtml}
-			${semLeitura ? "" : `<p style="color:#4b5563;margin:2px 0;">Nível do rio: <strong>${fmt(nv)} m</strong></p>`}
-			${semCota || semLeitura ? "" : `<p style="color:#4b5563;margin:2px 0;">Folga estimada: <strong>${margemStr}</strong></p>`}
+			${semLeitura ? "" : `<p style="color:#5d6b60;margin:2px 0;">Nível do rio: <strong>${fmt(nv)} m</strong></p>`}
+			${semCota || semLeitura ? "" : `<p style="color:#5d6b60;margin:2px 0;">Folga estimada: <strong>${margemStr}</strong></p>`}
 			${statusHtml}
 		</div>
 	`;
@@ -1008,7 +1008,7 @@ const MapaInterativo = ({
 		if (nivel >= 21.0) return { bg: "bg-[#b42318]", text: "INUNDAÇÃO SEVERA" };
 		if (nivel >= LIMIARES_COTA.inundacao) return { bg: "bg-[#b42318]", text: "COTA DE INUNDAÇÃO" };
 		if (nivel >= LIMIARES_COTA.alerta) return { bg: "bg-[#fdf0e6]0", text: "COTA DE ALERTA" };
-		if (nivel >= LIMIARES_COTA.atencao) return { bg: "bg-[#d97706]", text: "COTA DE ATENÇÃO" };
+		if (nivel >= LIMIARES_COTA.atencao) return { bg: "bg-[#a85b06]", text: "COTA DE ATENÇÃO" };
 		return { bg: "bg-[#177245]", text: "NORMAL" };
 	};
 
@@ -1862,7 +1862,7 @@ const MapaInterativo = ({
 							<Polyline
 								positions={dadosRota.coordsBloqueado}
 								pathOptions={{
-									color: "#dc2626",
+									color: "#b42318",
 									weight: 5,
 									opacity: 0.9,
 									dashArray: "8, 12",
@@ -1889,7 +1889,7 @@ const MapaInterativo = ({
 									<div
 										style={{
 											fontWeight: "bold",
-											color: "#dc2626",
+											color: "#b42318",
 											fontSize: "13px",
 										}}>
 										LIMITE DE ACESSO DE CARRO
@@ -1898,7 +1898,7 @@ const MapaInterativo = ({
 										style={{
 											margin: "6px 0 0",
 											fontSize: "12px",
-											color: "#4b5563",
+											color: "#5d6b60",
 										}}>
 										A partir deste ponto a via encontra-se{" "}
 										<strong>submersa ou intransponível</strong>.
@@ -1976,7 +1976,7 @@ const MapaInterativo = ({
 													margemCasa > 1
 														? "text-[#177245]"
 														: margemCasa > 0
-															? "text-[#d97706]"
+															? "text-[#a85b06]"
 															: "text-[#b42318]"
 												}>
 												{margemCasa > 0
@@ -2028,7 +2028,7 @@ const MapaInterativo = ({
 														margemPt > 1
 															? "text-[#177245]"
 															: margemPt > 0
-																? "text-[#d97706]"
+																? "text-[#a85b06]"
 																: "text-[#b42318]"
 													}>
 													{margemPt > 0

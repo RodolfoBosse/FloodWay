@@ -8,7 +8,7 @@ import {
   ShieldCheck, Gauge, Layers, Lock, KeyRound, AlertCircle
 } from '../icons';
 
-const COLORS = ['#0b7a6b', '#04303f', '#177245', '#d97706', '#b98a2f', '#bc4309'];
+const COLORS = ['#0b7a6b', '#04303f', '#177245', '#a85b06', '#b98a2f', '#bc4309'];
 const ADMIN_STORAGE_KEY = 'fw_adm_token_session';
 
 export default function AnalyticsDashboard({ onVoltar }) {
@@ -343,13 +343,13 @@ export default function AnalyticsDashboard({ onVoltar }) {
               <div className="h-64 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={metricas?.paginas || []}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
-                    <XAxis dataKey="nome" stroke="#94a3b8" fontSize={11} />
-                    <YAxis stroke="#94a3b8" fontSize={11} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#ddd3ba" vertical={false} />
+                    <XAxis dataKey="nome" stroke="#8a958c" fontSize={11} />
+                    <YAxis stroke="#8a958c" fontSize={11} />
                     <Tooltip 
-                      contentStyle={{ backgroundColor: '#1e293b', borderColor: '#475569', borderRadius: '8px', color: '#fff' }}
+                      contentStyle={{ backgroundColor: '#04303f', borderColor: '#0b7a6b', borderRadius: '8px', color: '#fff' }}
                     />
-                    <Bar dataKey="views" fill="#3b82f6" radius={[6, 6, 0, 0]} />
+                    <Bar dataKey="views" fill="#0b7a6b" radius={[6, 6, 0, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -382,7 +382,7 @@ export default function AnalyticsDashboard({ onVoltar }) {
                       ))}
                     </Pie>
                     <Tooltip 
-                      contentStyle={{ backgroundColor: '#1e293b', borderColor: '#475569', borderRadius: '8px', color: '#fff' }}
+                      contentStyle={{ backgroundColor: '#04303f', borderColor: '#0b7a6b', borderRadius: '8px', color: '#fff' }}
                     />
                   </PieChart>
                 </ResponsiveContainer>
@@ -411,13 +411,13 @@ export default function AnalyticsDashboard({ onVoltar }) {
               <div className="h-72 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={metricas?.cotasSimuladas || []} layout="vertical">
-                    <CartesianGrid strokeDasharray="3 3" stroke="#334155" horizontal={false} />
-                    <XAxis type="number" stroke="#94a3b8" fontSize={11} />
-                    <YAxis dataKey="faixa" type="category" stroke="#94a3b8" fontSize={11} width={180} />
+                    <CartesianGrid strokeDasharray="3 3" stroke="#ddd3ba" horizontal={false} />
+                    <XAxis type="number" stroke="#8a958c" fontSize={11} />
+                    <YAxis dataKey="faixa" type="category" stroke="#8a958c" fontSize={11} width={180} />
                     <Tooltip 
-                      contentStyle={{ backgroundColor: '#1e293b', borderColor: '#475569', borderRadius: '8px', color: '#fff' }}
+                      contentStyle={{ backgroundColor: '#04303f', borderColor: '#0b7a6b', borderRadius: '8px', color: '#fff' }}
                     />
-                    <Bar dataKey="acessos" fill="#f59e0b" radius={[0, 6, 6, 0]} />
+                    <Bar dataKey="acessos" fill="#a85b06" radius={[0, 6, 6, 0]} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -444,13 +444,13 @@ export default function AnalyticsDashboard({ onVoltar }) {
                     <BarChart
                       data={Object.entries(metricas?.demografia?.faixas || {}).map(([faixa, total]) => ({ faixa, total }))}
                     >
-                      <CartesianGrid strokeDasharray="3 3" stroke="#334155" vertical={false} />
-                      <XAxis dataKey="faixa" stroke="#94a3b8" fontSize={11} />
-                      <YAxis stroke="#94a3b8" fontSize={11} allowDecimals={false} />
+                      <CartesianGrid strokeDasharray="3 3" stroke="#ddd3ba" vertical={false} />
+                      <XAxis dataKey="faixa" stroke="#8a958c" fontSize={11} />
+                      <YAxis stroke="#8a958c" fontSize={11} allowDecimals={false} />
                       <Tooltip
-                        contentStyle={{ backgroundColor: '#1e293b', borderColor: '#475569', borderRadius: '8px', color: '#fff' }}
+                        contentStyle={{ backgroundColor: '#04303f', borderColor: '#0b7a6b', borderRadius: '8px', color: '#fff' }}
                       />
-                      <Bar dataKey="total" fill="#8b5cf6" radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="total" fill="#b98a2f" radius={[6, 6, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -484,7 +484,7 @@ export default function AnalyticsDashboard({ onVoltar }) {
                         ))}
                       </Pie>
                       <Tooltip 
-                        contentStyle={{ backgroundColor: '#1e293b', borderColor: '#475569', borderRadius: '8px', color: '#fff' }}
+                        contentStyle={{ backgroundColor: '#04303f', borderColor: '#0b7a6b', borderRadius: '8px', color: '#fff' }}
                       />
                     </PieChart>
                   </ResponsiveContainer>

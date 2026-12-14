@@ -30,7 +30,7 @@ export default function GoogleAdBlock({
       {/* Bloco Oficial do Google AdSense */}
       <ins
         className="adsbygoogle"
-        style={{ display: "block", minHeight: "60px", background: "#f8fafc", borderRadius: "12px" }}
+        style={{ display: "block", minHeight: "60px", background: "#fffdf4", borderRadius: "12px" }}
         data-ad-client={client}
         data-ad-slot={slot}
         data-ad-format={format}
