@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ShieldCheck, Mail, Lock, User, Phone, CheckCircle, AlertCircle, X, ChevronRight, FileText, BellRing, Download } from '../icons';
 import { API_BASE } from '../../services/config';
-import { solicitarPermissaoNotificacao, registrarWebPushServerSide } from '../../services/notificationService';
+import { solicitarPermissaoNotificacao, registrarWebPushServerSide, mensagemPermissao } from '../../services/notificationService';
 
 
 // Resposta vazia/não-JSON ou falha de rede nunca vira erro técnico cru na tela
@@ -30,6 +30,7 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
   const [carregando, setCarregando] = useState(false);
   const [usuarioLogado, setUsuarioLogado] = useState(null);
   const [pushStatus, setPushStatus] = useState(''); // '' | 'ativando' | 'ativo' | 'negado' | 'erro'
+  const [pushMensagem, setPushMensagem] = useState('');
   const [installPrompt, setInstallPrompt] = useState(null);
   const [erro, setErro] = useState('');
   const [sucesso, setSucesso] = useState('');
@@ -57,13 +58,16 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
 
   const ativarAlertasPush = async () => {
     setPushStatus('ativando');
+    setPushMensagem('');
     const perm = await solicitarPermissaoNotificacao();
     if (perm !== 'granted') {
+      setPushMensagem(mensagemPermissao(perm) || '');
       setPushStatus('negado');
       return;
     }
-    const registrado = await registrarWebPushServerSide(usuarioLogado);
-    setPushStatus(registrado ? 'ativo' : 'erro');
+    const registro = await registrarWebPushServerSide(usuarioLogado);
+    if (!registro.ok) setPushMensagem(registro.mensagem);
+    setPushStatus(registro.ok ? 'ativo' : 'erro');
   };
 
   const instalarApp = async () => {
@@ -320,12 +324,12 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
 
             {pushStatus === 'negado' && (
               <p className="text-[11px] text-nc-atencao bg-[#f7ead2] border border-nc-latao rounded-xl p-2.5 leading-relaxed">
-                A permissão foi negada. Você pode liberá-la depois nas configurações do navegador/app, na seção de notificações do Na Cota.
+                {pushMensagem || 'A permissão foi negada. Você pode liberá-la depois nas configurações do navegador/app, na seção de notificações do Na Cota.'}
               </p>
             )}
             {pushStatus === 'erro' && (
               <p className="text-[11px] text-nc-atencao bg-[#f7ead2] border border-nc-latao rounded-xl p-2.5 leading-relaxed">
-                Permissão concedida, mas o registro no servidor falhou agora. Tente de novo pelo sino de alertas no mapa.
+                {pushMensagem || 'Permissão concedida, mas o registro no servidor falhou agora. Tente de novo pelo sino de alertas no mapa.'}
               </p>
             )}
 
@@ -463,7 +467,7 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
 
               <div>
                 <label className="text-[11px] font-semibold text-nc-texto block mb-1">
-                  Senha {modo === 'cadastro' && <span className="text-nc-sec font-normal">(mínimo 6 caracteres)</span>}
+                  Senha {modo === 'cadastro' && <span className="text-nc-sec font-normal">(mínimo 8 caracteres)</span>}
                 </label>
                 <div className="relative">
                   <Lock className="w-4 h-4 text-nc-sec absolute left-3 top-3" />

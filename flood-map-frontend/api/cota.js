@@ -49,6 +49,8 @@ export default async function handler(req, res) {
       minutos_atras: cota.minutos_atras,
       estacao_offline: cota.estacao_offline,
       leitura_desatualizada: Boolean(cota.leitura_desatualizada),
+      erro_esperado_cm: cota.erro_esperado_cm ?? null,
+      aviso_incerteza: cota.aviso_incerteza ?? null,
       fonte: cota.fonte,
       origem_leitura: cota.origem_leitura || null,
       // Extras da série detalhada ANA (null quando a via usada não os traz
@@ -64,6 +66,7 @@ export default async function handler(req, res) {
       temperatura_agua_c: cota.temperatura_agua_c ?? null,
       vazao_estimada_m3s: cota.vazao_estimada_m3s ?? null,
       vazao_estimada_faixa_m: cota.vazao_estimada_faixa_m ?? null,
+      consulta: cota.consulta ?? null,
       cache: cota.cache
     });
   } catch (err) {

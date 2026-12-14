@@ -4,7 +4,7 @@ import BannerPatrocinador from "./BannerPatrocinador";
 import GoogleAdBlock from "./GoogleAdBlock";
 import { buscarDestinosCalibrados, estimarCotaTerreno } from "../../services/locaisLajeado";
 import { API_BASE } from "../../services/config";
-import { dispararAlertaLocal, solicitarPermissaoNotificacao, registrarWebPushServerSide } from "../../services/notificationService";
+import { dispararAlertaLocal, solicitarPermissaoNotificacao, registrarWebPushServerSide, mensagemPermissao } from "../../services/notificationService";
 import { LIMIARES_COTA, REGUA_NIVEL, pctReguaNivel, converterElevacaoDemParaRegua, parseDataLeitura, statusCota, textoFaixaCota, textoFonteHorario } from "../../services/cotas";
 import { rotuloRota } from "../../services/roteador";
 
@@ -174,7 +174,7 @@ function DadosExpandidosEstrela({ cotaAtual, cotaReal, ruas, emergencia }) {
 		estacoesMontante.length > 0 ? ["Estações rio acima respondendo", `${estacoesMontante.length}`] : null,
 		bateria ? ["Bateria da estação", `${bateria} V`] : null,
 		tempAgua ? ["Temperatura da água", `${tempAgua} °C`] : null,
-		atrasoMin !== null ? ["Demora da leitura pra chegar aqui", `uns ${fmtBR(atrasoMin, 0)} min`] : null,
+		atrasoMin !== null ? ["Demora da leitura pra chegar aqui", `${fmtBR(atrasoMin, 0)} min`] : null,
 		mesRecente ? ["Maior nível do último mês fechado pela ANA", `${fmtBR(mesRecente.maxima_m, 2)} m`] : null,
 	].filter(Boolean);
 
@@ -513,7 +513,7 @@ const MetricsBottomSheet = ({
 				if (salvasLocal) setRotasSalvas(JSON.parse(salvasLocal));
 			} catch (_) {}
 
-			fetch(`${API_BASE}/api/v1/rotas/listar/?email=${encodeURIComponent(usuario.email)}`)
+			fetch(`${API_BASE}/api/v1/rotas/listar/`, { headers: { Authorization: `Token ${localStorage.getItem("sentinela_token") || ""}` } })
 				.then((r) => (r.ok ? r.json() : null))
 				.then((d) => {
 					if (d?.rotas && Array.isArray(d.rotas)) {
@@ -578,7 +578,7 @@ const MetricsBottomSheet = ({
 		try {
 			await fetch(`${API_BASE}/api/v1/rotas/salvar/`, {
 				method: "POST",
-				headers: { "Content-Type": "application/json" },
+				headers: { "Content-Type": "application/json", Authorization: `Token ${localStorage.getItem("sentinela_token") || ""}` },
 				body: JSON.stringify(novaRotaObj),
 			});
 		} catch (_) {}
@@ -608,7 +608,7 @@ const MetricsBottomSheet = ({
 		try {
 			await fetch(`${API_BASE}/api/v1/rotas/excluir/`, {
 				method: "POST",
-				headers: { "Content-Type": "application/json" },
+				headers: { "Content-Type": "application/json", Authorization: `Token ${localStorage.getItem("sentinela_token") || ""}` },
 				body: JSON.stringify({ id: rotaParaExcluir.id, email: usuario.email }),
 			});
 		} catch (_) {}
@@ -1468,7 +1468,8 @@ const MetricsBottomSheet = ({
 											const perm = await solicitarPermissaoNotificacao();
 											if (perm === "granted") {
 												// Registra a assinatura no servidor para o celular receber alertas com app fechado
-												const servidorRegistrado = await registrarWebPushServerSide(usuario);
+												const registro = await registrarWebPushServerSide(usuario);
+										if (!registro.ok) { alert(registro.mensagem); return; }
 
 												const primeiroLocal = usuario?.residencia?.endereco
 													? `sua casa (${usuario.residencia.endereco})`
@@ -1476,19 +1477,19 @@ const MetricsBottomSheet = ({
 
 												await dispararAlertaLocal(
 													`Teste de notificação do Na Cota — não é alerta do rio`,
-													servidorRegistrado
+													true
 														? `Notificação de teste enviada para este aparelho. O alerta automático ainda está em preparação.`
 														: `Alertas ativos no navegador para ${primeiroLocal}.`,
 													"teste-usuario"
 												);
 											} else {
-												alert("Para receber alertas na tela do celular, permita as notificações nas configurações do seu navegador.");
+												alert(mensagemPermissao(perm));
 											}
 										}}
 										className="w-full py-2.5 px-3 bg-[#04303f] hover:bg-[#17251f] text-white rounded-xl text-xs font-semibold transition flex items-center justify-center gap-2 active:scale-98 shadow-sm"
 									>
 										<BellRing size={14} className="text-[#a85b06] animate-pulse" />
-										<span>Ativar / Testar Alerta no Celular</span>
+										<span>Alertas no celular em preparação</span>
 									</button>
 								</div>
 							</div>
