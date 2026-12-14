@@ -174,7 +174,7 @@ function DadosExpandidosEstrela({ cotaAtual, cotaReal, ruas, emergencia }) {
 		estacoesMontante.length > 0 ? ["Estações rio acima respondendo", `${estacoesMontante.length}`] : null,
 		bateria ? ["Bateria da estação", `${bateria} V`] : null,
 		tempAgua ? ["Temperatura da água", `${tempAgua} °C`] : null,
-		atrasoMin !== null ? ["Demora da leitura pra chegar aqui", `uns ${fmtBR(atrasoMin, 0)} min`] : null,
+		atrasoMin !== null ? ["Demora da leitura pra chegar aqui", `${fmtBR(atrasoMin, 0)} min`] : null,
 		mesRecente ? ["Maior nível do último mês fechado pela ANA", `${fmtBR(mesRecente.maxima_m, 2)} m`] : null,
 	].filter(Boolean);
 
