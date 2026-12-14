@@ -504,7 +504,7 @@ export default function PortalEditorialPage({
       {/* BARRA SUPERIOR CLEAN NO PADRÃO DO APP */}
       <header className="nc-portal-topo w-full sticky top-0 z-30 px-4 py-3 flex items-center justify-between">
         <div className="flex items-center gap-2.5">
-          <span className="w-11 h-11 shrink-0 rounded-[11px] bg-[#fffdf4] border-[1.5px] border-[#04303f] flex items-center justify-center overflow-hidden"><LogoNaCota size={38} /></span>
+          <LogoNaCota size={44} />
           <div>
             <h1 className="font-extrabold text-xl text-white tracking-tight leading-none">
               Na Cota

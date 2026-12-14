@@ -17,9 +17,7 @@ export default function SobrePage({ onVoltar }) {
         )}
 
         <div className="flex items-center gap-3 border-b-2 border-nc-filete pb-5 mb-6">
-          <div className="p-1.5 bg-[#fffdf4] border-[1.5px] border-nc-tinta rounded-xl shrink-0">
-            <LogoNaCota size={44} />
-          </div>
+          <LogoNaCota size={52} />
           <div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-nc-tinta tracking-tight">
               Sobre o Na Cota & Monitoramento do Rio Taquari

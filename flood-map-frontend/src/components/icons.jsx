@@ -33,32 +33,20 @@ function base(children) {
 }
 
 
-/* Logo aprovada do Na Cota (Rodolfo, 09/12/2026): pin com régua
-   vertical 15 embaixo, 17 no meio, 19 em cima e água subindo.
-   Desenho vetorial fiel à arte aprovada, legível a partir de 28px;
-   é a marca — não confundir com o IconePin genérico de lugar. */
+/* Marca final aprovada por Rodolfo (14/12/2026): arte raster oficial
+   (pin com régua 19/17/15 e água subindo nas cores do app). Não
+   redesenhar em vetor — a versão desenhada deformava em tamanho pequeno. */
 export function LogoNaCota({ size = 40, className = "" }) {
-  const clipId = React.useId();
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" className={className} role="img" aria-label="Na Cota">
-      <defs>
-        <clipPath id={clipId}>
-          <path d="M32 58.5S11.5 39.8 11.5 25a20.5 20.5 0 0 1 41 0C52.5 39.8 32 58.5 32 58.5Z" />
-        </clipPath>
-      </defs>
-      <path d="M32 60S9.5 40.5 9.5 24.8a22.5 22.5 0 0 1 45 0C54.5 40.5 32 60 32 60Z" fill="#fffdf4" stroke="#04303f" strokeWidth="4" strokeLinejoin="round" />
-      <g clipPath={`url(#${clipId})`}>
-        <path d="M8 43c6-3.4 11 2.4 17-.6s11 2.4 17-.6 10 2 14-.4V64H8Z" fill="#0b7a6b" />
-        <path d="M8 48c6-3.4 11 2.4 17-.6s11 2.4 17-.6 10 2 14-.4" fill="none" stroke="#d8f651" strokeWidth="2.4" />
-      </g>
-      <path d="M30.5 17.5v35" stroke="#04303f" strokeWidth="3.6" strokeLinecap="round" />
-      <path d="M27 17.5h7M27 26.5h7M27 35.5h7" stroke="#04303f" strokeWidth="3.6" strokeLinecap="round" />
-      <g fill="#04303f" fontFamily="inherit" fontSize="10" fontWeight="800">
-        <text x="24.5" y="21.5" textAnchor="end">19</text>
-        <text x="24.5" y="30.5" textAnchor="end">17</text>
-        <text x="24.5" y="39.5" textAnchor="end">15</text>
-      </g>
-    </svg>
+    <img
+      src="/icon-192.png"
+      alt="Na Cota"
+      width={size}
+      height={size}
+      className={className}
+      style={{ width: size, height: size, borderRadius: Math.round(size * 0.24), display: "block", flexShrink: 0 }}
+      draggable={false}
+    />
   );
 }
 

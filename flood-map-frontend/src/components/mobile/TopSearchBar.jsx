@@ -85,9 +85,7 @@ const TopSearchBar = ({
           className="nc-topo pointer-events-auto flex items-center gap-2 pl-2 pr-3.5 py-2 text-left"
           aria-label="Buscar endereço e ver a cota dele no mapa"
         >
-          <span className="w-9 h-9 shrink-0 rounded-[9px] bg-[#fffdf4] flex items-center justify-center overflow-hidden">
-            <LogoNaCota size={32} />
-          </span>
+          <LogoNaCota size={36} />
           <span className="max-w-[46vw] truncate text-white font-bold text-[13px]">
             {resultadoNome || "Buscar endereço"}
           </span>
@@ -122,9 +120,7 @@ const TopSearchBar = ({
   return (
     <header className="nc-topo pointer-events-auto px-3 py-2.5">
       <div className="flex items-center gap-2">
-        <span className="w-9 h-9 shrink-0 rounded-[9px] bg-[#fffdf4] flex items-center justify-center overflow-hidden">
-          <LogoNaCota size={32} />
-        </span>
+        <LogoNaCota size={36} />
         <input
           ref={inputRef}
           value={termo}
