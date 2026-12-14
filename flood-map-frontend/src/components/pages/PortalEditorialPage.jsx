@@ -9,7 +9,7 @@ import {
   Map as MapIcon, LogoNaCota
 } from "../icons";
 import GoogleAdSenseBlock from "../common/GoogleAdSenseBlock";
-import { LIMIARES_COTA, parseDataLeitura, statusCota, textoFonteHorario } from "../../services/cotas";
+import { LIMIARES_COTA, REGUA_NIVEL, pctReguaNivel, parseDataLeitura, statusCota, textoFonteHorario } from "../../services/cotas";
 
 /* ------------------------------------------------------------------ */
 /* Formatação pt-BR e leitura defensiva dos contratos da API          */
@@ -609,20 +609,23 @@ export default function PortalEditorialPage({
           {/* RÉGUA VISUAL DE COTAS */}
           <div className="pt-2">
             <div className="nc-regua relative"><span className="seg-normal" /><span className="seg-atencao" /><span className="seg-alerta" /><span className="seg-inundacao" />
+              <div className="absolute top-0 bottom-0 w-[2.5px] bg-[#f6f1e3]" style={{ left: `${pctReguaNivel(LIMIARES_COTA.maio24)}%` }} title="Pico de maio/2024: 33,67 m" />
               <div
                 className="absolute top-1/2 -translate-y-1/2 w-5 h-5 bg-[#d8f651] border-[2.5px] border-[#04303f] rounded-full transition-all"
                 style={{
-                  left: `clamp(10px, ${nivelRio === null ? 0 : Math.min(Math.max(((nivelRio - 10) / 10) * 100, 0), 100)}%, calc(100% - 10px))`,
+                  left: `clamp(10px, ${nivelRio === null ? 0 : pctReguaNivel(nivelRio)}%, calc(100% - 10px))`,
                   opacity: nivelRio === null ? 0 : 1,
                   transform: "translate(-50%, -50%)",
                 }}
               />
             </div>
             <div className="relative w-full h-5 text-[11px] font-bold text-[#bfe3da] mt-2">
-              <span className="absolute left-0">10 m</span>
-              <span className="absolute -translate-x-1/2 text-[#f0c46b]" style={{ left: "50%" }}>15</span>
-              <span className="absolute -translate-x-1/2 text-[#f5a26b]" style={{ left: "70%" }}>17</span>
-              <span className="absolute -translate-x-1/2 text-[#f0937f]" style={{ left: "90%" }}>19</span>
+              <span className="absolute left-0">{REGUA_NIVEL.min} m</span>
+              <span className="absolute -translate-x-1/2 text-[#f0c46b]" style={{ left: `${pctReguaNivel(LIMIARES_COTA.atencao)}%` }}>15</span>
+              <span className="absolute -translate-x-1/2 text-[#f5a26b]" style={{ left: `${pctReguaNivel(LIMIARES_COTA.alerta)}%` }}>17</span>
+              <span className="absolute -translate-x-1/2 text-[#f0937f]" style={{ left: `${pctReguaNivel(LIMIARES_COTA.inundacao)}%` }}>19</span>
+              <span className="absolute -translate-x-1/2 text-[#f0937f] whitespace-nowrap" style={{ left: `${pctReguaNivel(LIMIARES_COTA.maio24)}%` }}>33,67</span>
+              <span className="absolute right-0">{REGUA_NIVEL.max} m</span>
             </div>
             <p className="text-[11px] font-bold mt-0.5"><span className="text-[#f0c46b]">15 Atenção</span><span className="text-[#bfe3da]"> · </span><span className="text-[#f5a26b]">17 Alerta</span><span className="text-[#bfe3da]"> · </span><span className="text-[#f0937f]">19 Inundação</span></p>
             <p className="text-xs text-[#bfe3da] font-semibold mt-1">Referência histórica: pico de maio/2024 em {fmt(LIMIARES_COTA.maio24, 2)} m.</p>

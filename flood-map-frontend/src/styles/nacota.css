@@ -75,10 +75,11 @@ body{
 /* ---------- Régua de limiares segmentada (sem gradiente) ---------- */
 .nc-regua{display:flex;width:100%;height:12px;border:1.5px solid var(--tinta);border-radius:4px;overflow:hidden}
 .nc-regua>span{display:block;height:100%}
-.nc-regua .seg-normal{width:50%;background:var(--normal)}
-.nc-regua .seg-atencao{width:20%;background:#a85b06}
-.nc-regua .seg-alerta{width:20%;background:var(--alerta)}
-.nc-regua .seg-inundacao{width:10%;background:var(--inundacao)}
+/* Segmentos na escala linear 10–40 m: 10–15, 15–17, 17–19, 19–40 */
+.nc-regua .seg-normal{width:16.667%;background:var(--normal)}
+.nc-regua .seg-atencao{width:6.667%;background:#a85b06}
+.nc-regua .seg-alerta{width:6.667%;background:var(--alerta)}
+.nc-regua .seg-inundacao{width:70%;background:var(--inundacao)}
 
 /* Situação em texto, canto quase reto, marcador lateral */
 .nc-situacao{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;

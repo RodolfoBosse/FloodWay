@@ -17,6 +17,23 @@ export const LIMIARES_COTA = {
 };
 
 /**
+ * Escala única das réguas de nível (painel de detalhes e Guia): 10–40 m,
+ * linear, para cobrir toda a faixa de maio/2024 (33,67 m) e um pouco mais.
+ * Com teto de 20 m o pin saturava no fim da barra em qualquer cheia acima
+ * disso. Limiares 15/17/19 ficam em 16,7%/23,3%/30% da barra; maio/2024
+ * em 78,9%. Rótulos dos limiares vão em legenda, não espremidos na barra.
+ */
+export const REGUA_NIVEL = { min: 10, max: 40 };
+
+/** Posição percentual de um nível na régua 10–40 m (clamp nas pontas). */
+export function pctReguaNivel(nivel) {
+	const n = Number(nivel);
+	if (!Number.isFinite(n)) return 0;
+	const pct = ((n - REGUA_NIVEL.min) / (REGUA_NIVEL.max - REGUA_NIVEL.min)) * 100;
+	return Math.min(Math.max(pct, 0), 100);
+}
+
+/**
  * Datum vertical — conversão DEM → régua.
  *
  * As cotas das ruas na base (ruas_calibradas.json) são elevação absoluta de

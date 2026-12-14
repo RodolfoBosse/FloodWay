@@ -5,7 +5,7 @@ import GoogleAdBlock from "./GoogleAdBlock";
 import { buscarDestinosCalibrados, estimarCotaTerreno } from "../../services/locaisLajeado";
 import { API_BASE } from "../../services/config";
 import { dispararAlertaLocal, solicitarPermissaoNotificacao, registrarWebPushServerSide } from "../../services/notificationService";
-import { LIMIARES_COTA, converterElevacaoDemParaRegua, parseDataLeitura, statusCota, textoFaixaCota, textoFonteHorario } from "../../services/cotas";
+import { LIMIARES_COTA, REGUA_NIVEL, pctReguaNivel, converterElevacaoDemParaRegua, parseDataLeitura, statusCota, textoFaixaCota, textoFonteHorario } from "../../services/cotas";
 import { rotuloRota } from "../../services/roteador";
 
 /* ------------------------------------------------------------------ */
@@ -355,7 +355,7 @@ const MetricsBottomSheet = ({
 
 	// Atualiza imediatamente o display visual a 60 FPS e propaga ao mapa em baixa prioridade (startTransition)
 	const handleSliderChange = useCallback((novoValor, imediato = false) => {
-		const valNum = Math.min(36.0, Math.max(13.0, parseFloat(novoValor)));
+		const valNum = Math.min(40.0, Math.max(13.0, parseFloat(novoValor)));
 		setCotaLocalSlider(valNum);
 		animacaoCotaRef.current = valNum;
 
@@ -949,10 +949,7 @@ const MetricsBottomSheet = ({
 
 								{/* RÉGUA COLORIDA DO NÍVEL DO RIO ATÉ 40M COM PONTOS DE INTERESSE */}
 								{(() => {
-									const minRuler = 10;
-									const maxRuler = 20;
-									const range = maxRuler - minRuler;
-									const getPct = (cota) => Math.min(Math.max(((Number(cota) - minRuler) / range) * 100, 0), 100);
+									const getPct = pctReguaNivel; // régua única 10–40 m (cotas.js)
 
 									// Coleta a casa e todos os pontos de interesse monitorados pelo usuário
 									const pontosMarcadores = [];
@@ -1011,8 +1008,10 @@ const MetricsBottomSheet = ({
 												);
 											})}
 
-											{/* BARRA COLORIDA (10m até 20m) */}
+											{/* BARRA COLORIDA (10 m até 40 m, escala linear) */}
 											<div className="nc-regua relative overflow-visible"><span className="seg-normal" /><span className="seg-atencao" /><span className="seg-alerta" /><span className="seg-inundacao" />
+												{/* MARCA DE MAIO/2024 (33,67 m) na escala */}
+												<div className="absolute top-0 bottom-0 w-[2.5px] bg-[#f6f1e3] z-10" style={{ left: `${getPct(LIMIARES_COTA.maio24)}%` }} title="Pico de maio/2024: 33,67 m" />
 												{/* PIN DA COTA: só com leitura real, nunca inventado */}
 											{cotaReal !== null && cotaReal !== undefined && (
 												<div
@@ -1025,13 +1024,14 @@ const MetricsBottomSheet = ({
 
 											{/* MARCAS DE REFERÊNCIA INFERIORES */}
 											<div className="relative w-full h-5 text-[11px] font-bold text-[#5d6b60] mt-1.5">
-												<span className="absolute left-0">10 m</span>
-												<span className="absolute -translate-x-1/2 text-[#a85b06] whitespace-nowrap" style={{ left: "50%" }}>{LIMIARES_COTA.atencao} Atenção</span>
-												<span className="absolute -translate-x-1/2 text-[#bc4309] whitespace-nowrap" style={{ left: "70%" }}>{LIMIARES_COTA.alerta} Alerta</span>
-												<span className="absolute -translate-x-[88%] text-[#b42318] whitespace-nowrap" style={{ left: "90%" }}>{LIMIARES_COTA.inundacao} Inund.</span>
-												<span className="absolute right-0">20 m</span>
+												<span className="absolute left-0">{REGUA_NIVEL.min} m</span>
+												<span className="absolute -translate-x-1/2 text-[#a85b06]" style={{ left: `${getPct(LIMIARES_COTA.atencao)}%` }}>{LIMIARES_COTA.atencao}</span>
+												<span className="absolute -translate-x-1/2 text-[#bc4309]" style={{ left: `${getPct(LIMIARES_COTA.alerta)}%` }}>{LIMIARES_COTA.alerta}</span>
+												<span className="absolute -translate-x-1/2 text-[#b42318]" style={{ left: `${getPct(LIMIARES_COTA.inundacao)}%` }}>{LIMIARES_COTA.inundacao}</span>
+												<span className="absolute -translate-x-1/2 text-[#b42318] whitespace-nowrap" style={{ left: `${getPct(LIMIARES_COTA.maio24)}%` }}>33,67</span>
+												<span className="absolute right-0">{REGUA_NIVEL.max} m</span>
 											</div>
-											<p className="text-[11px] text-[#5d6b60] font-semibold mt-0.5">Referência histórica: maio/2024, 33,67 m.</p>
+											<p className="text-[11px] font-bold mt-0.5"><span className="text-[#a85b06]">15 Atenção</span><span className="text-[#5d6b60]"> · </span><span className="text-[#bc4309]">17 Alerta</span><span className="text-[#5d6b60]"> · </span><span className="text-[#b42318]">19 Inundação</span><span className="text-[#5d6b60] font-semibold"> · referência histórica maio/2024: 33,67 m</span></p>
 										</div>
 									);
 								})()}
@@ -1200,7 +1200,7 @@ const MetricsBottomSheet = ({
 										{/* Marcadores sobre a barra */}
 										{(() => {
 											const minRange = 13.0;
-											const maxRange = 36.0;
+											const maxRange = 40.0;
 											const calcPct = (c) => Math.min(Math.max(((c - minRange) / (maxRange - minRange)) * 100, 0), 100);
 
 											const casaCota = usuario?.residencia?.cota ? Number(usuario.residencia.cota) : null;
@@ -1254,7 +1254,7 @@ const MetricsBottomSheet = ({
 											<input
 												type="range"
 												min="13.0"
-												max="36.0"
+												max="40.0"
 												step="0.2"
 												value={cotaLocalSlider !== undefined ? cotaLocalSlider : cotaSimulada}
 												onPointerDown={() => {
@@ -1279,7 +1279,7 @@ const MetricsBottomSheet = ({
 													handleSliderChange(e.target.value, false);
 												}}
 												style={{
-													background: `linear-gradient(to right, #177245 0%, #177245 26%, #a85b06 26.1%, #a85b06 48%, #bc4309 48.1%, #bc4309 73%, #7c2d12 73.1%, #7c2d12 100%)`
+													background: `linear-gradient(to right, #177245 0%, #177245 7.4%, #a85b06 7.5%, #a85b06 14.8%, #bc4309 14.9%, #bc4309 22.2%, #7c2d12 22.3%, #7c2d12 100%)`
 												}}
 												className="w-full h-3 rounded-full appearance-none cursor-pointer accent-[#04303f] shadow-inner touch-pan-x"
 											/>
@@ -1367,7 +1367,7 @@ const MetricsBottomSheet = ({
 											onClick={() => {
 												triggerHaptic();
 												if (isTocandoAnimacao) setIsTocandoAnimacao(false);
-												const novo = Math.min(36.0, Math.round(((cotaLocalSlider !== undefined ? cotaLocalSlider : cotaSimulada) + 0.2) * 10) / 10);
+												const novo = Math.min(40.0, Math.round(((cotaLocalSlider !== undefined ? cotaLocalSlider : cotaSimulada) + 0.2) * 10) / 10);
 												handleSliderChange(novo, true);
 											}}
 											className="h-8 px-2.5 rounded-xl bg-[#f6f1e3] hover:bg-[#ddd3ba] active:scale-95 text-[#17251f] font-bold flex items-center gap-1 border border-[#ddd3ba] transition shrink-0 shadow-xs text-xs"
