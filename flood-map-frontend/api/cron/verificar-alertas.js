@@ -7,6 +7,7 @@
 import webpush from 'web-push';
 import { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, getVapidDetails } from '../_vapid.js';
 import { buscarCotaOficial, FONTE_OFICIAL_LABEL } from '../_cota-oficial.js';
+import { avaliarLeituraParaAlerta, sufixoHorarioLeitura } from '../_alerta-leitura.js';
 
 // Configura Web Push se as credenciais estiverem disponíveis nas variáveis de ambiente
 if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
@@ -27,6 +28,7 @@ export default async function handler(req, res) {
     let cotaRio = null;
     let fonteCota = FONTE_OFICIAL_LABEL;
     let dataLeitura = null;
+    let sufixoHorario = '';
 
     // Cota forçada apenas para testes diretos de homologação
     if (req.query?.cotaTeste) {
@@ -35,10 +37,8 @@ export default async function handler(req, res) {
     } else {
       try {
         const cota = await buscarCotaOficial();
-        // Leitura velha (>= 30 min, duas transmissões perdidas) não
-        // dispara alerta: a exibição pode mostrar a última leitura
-        // marcada desatualizada, o alerta não age sobre número velho.
-        if (cota.estacao_offline || cota.leitura_desatualizada) {
+        const avaliacao = avaliarLeituraParaAlerta(cota);
+        if (!avaliacao.alertar) {
           return res.status(502).json({
             status: 'erro',
             erro: 'leitura_desatualizada',
@@ -51,6 +51,7 @@ export default async function handler(req, res) {
         }
         cotaRio = cota.nivel;
         dataLeitura = cota.data_leitura;
+        if (avaliacao.declararHorario) sufixoHorario = sufixoHorarioLeitura(cota);
       } catch (err) {
         console.warn('Fonte oficial ANA/SGB indisponível no cron de alertas:', err.message);
         return res.status(502).json({
@@ -112,7 +113,7 @@ export default async function handler(req, res) {
             try {
               const payload = JSON.stringify({
                 title: titulo,
-                body: corpo,
+                body: corpo + sufixoHorario,
                 url: '/?alerta=1'
               });
 

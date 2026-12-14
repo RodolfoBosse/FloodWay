@@ -1,6 +1,7 @@
 import {
-  buscarSerieTelemetrica,
+  buscarSeriesMultiEstacao,
   deltaChuvaAcumulada,
+  ESTACOES_ANA,
   hidroConfigurado,
   qualidadeOk,
   tendenciaCmH
@@ -8,7 +9,8 @@ import {
 
 /**
  * GET /api/montante — estações telemétricas ANA/SGB a montante de
- * Lajeado/Estrela (série detalhada, DIAS_2), para alerta antecipado:
+ * Lajeado/Estrela (série detalhada v2 multi-estação, DIAS_2 numa
+ * chamada só para as 8 estações), para alerta antecipado:
  * subida/chuva nas cabeceiras antecede a cheia local em horas.
  *
  * nivel_m é na régua LOCAL de cada estação (não comparável entre
@@ -21,15 +23,7 @@ import {
  * estações falharem, responde 502 sem cachear (a CDN pode servir o stale).
  */
 
-export const ESTACOES_MONTANTE = [
-  { codigo: '86720000', nome: 'Encantado', rio: 'Taquari' },
-  { codigo: '86510000', nome: 'Muçum', rio: 'Taquari' },
-  { codigo: '86472600', nome: 'Santa Tereza', rio: 'Taquari' },
-  { codigo: '86472000', nome: 'Linha José Júlio', rio: 'Antas' },
-  { codigo: '86560000', nome: 'Linha Colombo', rio: 'Guaporé' },
-  { codigo: '86780000', nome: 'Barra do Fão', rio: 'Forqueta' },
-  { codigo: '86500000', nome: 'Passo Carreiro', rio: 'Carreiro' }
-];
+export const ESTACOES_MONTANTE = ESTACOES_ANA.slice(1);
 
 const FONTE = 'ANA/SGB — HidroWebService, estações telemétricas a montante';
 const CACHE_TTL_MS = 10 * 60 * 1000;
@@ -71,19 +65,15 @@ export function montarEstacaoMontante(meta, leituras, agora = Date.now()) {
 }
 
 async function buscarMontante() {
-  const estacoes = await Promise.all(
-    ESTACOES_MONTANTE.map(async (meta) => {
-      try {
-        const leituras = await buscarSerieTelemetrica(meta.codigo, {
-          detalhada: true, intervalo: 'DIAS_2', timeoutMs: 6000
-        });
-        return montarEstacaoMontante(meta, leituras);
-      } catch (err) {
-        console.warn(`[montante] estação ${meta.codigo} sem dado: ${err.message}`);
-        return montarEstacaoMontante(meta, []);
-      }
-    })
+  // Uma chamada v2 para as 8 estações (Porto + montante), DIAS_2 com
+  // cache de 30 min compartilhado com a chuva de /api/cota. Falha da
+  // chamada inteira = todas sem dado (handler serve stale/502 honesto).
+  const mapa = await buscarSeriesMultiEstacao(
+    ESTACOES_ANA.map((e) => e.codigo),
+    { detalhada: true, intervalo: 'DIAS_2', timeoutMs: 8000, cacheTtlMs: 30 * 60 * 1000 }
   );
+  const estacoes = ESTACOES_MONTANTE.map((meta) =>
+    montarEstacaoMontante(meta, mapa.get(meta.codigo) || []));
   return { gerado_em: new Date().toISOString(), fonte: FONTE, estacoes };
 }
 
