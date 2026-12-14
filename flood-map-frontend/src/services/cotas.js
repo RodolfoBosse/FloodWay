@@ -140,7 +140,17 @@ export function parseDataLeitura(valor) {
 /** A partir daqui (duas transmissões de 15 min perdidas) a leitura não
  * é mais "atual": marcada desatualizada e sem tendência, mesmo vindo de
  * qualquer cache. Estação offline continua sendo > 2h. */
-export const DESATUALIZADA_APOS_MIN = 30;
+export const DESATUALIZADA_APOS_MIN = 45;
+export const TENDENCIA_ATE_MIN = 120;
+export const INCERTEZA_AVISO_CM = 15;
+
+/** Erro esperado (cm) = velocidade x idade; aviso se subindo > ~15 cm. */
+export function avisoIncerteza(velocidadeCmH, minutosAtras) {
+	const vel = Number(velocidadeCmH);
+	const min = Number(minutosAtras);
+	if (!Number.isFinite(vel) || !Number.isFinite(min) || !(vel > 0)) return null;
+	return vel * (min / 60) > INCERTEZA_AVISO_CM ? "pode já estar mais alto" : null;
+}
 
 /**
  * Recalcula a idade da leitura no momento de exibir. A resposta pode vir
@@ -158,12 +168,14 @@ export function comIdadeRecalculada(dados, agora = Date.now()) {
 	const minutosAtras = Math.max(0, Math.round((agora - data.getTime()) / 60000));
 	const estacaoOffline = minutosAtras > 120;
 	const leituraDesatualizada = minutosAtras >= DESATUALIZADA_APOS_MIN;
+	const semTendencia = minutosAtras > TENDENCIA_ATE_MIN;
 	return {
 		...dados,
 		minutos_atras: minutosAtras,
 		estacao_offline: estacaoOffline,
 		leitura_desatualizada: leituraDesatualizada,
-		...(leituraDesatualizada
+		aviso_incerteza: semTendencia ? null : avisoIncerteza(dados.velocidade_cm_h, minutosAtras),
+		...(semTendencia
 			? { tendencia: null, velocidade_cm_h: null, velocidade_formatada: "Sem leitura recente" }
 			: {}),
 	};
@@ -328,8 +340,10 @@ const CHAVE_SITUACAO = {
  * tendência. Retorna { texto, chave } com chave subindo | descendo |
  * estavel | aguardando | velha.
  */
-function textoTendenciaFaixa(cotaAtual, { velha, nivel }) {
-	if (velha) return { texto: "Sem tendência — leitura antiga", chave: "velha" };
+function textoTendenciaFaixa(cotaAtual, { velha, nivel, idadeMin = null }) {
+	if (velha && (idadeMin === null || idadeMin > TENDENCIA_ATE_MIN)) {
+		return { texto: "Sem tendência — leitura antiga", chave: "velha" };
+	}
 	const aguardando = { texto: "Tendência aguardando próxima leitura", chave: "aguardando" };
 	const formatada = String(cotaAtual?.velocidade_formatada || "");
 	if (/aguardando pr[óo]xima leitura|sem leitura/i.test(formatada)) return aguardando;
@@ -345,9 +359,12 @@ function textoTendenciaFaixa(cotaAtual, { velha, nivel }) {
 	const valor = absoluto < 10
 		? absoluto.toFixed(1).replace(".", ",")
 		: String(Math.round(absoluto));
+	const rotulo = velha ? " (na última leitura)" : "";
+	const aviso = idadeMin !== null ? avisoIncerteza(vel, idadeMin) : cotaAtual?.aviso_incerteza;
+	const sufixoAviso = aviso ? ` · ${aviso}` : "";
 	return vel > 0
-		? { texto: `Subindo ${valor} cm/h`, chave: "subindo" }
-		: { texto: `Descendo ${valor} cm/h`, chave: "descendo" };
+		? { texto: `Subindo ${valor} cm/h${rotulo}${sufixoAviso}`, chave: "subindo" }
+		: { texto: `Descendo ${valor} cm/h${rotulo}`, chave: "descendo" };
 }
 
 /**
@@ -421,7 +438,7 @@ export function textoFaixaCota({ cotaReal = null, cotaAtual = null, simulacaoAti
 
 	const situacao = statusCota(realValido);
 	const distancia = textoDistanciaFaixa(realValido, velha);
-	const tendencia = textoTendenciaFaixa(cotaAtual, { velha, nivel: realValido });
+	const tendencia = textoTendenciaFaixa(cotaAtual, { velha, nivel: realValido, idadeMin });
 	const fonte = textoFonteFaixa(cotaAtual, { velha, agora });
 	return {
 		estado: velha ? "velha" : CHAVE_SITUACAO[situacao],

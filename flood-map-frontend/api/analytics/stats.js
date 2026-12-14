@@ -2,10 +2,9 @@
  * Endpoint Serverless na Vercel: /api/analytics/stats
  * Fornece métricas consolidadas com autenticação Bearer Token e CORS restrito
  */
-import { setSecureCorsHeaders } from '../_security.js';
+import { setSecureCorsHeaders, segredoConfere } from '../_security.js';
 import { getAnalyticsStore } from './_store.js';
 
-const ADMIN_SECRET = process.env.ANALYTICS_ADMIN_KEY || 'floodway2026admin';
 
 export default async function handler(req, res) {
   setSecureCorsHeaders(req, res, 'GET,OPTIONS');
@@ -22,8 +21,12 @@ export default async function handler(req, res) {
   const authHeader = req.headers['authorization'] || '';
   const token = authHeader.replace(/^Bearer\s+/i, '').trim();
 
-  if (!token || token !== ADMIN_SECRET) {
-    return res.status(401).json({ error: 'Não autorizado. Senha de administrador inválida.' });
+  // Sem ANALYTICS_ADMIN_KEY no ambiente, dashboard desligado (falha fechado).
+  if (!process.env.ANALYTICS_ADMIN_KEY) {
+    return res.status(503).json({ error: 'Serviço indisponível.' });
+  }
+  if (!segredoConfere(token, process.env.ANALYTICS_ADMIN_KEY)) {
+    return res.status(401).json({ error: 'Não autorizado.' });
   }
 
   const store = getAnalyticsStore();

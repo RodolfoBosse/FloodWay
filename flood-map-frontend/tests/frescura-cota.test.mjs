@@ -51,9 +51,21 @@ const cota = (minAtras, extra = {}) => ({
 delete process.env.KV_REST_API_URL;
 delete process.env.KV_REST_API_TOKEN;
 
-await teste("limiar de desatualizada é 30 min na API e no frontend", () => {
-  assert.equal(DESATUALIZADA_APOS_MIN, 30);
-  assert.equal(DESATUALIZADA_FRONTEND, 30);
+await teste("limiares separados: antiga 45 na API e no frontend, revalidação 30", async () => {
+  assert.equal(DESATUALIZADA_APOS_MIN, 45);
+  assert.equal(DESATUALIZADA_FRONTEND, 45);
+  const api = await import("../api/_cota-oficial.js");
+  assert.equal(api.REVALIDACAO_AGUARDADA_APOS_MIN, 30);
+  assert.equal(api.TENDENCIA_ATE_MIN, 120);
+  // Incerteza: 40 cm/h x 30 min = 20 cm > 15 -> avisa; calmo não.
+  assert.equal(api.avisoIncerteza(40, 30), "pode já estar mais alto");
+  assert.equal(api.avisoIncerteza(3, 30), null);
+  assert.equal(api.avisoIncerteza(-40, 30), null);
+  // Alerta 3A: 35 min alerta declarando horário; >120 não.
+  const cron = await import("../api/_alerta-leitura.js");
+  assert.deepEqual(cron.avaliarLeituraParaAlerta({ minutos_atras: 35 }), { alertar: true, declararHorario: true });
+  assert.deepEqual(cron.avaliarLeituraParaAlerta({ minutos_atras: 130 }), { alertar: false, declararHorario: false });
+  assert.equal(cron.sufixoHorarioLeitura({ data_leitura: "2026-12-14 09:15:00" }), " Leitura das 09:15.");
 });
 
 await teste("leitura fresca em cache (< TTL) serve sem tocar a fonte", async () => {
@@ -93,7 +105,7 @@ await teste("caso real 78 min: aguarda a fonte e serve a leitura fresca", async 
   assert.equal(r.cache.origem, "fonte");
 });
 
-await teste("78 min + fonte fora do ar: guardada marcada desatualizada, sem tendência", async () => {
+await teste("78 min + fonte fora do ar: antiga graduada, tendência rotulada até 120", async () => {
   __internosParaTeste.limpar();
   __internosParaTeste.definirCache(cota(78), Date.now() - 78 * 60000);
   const r = await buscarCotaOficialComCache({
@@ -103,9 +115,7 @@ await teste("78 min + fonte fora do ar: guardada marcada desatualizada, sem tend
   assert.equal(r.minutos_atras, 78);
   assert.equal(r.leitura_desatualizada, true);
   assert.equal(r.estacao_offline, false); // offline continua > 2h
-  assert.equal(r.tendencia, null);
-  assert.equal(r.velocidade_cm_h, null);
-  assert.equal(r.velocidade_formatada, "Sem leitura recente");
+  assert.equal(r.velocidade_cm_h, 3.0); // tendência rotulada até 120 min
 });
 
 await teste("78 min + fonte lenta além do timeout: fallback marcado, sem travar", async () => {
@@ -118,7 +128,7 @@ await teste("78 min + fonte lenta além do timeout: fallback marcado, sem travar
   });
   assert.ok(Date.now() - inicio < 2000, "não esperou a fonte lenta");
   assert.equal(r.leitura_desatualizada, true);
-  assert.equal(r.velocidade_cm_h, null);
+  assert.equal(r.velocidade_cm_h, 3.0);
   __internosParaTeste.limpar(); // descarta a revalidação pendente do teste
 });
 
@@ -166,7 +176,7 @@ await teste("primeira visita fria com persistida (KV) de 78 min: aguarda a fonte
     });
     assert.equal(r2.minutos_atras, 78);
     assert.equal(r2.leitura_desatualizada, true);
-    assert.equal(r2.velocidade_cm_h, null);
+    assert.equal(r2.velocidade_cm_h, 3.0);
   } finally {
     delete process.env.KV_REST_API_URL;
     delete process.env.KV_REST_API_TOKEN;
@@ -174,15 +184,15 @@ await teste("primeira visita fria com persistida (KV) de 78 min: aguarda a fonte
   }
 });
 
-await teste("fonte confirma que a mais recente tem 35 min: marcada desatualizada, sem tendência", async () => {
+await teste("fonte confirma 35 min: ritmo normal da ANA, atual com tendência (caso do print)", async () => {
   __internosParaTeste.limpar();
   __internosParaTeste.definirCache(cota(78), Date.now() - 78 * 60000);
   const r = await buscarCotaOficialComCache({
     buscarFonte: async () => cota(35),
   });
   assert.equal(r.minutos_atras, 35);
-  assert.equal(r.leitura_desatualizada, true);
-  assert.equal(r.velocidade_cm_h, null);
+  assert.equal(r.leitura_desatualizada, false);
+  assert.equal(r.velocidade_cm_h, 3.0);
 });
 
 await teste("CDN: SWR curto (60s) e stale-if-error de 7 dias preservado", () => {
@@ -191,7 +201,7 @@ await teste("CDN: SWR curto (60s) e stale-if-error de 7 dias preservado", () => 
   assert.match(CACHE_CONTROL_COTA, /stale-if-error=604800/);
 });
 
-await teste("frontend: leitura de 78 min do aparelho/CDN vira velha, sem tendência", () => {
+await teste("frontend: 78 min vira antiga graduada, tendência rotulada", () => {
   const agora = new Date("2026-12-14T09:03:00-03:00").getTime();
   const dados = {
     nivel: 12.9, velocidade_cm_h: 3.0,
@@ -202,11 +212,11 @@ await teste("frontend: leitura de 78 min do aparelho/CDN vira velha, sem tendên
   assert.equal(recalculada.minutos_atras, 78);
   assert.equal(recalculada.leitura_desatualizada, true);
   assert.equal(recalculada.estacao_offline, false);
-  assert.equal(recalculada.velocidade_cm_h, null);
+  assert.equal(recalculada.velocidade_cm_h, 3.0);
 
   const faixa = textoFaixaCota({ cotaReal: 12.9, cotaAtual: dados, agora });
   assert.equal(faixa.estado, "velha");
-  assert.equal(faixa.tendencia, "Sem tendência — leitura antiga");
+  assert.equal(faixa.tendencia, "Subindo 3,0 cm/h (na última leitura)");
   assert.match(faixa.fonte, /Última leitura/);
   assert.match(faixa.distancia, /Na última leitura, faltavam/);
 });
@@ -221,6 +231,13 @@ await teste("frontend: leitura de 29 min continua atual com tendência", () => {
   const faixa = textoFaixaCota({ cotaReal: 12.9, cotaAtual: dados, agora });
   assert.equal(faixa.estado, "normal");
   assert.equal(faixa.tendencia, "Subindo 3,0 cm/h");
+});
+
+await teste("frontend: incerteza velocidade x idade avisa na faixa", () => {
+  const agora = new Date("2026-12-14T09:03:00-03:00").getTime();
+  const dados = { nivel: 18.5, velocidade_cm_h: 40, velocidade_formatada: "Subindo a 40,0 cm/hora", data_leitura: "2026-12-14 08:33:00" };
+  const faixa = textoFaixaCota({ cotaReal: 18.5, cotaAtual: dados, agora });
+  assert.match(faixa.tendencia, /pode já estar mais alto/);
 });
 
 console.log(`\n${passaram} testes de frescura passaram`);

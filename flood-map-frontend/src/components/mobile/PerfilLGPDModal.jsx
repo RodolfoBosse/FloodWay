@@ -143,7 +143,7 @@ export default function PerfilLGPDModal({
       } catch (_) {}
     }
 
-    const cotaFinal = !isNaN(cotaCalculada) && cotaCalculada > 0 ? cotaCalculada : 19.5;
+    const cotaFinal = !isNaN(cotaCalculada) && cotaCalculada > 0 ? cotaCalculada : null;
     const nomeFinal = novoNome.trim() || enderecoFormatado.split(',')[0].trim();
 
     const pontoObj = {
@@ -169,7 +169,7 @@ export default function PerfilLGPDModal({
     setNovoNome('');
     setNovoEndereco('');
     setNovoCep('');
-    setNovaCota('24.0');
+    setNovaCota('');
     setNovasCoords(null);
     setSugestoesPonto([]);
     setAdicionandoPonto(false);
@@ -194,16 +194,15 @@ export default function PerfilLGPDModal({
     setErro('');
     try {
       const token = localStorage.getItem('sentinela_token');
-      try {
-        await fetch(`${API_BASE}/api/v1/auth/excluir-conta/`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': token ? `Token ${token}` : '',
-          },
-        });
-      } catch (errApi) {
-        console.warn('Exclusão remota em fallback:', errApi);
+      const resp = await fetch(`${API_BASE}/api/v1/auth/excluir-conta/`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': token ? `Token ${token}` : '',
+        },
+      });
+      if (!resp.ok) {
+        throw new Error('Não foi possível excluir agora. Entre de novo na conta e tente outra vez.');
       }
 
       if (usuario?.email) {
@@ -270,20 +269,23 @@ export default function PerfilLGPDModal({
                   {usuario.residencia?.endereco || usuario.endereco}
                 </p>
                 <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                  <span className="bg-nc-branco text-nc-texto px-2.5 py-0.5 rounded-md font-medium border border-nc-filete">
-                    Altitude: <strong>{(usuario.residencia?.cota || usuario.cota_terreno || 20.0).toFixed(1)}m</strong>
-                  </span>
-                  <span className={`px-2.5 py-0.5 rounded-md font-medium ${
-                    ((usuario.residencia?.cota || 20.0) - cotaAtual) > 2.0
-                      ? 'bg-[#e6f2e4] text-nc-normal border border-[#a9d3ae]/80'
-                      : ((usuario.residencia?.cota || 20.0) - cotaAtual) > 0
-                        ? 'bg-[#f7ead2] text-nc-atencao border border-nc-latao/80'
-                        : 'bg-[#f9e2dc] text-nc-inundacao border border-[#e8a598]/80'
-                  }`}>
-                    {((usuario.residencia?.cota || 20.0) - cotaAtual) > 0
-                      ? `Folga estimada de +${((usuario.residencia?.cota || 20.0) - cotaAtual).toFixed(1).replace(".", ",")} m (±1,0 m)`
-                      : `Atenção (${Math.abs((usuario.residencia?.cota || 20.0) - cotaAtual).toFixed(1)}m submerso)`}
-                  </span>
+                  {(() => {
+                    const cotaCasa = usuario.residencia?.cota ?? usuario.cota_terreno ?? null;
+                    if (cotaCasa === null || !Number.isFinite(Number(cotaCasa))) {
+                      return <span className="bg-nc-branco text-nc-texto px-2.5 py-0.5 rounded-md font-medium border border-nc-filete">Altitude: <strong>sem dado</strong></span>;
+                    }
+                    const margem = cotaAtual === null || cotaAtual === undefined ? null : Number(cotaCasa) - cotaAtual;
+                    return (<>
+                      <span className="bg-nc-branco text-nc-texto px-2.5 py-0.5 rounded-md font-medium border border-nc-filete">
+                        Altitude estimada: <strong>{Number(cotaCasa).toFixed(1).replace(".", ",")}m</strong>
+                      </span>
+                      {margem !== null && (
+                        <span className={`px-2.5 py-0.5 rounded-md font-medium ${margem > 2.0 ? 'bg-[#e6f2e4] text-nc-normal border border-[#a9d3ae]/80' : margem > 0 ? 'bg-[#f7ead2] text-nc-atencao border border-nc-latao/80' : 'bg-[#f9e2dc] text-nc-inundacao border border-[#e8a598]/80'}`}>
+                          {margem > 0 ? `Folga estimada de +${margem.toFixed(1).replace(".", ",")} m (±1,0 m)` : `Atenção (${Math.abs(margem).toFixed(1).replace(".", ",")}m abaixo do nível)`}
+                        </span>
+                      )}
+                    </>);
+                  })()}
                 </div>
               </div>
             ) : (

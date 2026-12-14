@@ -18,6 +18,7 @@ import { IconeCasa, IconeEstrela, IconeSino, IconeRotas, IconeFechar, IconeChevr
 import { buscarDestinosCalibrados, estimarCotaTerreno, LOCAIS_OFICIAIS_LAJEADO } from "../services/locaisLajeado";
 import { LIMIARES_COTA, converterElevacaoDemParaRegua, formatarMargemFaixa } from "../services/cotas";
 import { construirGrafo, calcularRota, avaliarRotaExterna, rotuloRota } from "../services/roteador";
+import { registrarWebPushServerSide, mensagemPermissao } from "../services/notificationService";
 import { segmentoMaisProximoDoToque, construirIndiceEspacial, TOLERANCIA_TOQUE_RUA_PX } from "../services/toqueRua";
 
 const ESTILOS_RUA = {
@@ -482,21 +483,24 @@ const MapaInterativo = ({
 
 	const ativarNotificacoesPush = async () => {
 		if (!("Notification" in window)) {
-			alert("Seu navegador não suporta notificações Push.");
+			alert(mensagemPermissao("unsupported"));
 			return;
 		}
-
 		const perm = await Notification.requestPermission();
 		setPermissaoPush(perm);
-
-		if (perm === "granted") {
-			dispararNotificacaoLocal(
-				"Notificação de teste enviada",
-				"Isto foi um teste neste aparelho. O alerta automático no celular ainda está em preparação.",
-			);
-		} else {
-			alert("Permissão de notificações não autorizada no navegador.");
+		if (perm !== "granted") {
+			alert(mensagemPermissao(perm));
+			return;
 		}
+		const registro = await registrarWebPushServerSide(usuario);
+		if (!registro.ok) {
+			alert(registro.mensagem);
+			return;
+		}
+		dispararNotificacaoLocal(
+			"Permissão de notificação registrada",
+			"Aparelho registrado. Alertas automáticos ainda estão em preparação e não estão ativos.",
+		);
 	};
 
 	const dispararNotificacaoLocal = (titulo, mensagem) => {
@@ -613,7 +617,7 @@ const MapaInterativo = ({
 		if (!email) return;
 		try {
 			const resp = await fetch(
-				`${API_BASE}/api/v1/rotas/listar/?email=${encodeURIComponent(email)}`,
+				`${API_BASE}/api/v1/rotas/listar/`, { headers: { Authorization: `Token ${localStorage.getItem("sentinela_token") || ""}` } },
 			);
 			if (resp.ok) {
 				const data = await resp.json();
@@ -807,7 +811,7 @@ const MapaInterativo = ({
 		try {
 			const resp = await fetch(`${API_BASE}/api/v1/perfil/salvar/`, {
 				method: "POST",
-				headers: { "Content-Type": "application/json" },
+				headers: { "Content-Type": "application/json", Authorization: `Token ${localStorage.getItem("sentinela_token") || ""}` },
 				body: JSON.stringify({
 					email: usuario.email,
 					nome: usuario.nome,
@@ -875,7 +879,7 @@ const MapaInterativo = ({
 		try {
 			const resp = await fetch(`${API_BASE}/api/v1/perfil/salvar/`, {
 				method: "POST",
-				headers: { "Content-Type": "application/json" },
+				headers: { "Content-Type": "application/json", Authorization: `Token ${localStorage.getItem("sentinela_token") || ""}` },
 				body: JSON.stringify({
 					email: usuario.email,
 					nome: usuario.nome,
@@ -932,7 +936,7 @@ const MapaInterativo = ({
 		try {
 			const resp = await fetch(`${API_BASE}/api/v1/rotas/salvar/`, {
 				method: "POST",
-				headers: { "Content-Type": "application/json" },
+				headers: { "Content-Type": "application/json", Authorization: `Token ${localStorage.getItem("sentinela_token") || ""}` },
 				body: JSON.stringify({
 					email: usuario.email,
 					nome: apelido,
@@ -970,6 +974,7 @@ const MapaInterativo = ({
 		try {
 			await fetch(`${API_BASE}/api/v1/rotas/${id}/excluir/`, {
 				method: "POST",
+				headers: { Authorization: `Token ${localStorage.getItem("sentinela_token") || ""}` },
 			});
 			setMinhasRotas(minhasRotas.filter((r) => r.id !== id));
 		} catch (err) {}
