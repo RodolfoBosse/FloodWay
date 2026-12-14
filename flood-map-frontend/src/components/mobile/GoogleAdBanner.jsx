@@ -35,7 +35,7 @@ export default function GoogleAdBanner({ slotId = null, className = "" }) {
       <div className="w-full max-w-md flex justify-end px-3">
         <button
           onClick={() => setMinimizado(!minimizado)}
-          className="pointer-events-auto bg-gray-900/90 hover:bg-gray-900 text-white text-[10px] font-medium px-2 py-0.5 rounded-t-lg shadow-md flex items-center gap-1 border border-b-0 border-gray-700/50 backdrop-blur-sm transition-all"
+          className="pointer-events-auto bg-nc-tinta/90 hover:bg-nc-tinta text-nc-branco text-[10px] font-medium px-2 py-0.5 rounded-t-lg shadow-md flex items-center gap-1 border border-b-0 border-nc-texto/50 transition-all"
           title={minimizado ? "Mostrar Anúncio" : "Minimizar Anúncio"}
         >
           <span className="opacity-75">Anúncio</span>
@@ -45,7 +45,7 @@ export default function GoogleAdBanner({ slotId = null, className = "" }) {
 
       {/* Caixa do Anúncio */}
       <div
-        className={`pointer-events-auto w-full max-w-md bg-white border-t border-gray-200 shadow-xl overflow-hidden transition-all duration-300 ${
+        className={`pointer-events-auto w-full max-w-md bg-nc-branco border-t border-nc-filete shadow-[4px_4px_0_rgba(4,48,63,.45)] overflow-hidden transition-all duration-300 ${
           minimizado ? "h-0 opacity-0 py-0 border-transparent" : "h-[60px] opacity-100 flex items-center justify-center"
         }`}
       >

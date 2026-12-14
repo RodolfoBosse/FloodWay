@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Download, X, Smartphone, Share, PlusSquare } from 'lucide-react';
+import { Download, X, Share, PlusSquare, LogoNaCota } from '../icons';
 
 export default function InstallPWABanner() {
   const [deferredPrompt, setDeferredPrompt] = useState(null);
@@ -25,7 +25,7 @@ export default function InstallPWABanner() {
 
     if (iosDevice) {
       // No iOS, se não estiver standalone, exibe o banner após 2 segundos
-      const timer = setTimeout(() => setVisivel(true), 2000);
+      const timer = setTimeout(() => setVisivel(true), 25000);
       return () => clearTimeout(timer);
     }
 
@@ -33,17 +33,18 @@ export default function InstallPWABanner() {
     const handleBeforeInstall = (e) => {
       e.preventDefault();
       setDeferredPrompt(e);
-      setVisivel(true);
+      // Mesmo com o prompt pronto, espera: mapa e cota vêm primeiro.
+      setTimeout(() => setVisivel(true), 25000);
     };
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstall);
 
-    // Fallback: mesmo se o evento demorar no Android, exibe o convite após 3s
+    // Fallback tardio: o convite nunca cobre mapa e cota na abertura.
     const fallbackTimer = setTimeout(() => {
       if (!isStandalone) {
         setVisivel(true);
       }
-    }, 3000);
+    }, 25000);
 
     return () => {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
@@ -75,28 +76,23 @@ export default function InstallPWABanner() {
   if (!visivel) return null;
 
   return (
-    <div
-      style={{ zIndex: 3200 }}
-      className="fixed top-16 left-3 right-3 sm:left-auto sm:right-4 sm:w-96 bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white p-3.5 rounded-2xl shadow-2xl border border-blue-400/30 backdrop-blur-md animate-in slide-in-from-top duration-300"
-    >
+    <div className="pointer-events-auto bg-[#04303f] text-white p-3.5 rounded-2xl border-[1.5px] border-[#04303f] shadow-[3px_3px_0_rgba(4,48,63,.5)] animate-in slide-in-from-top duration-300">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-blue-500/20 border border-blue-400/30 flex items-center justify-center shrink-0 shadow-inner">
-            <Smartphone className="w-5 h-5 text-blue-300" />
-          </div>
+          <LogoNaCota size={44} />
           <div className="min-w-0">
             <h4 className="font-extrabold text-xs text-white leading-tight">
-              Instalar o Na Cota no Celular
+              Na Cota na tela inicial
             </h4>
-            <p className="text-[10px] text-blue-200 truncate mt-0.5">
-              Acesso rápido com ícone e alertas em tempo real
+            <p className="text-[11px] text-[#bfe3da] truncate mt-0.5">
+              Abre direto no mapa, com a cota na frente
             </p>
           </div>
         </div>
 
         <button
           onClick={dispensar}
-          className="text-gray-400 hover:text-white p-1 rounded-full transition shrink-0"
+          className="text-[#8a958c] hover:text-white p-1 rounded-full transition shrink-0"
           title="Fechar"
         >
           <X size={16} />
@@ -106,14 +102,14 @@ export default function InstallPWABanner() {
       <div className="mt-2.5 flex items-center gap-2">
         <button
           onClick={handleInstalar}
-          className="flex-1 bg-blue-500 hover:bg-blue-600 text-white font-bold py-1.5 px-3 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-md active:scale-95 transition"
+          className="nc-btn-primario flex-1 py-2 px-3 text-xs flex items-center justify-center gap-1.5 active:scale-95 transition"
         >
           <Download size={13} />
-          <span>Instalar Agora</span>
+          <span>Instalar</span>
         </button>
         <button
           onClick={dispensar}
-          className="px-2.5 py-1.5 text-gray-300 hover:text-white text-[11px] font-medium"
+          className="px-2.5 py-1.5 text-[#ddd3ba] hover:text-white text-[11px] font-medium"
         >
           Mais tarde
         </button>
@@ -121,13 +117,13 @@ export default function InstallPWABanner() {
 
       {/* Guia visual caso seja iPhone/iPad (Safari não suporta prompt via código) */}
       {mostraGuiaIOS && (
-        <div className="mt-3 pt-2.5 border-t border-blue-700/50 text-[11px] text-blue-100 space-y-1.5 animate-in fade-in">
+        <div className="mt-3 pt-2.5 border-t border-white/25 text-[11px] text-[#bfe3da] space-y-1.5 animate-in fade-in">
           <p className="font-semibold text-white">No iPhone / iPad:</p>
           <p className="flex items-center gap-1.5">
-            1. Toque no botão de <strong>Compartilhar</strong> <Share size={13} className="inline text-blue-300" />
+            1. Toque no botão de <strong>Compartilhar</strong> <Share size={13} className="inline text-[#d8f651]" />
           </p>
           <p className="flex items-center gap-1.5">
-            2. Selecione <strong>"Adicionar à Tela de Início"</strong> <PlusSquare size={13} className="inline text-blue-300" />
+            2. Selecione <strong>"Adicionar à Tela de Início"</strong> <PlusSquare size={13} className="inline text-[#d8f651]" />
           </p>
         </div>
       )}

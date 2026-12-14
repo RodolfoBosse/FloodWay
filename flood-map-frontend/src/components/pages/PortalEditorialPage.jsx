@@ -6,10 +6,10 @@ import {
   CloudRain,
   History,
   Waves,
-  Map as MapIcon
-} from "lucide-react";
+  Map as MapIcon, LogoNaCota
+} from "../icons";
 import GoogleAdSenseBlock from "../common/GoogleAdSenseBlock";
-import { LIMIARES_COTA, parseDataLeitura, statusCota, textoFonteHorario } from "../../services/cotas";
+import { LIMIARES_COTA, REGUA_NIVEL, pctReguaNivel, parseDataLeitura, statusCota, textoFonteHorario } from "../../services/cotas";
 
 /* ------------------------------------------------------------------ */
 /* Formatação pt-BR e leitura defensiva dos contratos da API          */
@@ -97,9 +97,9 @@ function useDadosApi(url) {
 function textoTendenciaMontante(tendenciaCmH) {
   const t = numero(tendenciaCmH);
   if (t === null) return null;
-  if (t > 0.5) return { texto: `▲ subindo ${fmt(t, 1)} cm/h`, classe: "text-orange-700" };
-  if (t < -0.5) return { texto: `▼ descendo ${fmt(Math.abs(t), 1)} cm/h`, classe: "text-emerald-700" };
-  return { texto: `⏸ estável (${fmt(t, 1)} cm/h)`, classe: "text-gray-600" };
+  if (t > 0.5) return { texto: `subindo ${fmt(t, 1)} cm/h`, classe: "text-[#bc4309]" };
+  if (t < -0.5) return { texto: `descendo ${fmt(Math.abs(t), 1)} cm/h`, classe: "text-[#177245]" };
+  return { texto: `estável (${fmt(t, 1)} cm/h)`, classe: "text-[#5d6b60]" };
 }
 
 function SecaoMontante() {
@@ -110,29 +110,29 @@ function SecaoMontante() {
     : null;
 
   return (
-    <section className="bg-white rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-gray-100 space-y-3">
-      <div className="flex items-center gap-2 text-blue-600 font-extrabold text-sm">
+    <section className="nc-secao p-6 shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-[#f6f1e3] space-y-3">
+      <div className="flex items-center gap-2 text-[#0b7a6b] font-extrabold text-sm">
         <Waves size={18} />
         <span>O que vem descendo</span>
       </div>
-      <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
-        Nível e chuva nas estações rio acima ajudam a entender o que pode
-        chegar a Lajeado e Estrela. Não é previsão: se os números a montante
-        subirem, prepare-se e acompanhe o nível principal.
+      <p className="text-xs sm:text-sm text-[#5d6b60] leading-relaxed">
+        É o que vem de rio acima. Se esses números subirem, pode chegar
+        mais água aqui — mas não é previsão. Fica de olho no nível em
+        Porto de Estrela, aqui em cima.
       </p>
 
       {carregando && (
-        <p className="text-xs text-gray-400 font-medium">Buscando estações a montante…</p>
+        <p className="text-xs text-[#8a958c] font-medium">Buscando as estações rio acima…</p>
       )}
       {!carregando && erro && (
-        <p className="text-xs text-gray-500 font-medium">
-          Não foi possível carregar as estações a montante agora. O nível
-          principal acima segue valendo.
+        <p className="text-xs text-[#5d6b60] font-medium">
+          Não carregou agora. O nível de Porto de Estrela, aqui em cima,
+          continua valendo.
         </p>
       )}
       {!carregando && !erro && estacoes.length === 0 && (
-        <p className="text-xs text-gray-500 font-medium">
-          Nenhuma estação a montante disponível agora.
+        <p className="text-xs text-[#5d6b60] font-medium">
+          Nenhuma estação rio acima com dado agora.
         </p>
       )}
 
@@ -148,27 +148,27 @@ function SecaoMontante() {
             return (
               <li
                 key={estacao?.codigo ?? indice}
-                className="p-3.5 bg-gray-50 rounded-2xl border border-gray-100"
+                className="p-3.5 bg-[#fffdf4] rounded-2xl border border-[#f6f1e3]"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <span className="text-sm font-bold text-gray-900 block truncate">
-                      {estacao?.nome || estacao?.codigo || "Estação a montante"}
+                    <span className="text-sm font-bold text-[#04303f] block truncate">
+                      {estacao?.nome || estacao?.codigo || "Estação rio acima"}
                     </span>
                     {estacao?.rio && (
-                      <span className="text-[11px] text-gray-500 font-medium">{estacao.rio}</span>
+                      <span className="text-[11px] text-[#bfe3da] font-medium">{estacao.rio}</span>
                     )}
                   </div>
                   {semDado ? (
-                    <span className="text-xs font-bold text-gray-400 whitespace-nowrap pt-1">
+                    <span className="text-xs font-bold text-[#8a958c] whitespace-nowrap pt-1">
                       sem dado agora
                     </span>
                   ) : (
                     <div className="text-right whitespace-nowrap">
-                      <span className="text-lg font-black text-gray-900 leading-none block">
+                      <span className="text-lg font-black text-[#04303f] leading-none block">
                         {fmt(nivel, 2)} m
                       </span>
-                      <span className="text-[10px] text-gray-400 font-semibold">
+                      <span className="text-[10px] text-[#8a958c] font-semibold">
                         régua local da estação
                       </span>
                     </div>
@@ -176,16 +176,16 @@ function SecaoMontante() {
                 </div>
 
                 {!semDado && (chuva24h || vazao || tendencia || horario) && (
-                  <div className="flex flex-wrap gap-x-3 gap-y-1 mt-2 text-[11px] font-semibold text-gray-600">
+                  <div className="flex flex-wrap gap-x-3 gap-y-1 mt-2 text-[11px] font-semibold text-[#5d6b60]">
                     {chuva24h && <span>Chuva 24h: {chuva24h} mm</span>}
                     {vazao && <span>Vazão: {vazao} m³/s</span>}
                     {tendencia && <span className={tendencia.classe}>{tendencia.texto}</span>}
-                    {horario && <span className="text-gray-400">{horario}</span>}
+                    {horario && <span className="text-[#8a958c]">{horario}</span>}
                   </div>
                 )}
                 {!semDado && estacao?.qualidade_ok === false && (
-                  <p className="text-[11px] font-semibold text-amber-700 mt-1.5">
-                    Leitura com qualidade sinalizada pela ANA.
+                  <p className="text-[11px] font-semibold text-[#a85b06] mt-1.5">
+                    A ANA sinalizou problema na qualidade desta leitura.
                   </p>
                 )}
               </li>
@@ -195,7 +195,7 @@ function SecaoMontante() {
       )}
 
       {fonte && (
-        <p className="text-[11px] text-gray-400 font-medium">Fonte: {fonte}</p>
+        <p className="text-[11px] text-[#8a958c] font-medium">Fonte: {fonte}</p>
       )}
     </section>
   );
@@ -250,15 +250,15 @@ function GraficoHistorico({ dias, maxima, referenciaMaio24 }) {
   const larguraBarra = Math.max(2, passo * 0.7);
 
   const corBarra = (nivel) =>
-    nivel >= LIMIARES_COTA.inundacao ? "#dc2626"
-    : nivel >= LIMIARES_COTA.alerta ? "#ea580c"
-    : nivel >= LIMIARES_COTA.atencao ? "#eab308"
-    : "#2563eb";
+    nivel >= LIMIARES_COTA.inundacao ? "#b42318"
+    : nivel >= LIMIARES_COTA.alerta ? "#bc4309"
+    : nivel >= LIMIARES_COTA.atencao ? "#a85b06"
+    : "#177245";
 
   const limiares = [
-    { valor: LIMIARES_COTA.atencao, rotulo: "Atenção", cor: "#ca8a04" },
-    { valor: LIMIARES_COTA.alerta, rotulo: "Alerta", cor: "#ea580c" },
-    { valor: LIMIARES_COTA.inundacao, rotulo: "Inundação", cor: "#dc2626" },
+    { valor: LIMIARES_COTA.atencao, rotulo: "Atenção", cor: "#a85b06" },
+    { valor: LIMIARES_COTA.alerta, rotulo: "Alerta", cor: "#bc4309" },
+    { valor: LIMIARES_COTA.inundacao, rotulo: "Inundação", cor: "#b42318" },
   ].filter((l) => l.valor <= yMax);
 
   return (
@@ -275,10 +275,10 @@ function GraficoHistorico({ dias, maxima, referenciaMaio24 }) {
             x2={largura - margemDir}
             y1={y(valor)}
             y2={y(valor)}
-            stroke="#e5e7eb"
+            stroke="#ddd3ba"
             strokeWidth="1"
           />
-          <text x={margemEsq - 4} y={y(valor) + 3} textAnchor="end" fontSize="8" fill="#9ca3af">
+          <text x={margemEsq - 4} y={y(valor) + 3} textAnchor="end" fontSize="8" fill="#8a958c">
             {fmt(valor, 0)}m
           </text>
         </g>
@@ -379,65 +379,65 @@ function SecaoHistorico() {
     .filter(Boolean);
 
   return (
-    <section className="bg-white rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-gray-100 space-y-3">
-      <div className="flex items-center gap-2 text-blue-600 font-extrabold text-sm">
+    <section className="nc-secao p-6 shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-[#f6f1e3] space-y-3">
+      <div className="flex items-center gap-2 text-[#0b7a6b] font-extrabold text-sm">
         <History size={18} />
         <span>Histórico do nível</span>
       </div>
 
       {carregando && (
-        <p className="text-xs text-gray-400 font-medium">Buscando histórico consolidado…</p>
+        <p className="text-xs text-[#8a958c] font-medium">Buscando o histórico…</p>
       )}
       {!carregando && erro && (
-        <p className="text-xs text-gray-500 font-medium">
-          Não foi possível carregar o histórico agora.
+        <p className="text-xs text-[#5d6b60] font-medium">
+          Não carregou o histórico agora.
         </p>
       )}
       {!carregando && !erro && !mesRecente && (
-        <p className="text-xs text-gray-500 font-medium">
-          Histórico consolidado ainda indisponível.
+        <p className="text-xs text-[#5d6b60] font-medium">
+          Histórico ainda indisponível.
         </p>
       )}
 
       {!carregando && !erro && mesRecente && (
         <>
-          <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
-            Nível diário consolidado de{" "}
+          <p className="text-xs sm:text-sm text-[#5d6b60] leading-relaxed">
+            Como o rio se comportou dia a dia em{" "}
             <strong>{rotuloMes?.longo ?? mesRecente.anoMes}</strong>, o mês
-            fechado mais recente na fonte oficial.
+            fechado mais recente na fonte oficial. Não é o nível de hoje.
           </p>
           <GraficoHistorico
             dias={mesRecente.dias}
             maxima={maxima}
             referenciaMaio24={referenciaMaio24}
           />
-          <div className="flex justify-between text-[10px] font-bold text-gray-400 -mt-1 px-1">
+          <div className="flex justify-between text-[10px] font-bold text-[#8a958c] -mt-1 px-1">
             <span>dia {mesRecente.dias[0].dia}</span>
             <span>dia {mesRecente.dias[mesRecente.dias.length - 1].dia}</span>
           </div>
           <div className="grid grid-cols-2 gap-2.5">
-            <div className="bg-gray-50 p-3 rounded-2xl border border-gray-100">
-              <span className="text-[11px] font-bold text-gray-500 block">
+            <div className="bg-[#fffdf4] p-3 rounded-2xl border border-[#f6f1e3]">
+              <span className="text-[11px] font-bold text-[#5d6b60] block">
                 Máxima do mês
               </span>
-              <span className="text-base font-black text-gray-900">
+              <span className="text-base font-black text-[#04303f]">
                 {fmt(maxima, 2)} m
               </span>
-              <span className="text-[11px] text-gray-500 block">dia {diaMaxima}</span>
+              <span className="text-[11px] text-[#5d6b60] block">dia {diaMaxima}</span>
             </div>
-            <div className="bg-red-50/60 p-3 rounded-2xl border border-red-100">
-              <span className="text-[11px] font-bold text-red-700 block">
+            <div className="bg-[#fdf0ee]/60 p-3 rounded-2xl border border-[#fbe9e6]">
+              <span className="text-[11px] font-bold text-[#b42318] block">
                 Referência maio/2024
               </span>
-              <span className="text-base font-black text-red-900">
+              <span className="text-base font-black text-[#b42318]">
                 {fmt(referenciaMaio24, 2)} m
               </span>
-              <span className="text-[11px] text-red-700 block">
+              <span className="text-[11px] text-[#b42318] block">
                 {dataReferencia
                   ? `pico em ${dataReferencia[3]}/${dataReferencia[2]}/${dataReferencia[1]}`
-                  : "pico histórico da régua"}
+                  : "pico registrado nesta régua"}
                 {referenciaMaio24 > Math.max(LIMIARES_COTA.inundacao + 1, maxima * 1.1)
-                  ? " — fora da escala do gráfico"
+                  ? " — acima da escala deste gráfico"
                   : ""}
               </span>
             </div>
@@ -446,10 +446,10 @@ function SecaoHistorico() {
       )}
 
       {!carregando && !erro && semDado.length > 0 && (
-        <p className="text-[11px] text-gray-400 font-medium">
-          Sem dado consolidado de {semDado[0]} a {semDado[semDado.length - 1]}{" "}
-          — a fonte oficial fecha o histórico com atraso; o nível de hoje
-          continua na leitura ao vivo acima.
+        <p className="text-[11px] text-[#8a958c] font-medium">
+          De {semDado[0]} a {semDado[semDado.length - 1]} ainda não tem
+          histórico fechado — a fonte oficial demora para consolidar. O
+          nível de hoje está aqui em cima, na leitura mais recente.
         </p>
       )}
     </section>
@@ -469,13 +469,13 @@ export default function PortalEditorialPage({
   onAbrirAlertas
 }) {
   const nivelRio = numero(cotaAtual?.nivel);
-  const statusRio = nivelRio === null ? "Carregando" : statusCota(nivelRio);
+  const statusRio = nivelRio === null ? "Sem leitura" : statusCota(nivelRio);
   const classeStatusRio =
-    statusRio === "Inundação" ? "bg-red-100 text-red-800"
-    : statusRio === "Alerta" ? "bg-orange-100 text-orange-800"
-    : statusRio === "Atenção" ? "bg-amber-100 text-amber-900"
-    : "bg-emerald-100 text-emerald-800";
-  const tendenciStatus = cotaAtual?.velocidade_formatada || "aguardando leitura oficial";
+    statusRio === "Inundação" ? "bg-[#fbe9e6] text-[#b42318]"
+    : statusRio === "Alerta" ? "bg-[#fdeadd] text-[#bc4309]"
+    : statusRio === "Atenção" ? "bg-[#fff3d6] text-[#a85b06]"
+    : "bg-[#e0efe7] text-[#177245]";
+  const tendenciStatus = (cotaAtual?.velocidade_formatada || "aguardando leitura oficial");
 
   // Emergência (Alerta/Inundação): a marca recua. Ficam nível, status,
   // tendência, telefones e botão do mapa; chuva, vazão, montante,
@@ -499,51 +499,51 @@ export default function PortalEditorialPage({
   );
 
   return (
-    <div className="w-full min-h-screen bg-gray-50 text-gray-900 flex flex-col items-center selection:bg-blue-600 selection:text-white" style={{ touchAction: 'auto' }}>
+    <div className="nc-portal w-full min-h-screen text-[#17251f] flex flex-col items-center" style={{ touchAction: 'auto' }}>
 
       {/* BARRA SUPERIOR CLEAN NO PADRÃO DO APP */}
-      <header className="w-full bg-white/95 backdrop-blur-md border-b border-gray-100 sticky top-0 z-30 px-4 py-3 flex items-center justify-between shadow-[0_1px_8px_rgba(0,0,0,0.03)]">
+      <header className="nc-portal-topo w-full sticky top-0 z-30 px-3 min-[360px]:px-4 py-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
-          <img src="/logo-pin.svg" alt="" className="w-10 h-10 shrink-0" />
+          <LogoNaCota size={44} />
           <div>
-            <h1 className="font-black text-lg text-[#06406e] tracking-tight leading-none">
+            <h1 className="font-extrabold text-xl text-white tracking-tight leading-none">
               Na Cota
             </h1>
-            <span className="text-xs text-[#0f766e] font-bold">{emergencia ? "nível do rio e rotas seguras" : "olha na cota"}</span>
+            <span className="text-[11px] min-[360px]:text-xs text-[#d8f651] font-bold whitespace-nowrap">{emergencia ? "nível do rio e rotas" : "sempre de olho na cota"}</span>
           </div>
         </div>
 
         <button
           onClick={onIniciarNavegacao}
-          className="bg-blue-600 hover:bg-blue-700 active:scale-95 text-white text-xs font-bold px-3.5 py-1.5 rounded-full shadow-sm transition flex items-center gap-1.5 cursor-pointer"
+          className="nc-btn-primario active:scale-95 text-xs px-2.5 min-[360px]:px-3.5 py-2 flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
         >
           <MapIcon size={14} />
-          <span>Ver no Mapa</span>
+          <span>Ver no mapa</span>
         </button>
       </header>
 
       {/* CONTEÚDO PRINCIPAL (LAYOUT CLEAN, CARD COM BORDAS ARREDONDADAS E SOMBRA LEVE) */}
-      <main className="w-full max-w-xl px-4 py-6 space-y-5">
+      <main className="w-full max-w-2xl px-4 py-5 space-y-4">
 
         {/* CARD PRINCIPAL DE STATUS DO RIO (MESMO ESTILO DO METRICS BOTTOM SHEET) */}
-        <section className="bg-white rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-gray-100 space-y-4">
+        <section className="nc-hero p-4 min-[360px]:p-6 space-y-4">
           <div className="flex justify-between items-start">
             <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-gray-400 block mb-1">
+              <span className="text-[12px] font-bold text-[#bfe3da] block mb-1">
                 Nível do Rio Taquari
               </span>
               <div className="flex items-baseline gap-2">
-                <span className="text-6xl sm:text-7xl font-black text-[#102a3a] tabular-nums tracking-tight">
-                  {nivelRio === null ? "—" : `${fmt(nivelRio, 2)} m`}
+                <span className="text-[50px] min-[360px]:text-[64px] sm:text-7xl font-extrabold text-white tabular-nums tracking-[-0.03em] whitespace-nowrap leading-none">
+                  {nivelRio === null ? "—" : <>{fmt(nivelRio, 2)}<span className="text-3xl text-[#d8f651]"> m</span></>}
                 </span>
               </div>
             </div>
 
-            <div className="flex flex-col items-end gap-1.5">
-              <span className={`px-3.5 py-1 rounded-full text-xs font-bold ${classeStatusRio}`}>
+            <div className="flex flex-col items-end gap-1.5 shrink-0">
+              <span className={`nc-situacao ${statusRio === "Inundação" ? "inundacao" : statusRio === "Alerta" ? "alerta" : statusRio === "Atenção" ? "atencao" : statusRio === "Normal" ? "normal" : "sem-leitura"}`}>
                 {statusRio}
               </span>
-              <span className="text-[11px] text-gray-500 font-medium">
+              <span className="text-[11px] text-[#bfe3da] font-medium text-right max-w-[104px]">
                 {tendenciStatus}
               </span>
             </div>
@@ -555,51 +555,51 @@ export default function PortalEditorialPage({
               role="alert"
               className={`text-sm font-bold leading-snug rounded-2xl px-4 py-3 border ${
                 statusRio === "Inundação"
-                  ? "bg-red-50 border-red-200 text-red-800"
-                  : "bg-orange-50 border-orange-200 text-orange-800"
+                  ? "bg-[#fdf0ee] border-[#f0c4bd] text-[#b42318]"
+                  : "bg-[#fdf0e6] border-[#bc4309] text-[#bc4309]"
               }`}
             >
               {statusRio === "Inundação"
-                ? "Evite áreas alagadas e busque locais altos. Em emergência, ligue 199 ou 193."
-                : "Prepare-se: quem mora em área ribeirinha deve deixar rotas e pertences prontos e acompanhar o nível."}
+                ? "Não atravesse área alagada. Vá para um lugar alto. Em emergência, ligue 199 ou 193."
+                : "Quem mora perto do rio: deixa rota e pertences prontos e acompanha o nível de perto."}
             </p>
           )}
 
           {!emergencia && nivelRio !== null && (
-            <p className="text-base font-extrabold text-[#14532d]">
-              {statusRio === "Atenção" ? "Rio na cota de atenção: acompanhe de perto." : "Rio abaixo da cota de atenção."}
+            <p className="text-base font-extrabold text-[#d8f651]">
+              {statusRio === "Atenção" ? "Chegou na cota de atenção. Fica de olho." : "Tá abaixo da cota de atenção."}
             </p>
           )}
           {/* CHUVA E VAZÃO JUNTO DO NÍVEL (RECUAM NA EMERGÊNCIA) */}
           {!emergencia && (chuva24h || vazaoEstimada) && (
             <div className="grid grid-cols-2 gap-2.5">
               {chuva24h && (
-                <div className="bg-blue-50/60 p-3 rounded-2xl border border-blue-100">
-                  <span className="flex items-center gap-1.5 text-[11px] font-bold text-blue-700">
+                <div className="bg-white/10 p-3 rounded-xl border border-white/25">
+                  <span className="flex items-center gap-1.5 text-[11px] font-bold text-[#d8f651]">
                     <CloudRain size={14} />
                     Chuva 24h na estação
                   </span>
-                  <span className="text-lg font-black text-gray-900 block mt-0.5">
+                  <span className="text-lg font-extrabold text-white block mt-0.5 tabular-nums">
                     {chuva24h} mm
                   </span>
                   {chuva48h && (
-                    <span className="text-[11px] text-gray-500 font-medium">
+                    <span className="text-[11px] text-[#bfe3da] font-medium">
                       48h: {chuva48h} mm
                     </span>
                   )}
                 </div>
               )}
               {vazaoEstimada && (
-                <div className="bg-cyan-50/60 p-3 rounded-2xl border border-cyan-100">
-                  <span className="flex items-center gap-1.5 text-[11px] font-bold text-cyan-700">
+                <div className="bg-white/10 p-3 rounded-xl border border-white/25">
+                  <span className="flex items-center gap-1.5 text-[11px] font-bold text-[#d8f651]">
                     <Waves size={14} />
                     Vazão estimada
                   </span>
-                  <span className="text-lg font-black text-gray-900 block mt-0.5">
+                  <span className="text-lg font-extrabold text-white block mt-0.5 tabular-nums">
                     {vazaoEstimada} m³/s
                   </span>
-                  <span className="text-[11px] text-gray-500 font-medium">
-                    estimativa pela curva de descarga
+                  <span className="text-[11px] text-[#bfe3da] font-medium">
+                    estimativa, não é medição direta
                   </span>
                 </div>
               )}
@@ -608,25 +608,28 @@ export default function PortalEditorialPage({
 
           {/* RÉGUA VISUAL DE COTAS */}
           <div className="pt-2">
-            <div className="relative w-full h-3 rounded-full shadow-inner" style={{ background: "linear-gradient(to right,#15803d 0 50%,#d97706 50% 70%,#ea580c 70% 90%,#b91c1c 90% 100%)" }}>
+            <div className="nc-regua relative"><span className="seg-normal" /><span className="seg-atencao" /><span className="seg-alerta" /><span className="seg-inundacao" />
+              <div className="absolute top-0 bottom-0 w-[2.5px] bg-[#f6f1e3]" style={{ left: `${pctReguaNivel(LIMIARES_COTA.maio24)}%` }} title="Pico de maio/2024: 33,67 m" />
               <div
-                className="absolute top-1/2 -translate-y-1/2 w-4 h-4 bg-white border-2 border-gray-900 rounded-full shadow-md transition-all"
+                className="absolute top-1/2 -translate-y-1/2 w-5 h-5 bg-[#d8f651] border-[2.5px] border-[#04303f] rounded-full transition-all"
                 style={{
-                  left: `${nivelRio === null ? 0 : Math.min(Math.max(((nivelRio - 10) / 10) * 100, 0), 100)}%`,
+                  left: `clamp(10px, ${nivelRio === null ? 0 : pctReguaNivel(nivelRio)}%, calc(100% - 10px))`,
                   opacity: nivelRio === null ? 0 : 1,
-                  marginLeft: "-8px",
+                  transform: "translate(-50%, -50%)",
                 }}
               />
             </div>
-            <div className="flex justify-between text-xs font-bold text-slate-600 mt-2">
-              <span>10 m</span>
-              <span className="text-amber-800">{fmt(LIMIARES_COTA.atencao, 0)} Atenção</span>
-              <span className="text-orange-800">{fmt(LIMIARES_COTA.alerta, 0)} Alerta</span>
-              <span className="text-red-800">{fmt(LIMIARES_COTA.inundacao, 0)} Inund.</span>
-              <span>20 m</span>
+            <div className="relative w-full h-5 text-[11px] font-bold text-[#bfe3da] mt-2">
+              <span className="absolute left-0">{REGUA_NIVEL.min} m</span>
+              <span className="absolute -translate-x-1/2 text-[#f0c46b]" style={{ left: `${pctReguaNivel(LIMIARES_COTA.atencao)}%` }}>15</span>
+              <span className="absolute -translate-x-1/2 text-[#f5a26b]" style={{ left: `${pctReguaNivel(LIMIARES_COTA.alerta)}%` }}>17</span>
+              <span className="absolute -translate-x-1/2 text-[#f0937f]" style={{ left: `${pctReguaNivel(LIMIARES_COTA.inundacao)}%` }}>19</span>
+              <span className="absolute -translate-x-1/2 text-[#f0937f] whitespace-nowrap" style={{ left: `${pctReguaNivel(LIMIARES_COTA.maio24)}%` }}>33,67</span>
+              <span className="absolute right-0">{REGUA_NIVEL.max} m</span>
             </div>
-            <p className="text-xs text-slate-600 font-semibold mt-1">Referência histórica: pico de maio/2024 em {fmt(LIMIARES_COTA.maio24, 2)} m.</p>
-            <p className="text-[11px] text-gray-500 font-medium mt-2">
+            <p className="text-[11px] font-bold mt-0.5"><span className="text-[#f0c46b]">15 Atenção</span><span className="text-[#bfe3da]"> · </span><span className="text-[#f5a26b]">17 Alerta</span><span className="text-[#bfe3da]"> · </span><span className="text-[#f0937f]">19 Inundação</span></p>
+            <p className="text-xs text-[#bfe3da] font-semibold mt-1">Para comparar: em maio/2024 o pico foi de {fmt(LIMIARES_COTA.maio24, 2)} m.</p>
+            <p className="text-[11px] text-[#bfe3da] font-medium mt-2">
               {textoFonteHorario(cotaAtual)}
             </p>
           </div>
@@ -637,24 +640,24 @@ export default function PortalEditorialPage({
               {qualidadeSinalizada && (
                 <p
                   role="alert"
-                  className="flex items-start gap-2 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-2xl px-3.5 py-2.5"
+                  className="flex items-start gap-2 text-xs font-bold text-[#a85b06] bg-[#fff7e0] border border-[#ecd9ae] rounded-2xl px-3.5 py-2.5"
                 >
                   <AlertTriangle size={15} className="shrink-0 mt-px" />
                   <span>
-                    Leitura com qualidade sinalizada pela ANA — trate o nível
-                    acima com cautela.
+                    A ANA sinalizou problema na qualidade desta leitura.
+                    Trata o nível aqui de cima com cautela.
                   </span>
                 </p>
               )}
               {leituraVelha && (
                 <p
                   role="alert"
-                  className="flex items-start gap-2 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-2xl px-3.5 py-2.5"
+                  className="flex items-start gap-2 text-xs font-bold text-[#a85b06] bg-[#fff7e0] border border-[#ecd9ae] rounded-2xl px-3.5 py-2.5"
                 >
                   <AlertTriangle size={15} className="shrink-0 mt-px" />
                   <span>
-                    Estação sem leitura recente: confira o horário acima antes
-                    de decidir — o rio pode ter mudado desde então.
+                    Sem leitura recente da estação. Confere o horário aqui
+                    de cima antes de decidir: o rio pode ter mudado.
                   </span>
                 </p>
               )}
@@ -665,9 +668,9 @@ export default function PortalEditorialPage({
           <div className="pt-2">
             <button
               onClick={onIniciarNavegacao}
-              className="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-bold text-sm py-3 px-4 rounded-2xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
+              className="nc-btn-primario w-full active:scale-[0.98] text-sm py-3.5 px-4 flex items-center justify-center gap-2 cursor-pointer"
             >
-              <span>{emergencia ? "Ver rota segura" : "Abrir Mapa Interativo de Ruas"}</span>
+              <span>{emergencia ? "Ver o mapa e as rotas" : "Abrir o mapa de ruas"}</span>
               <ArrowRight size={16} />
             </button>
           </div>
@@ -676,18 +679,18 @@ export default function PortalEditorialPage({
         {/* TELEFONES DE EMERGÊNCIA COMPACTOS (VISÍVEIS SEM ROLAR) */}
         <section aria-label="Telefones de emergência" className="grid grid-cols-4 gap-2 text-center">
           {[
-            { numero: "199", rotulo: "Defesa Civil", cor: "text-red-600" },
-            { numero: "193", rotulo: "Bombeiros", cor: "text-red-600" },
-            { numero: "190", rotulo: "Brigada", cor: "text-blue-600" },
-            { numero: "192", rotulo: "SAMU", cor: "text-emerald-600" },
+            { numero: "199", rotulo: "Defesa Civil", cor: "text-[#b42318]" },
+            { numero: "193", rotulo: "Bombeiros", cor: "text-[#b42318]" },
+            { numero: "190", rotulo: "Brigada", cor: "text-[#0b7a6b]" },
+            { numero: "192", rotulo: "SAMU", cor: "text-[#177245]" },
           ].map((tel) => (
             <a
               key={tel.numero}
               href={`tel:${tel.numero}`}
-              className="p-2.5 bg-white rounded-2xl border border-gray-100 shadow-[0_4px_24px_rgba(0,0,0,0.04)] active:scale-95 transition"
+              className="nc-secao px-1 py-2.5 active:scale-95 transition"
             >
               <span className={`text-base font-black block ${tel.cor}`}>{tel.numero}</span>
-              <span className="text-[10px] text-gray-500 font-semibold">{tel.rotulo}</span>
+              <span className="text-[10px] leading-tight text-[#5d6b60] font-semibold block">{tel.rotulo}</span>
             </a>
           ))}
         </section>
@@ -699,9 +702,9 @@ export default function PortalEditorialPage({
             {onAbrirAlertas && (
               <button
                 onClick={onAbrirAlertas}
-                className="w-full bg-amber-50 hover:bg-amber-100 active:scale-[0.98] border border-amber-200 text-amber-900 font-bold text-sm py-3 px-4 rounded-2xl shadow-sm transition flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full bg-[#fff7e0] hover:bg-[#fff3d6] active:scale-[0.98] border border-[#ecd9ae] text-[#a85b06] font-bold text-sm py-3 px-4 rounded-2xl shadow-sm transition flex items-center justify-center gap-2 cursor-pointer"
               >
-                <span>Receber alertas no celular quando o rio subir</span>
+                <span>Alertas no celular: em preparação, ainda não avisa</span>
                 <ArrowRight size={16} />
               </button>
             )}
@@ -713,80 +716,80 @@ export default function PortalEditorialPage({
             <SecaoHistorico />
 
             {/* ARTIGO EDITORIAL 1: O QUE É O NA COTA */}
-            <section className="bg-white rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-gray-100 space-y-3">
-              <div className="flex items-center gap-2 text-blue-600 font-extrabold text-sm">
+            <section className="nc-secao p-6 shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-[#f6f1e3] space-y-3">
+              <div className="flex items-center gap-2 text-[#0b7a6b] font-extrabold text-sm">
                 <Compass size={18} />
-                <span>Sobre a Plataforma</span>
+                <span>O que é o Na Cota</span>
               </div>
-              <h2 className="text-lg font-black text-gray-900 leading-snug">
-                Nível do rio e rotas seguras em Lajeado e Estrela
+              <h2 className="text-lg font-black text-[#04303f] leading-snug">
+                Tá quanto o rio? E a tua rua?
               </h2>
-              <p className="text-xs sm:text-sm text-gray-600 leading-relaxed">
-                O <strong>Na Cota</strong> é um serviço de utilidade pública criado para transformar números brutos de réguas fluviométricas em decisões práticas para os moradores de Lajeado e Estrela. Ao cruzar a medição oficial do Rio Taquari (ANA/SGB) com a cota estimada de cada trecho de rua — estimativa com margem de cerca de ±1,0 m —, o sistema indica quais vias tendem a bloquear e sugere caminhos por vias mais altas.
+              <p className="text-xs sm:text-sm text-[#5d6b60] leading-relaxed">
+                O <strong>Na Cota</strong> junta duas coisas: o nível oficial do Rio Taquari, medido pela ANA/SGB em Porto de Estrela, e a cota estimada de cada trecho de rua em Lajeado e Estrela. Assim dá para ver onde a água tende a fechar a rua e por onde ainda dá para passar. A cota da rua é estimativa, com margem de cerca de ±1,0 m — não é garantia. Consulta e rota são livres, sem cadastro.
               </p>
 
               <div className="grid grid-cols-2 gap-2.5 pt-2">
-                <div className="bg-gray-50 p-3 rounded-2xl border border-gray-100">
-                  <span className="text-xs font-bold text-gray-900 block mb-1">Rotas Seguras</span>
-                  <p className="text-[11px] text-gray-500">
-                    Desvios que evitam trechos estimados como bloqueados no nível atual do rio.
+                <div className="bg-[#fffdf4] p-3 rounded-2xl border border-[#f6f1e3]">
+                  <span className="text-xs font-bold text-[#04303f] block mb-1">Rota sem bloqueio conhecido</span>
+                  <p className="text-[11px] text-[#5d6b60]">
+                    Desvio pelos trechos mais altos, fora do que está estimado como bloqueado neste nível.
                   </p>
                 </div>
-                <div className="bg-gray-50 p-3 rounded-2xl border border-gray-100">
-                  <span className="text-xs font-bold text-gray-900 block mb-1">Cota por Residência</span>
-                  <p className="text-[11px] text-gray-500">
-                    Cota estimada do endereço, com margem de cerca de ±1,0 m, comparada ao nível do rio.
+                <div className="bg-[#fffdf4] p-3 rounded-2xl border border-[#f6f1e3]">
+                  <span className="text-xs font-bold text-[#04303f] block mb-1">Cota do teu endereço</span>
+                  <p className="text-[11px] text-[#5d6b60]">
+                    A que altura a tua casa ou rua está na régua do rio, com margem de cerca de ±1,0 m.
                   </p>
                 </div>
               </div>
             </section>
 
             {/* ANÚNCIO EDITORIAL ADSENSE PERFEITAMENTE INTEGRADO */}
-            <div className="bg-white rounded-3xl p-2 shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-gray-100 overflow-hidden">
+            <div className="nc-secao p-2 shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-[#f6f1e3] overflow-hidden">
               <GoogleAdSenseBlock />
             </div>
 
             {/* ARTIGO EDITORIAL 2: GUIA DE COTAS OFICIAIS */}
-            <section className="bg-white rounded-3xl p-6 shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-gray-100 space-y-3">
-              <div className="flex items-center gap-2 text-amber-600 font-extrabold text-sm">
+            <section className="nc-secao p-6 shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-[#f6f1e3] space-y-3">
+              <div className="flex items-center gap-2 text-[#a85b06] font-extrabold text-sm">
                 <AlertTriangle size={18} />
-                <span>Entenda as Cotas Oficiais do SGB</span>
+                <span>As cotas oficiais, sem mistério</span>
               </div>
-              <h2 className="text-lg font-black text-gray-900 leading-snug">
-                Níveis de referência da régua em Lajeado
+              <h2 className="text-lg font-black text-[#04303f] leading-snug">
+                O que cada marca da régua quer dizer
               </h2>
 
               <div className="space-y-2.5 pt-1 text-xs">
-                <div className="p-3 bg-blue-50/60 border border-blue-100 rounded-2xl flex items-center justify-between">
+                <div className="p-3 bg-[#eef6f1]/60 border border-[#e0efe7] rounded-2xl flex items-center justify-between">
                   <div>
-                    <span className="font-bold text-blue-900 block">Abaixo de 15 m • Normal</span>
-                    <span className="text-[11px] text-blue-700">Fluxo habitual dentro da calha do rio.</span>
+                    <span className="font-bold text-[#04303f] block">Abaixo de 15 m • Normal</span>
+                    <span className="text-[11px] text-[#0b7a6b]">Rio dentro da calha, vida normal.</span>
                   </div>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-blue-800">Seguro</span>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#e0efe7] text-[#04303f]">Normal</span>
                 </div>
 
-                <div className="p-3 bg-yellow-50/60 border border-yellow-100 rounded-2xl flex items-center justify-between">
+                <div className="p-3 bg-[#fff7e0]/60 border border-[#fff3d6] rounded-2xl flex items-center justify-between">
                   <div>
-                    <span className="font-bold text-yellow-900 block">15,00 m • Cota de Atenção</span>
-                    <span className="text-[11px] text-yellow-700">Equipes de socorro monitoram as cabeceiras.</span>
+                    <span className="font-bold text-[#a85b06] block">15,00 m • Cota de Atenção</span>
+                    <span className="text-[11px] text-[#a85b06]">Hora de acompanhar de perto o que vem descendo.</span>
                   </div>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-yellow-100 text-yellow-800">Atenção</span>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#fff3d6] text-[#a85b06]">Atenção</span>
                 </div>
 
-                <div className="p-3 bg-orange-50/60 border border-orange-100 rounded-2xl flex items-center justify-between">
+                <div className="p-3 bg-[#fdf0e6]/60 border border-[#fdeadd] rounded-2xl flex items-center justify-between">
                   <div>
-                    <span className="font-bold text-orange-900 block">17,00 m • Cota de Alerta</span>
-                    <span className="text-[11px] text-orange-700">Moradores de áreas ribeirinhas iniciam preparativos.</span>
+                    <span className="font-bold text-[#bc4309] block">17,00 m • Cota de Alerta</span>
+                    <span className="text-[11px] text-[#bc4309]">Quem mora perto do rio deixa tudo pronto para sair.</span>
                   </div>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-orange-100 text-orange-800">Alerta</span>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#fdeadd] text-[#bc4309]">Alerta</span>
                 </div>
 
-                <div className="p-3 bg-red-50/60 border border-red-100 rounded-2xl flex items-center justify-between">
+                <div className="p-3 bg-[#fdf0ee]/60 border border-[#fbe9e6] rounded-2xl flex items-center justify-between">
                   <div>
-                    <span className="font-bold text-red-900 block">19,00 m+ • Cota de Inundação</span>
-                    <span className="text-[11px] text-red-700">Limiar oficial de inundação do SGB (estação 86879300).</span>
+                    <span className="font-bold text-[#b42318] block">19,00 m+ • Cota de Inundação</span>
+                    <span className="text-[11px] text-[#b42318]">A partir daqui a água sai da calha. Marca oficial do SGB na estação 86879300.</span>
                   </div>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-red-100 text-red-800">Inundação</span>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#fbe9e6] text-[#b42318]">Inundação</span>
                 </div>
               </div>
             </section>
@@ -795,10 +798,10 @@ export default function PortalEditorialPage({
             <div className="pt-2 text-center">
               <button
                 onClick={onIniciarNavegacao}
-                className="w-full bg-gray-900 hover:bg-black active:scale-[0.98] text-white font-bold text-sm py-3.5 px-4 rounded-2xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full bg-[#04303f] hover:bg-black active:scale-[0.98] text-white font-bold text-sm py-3.5 px-4 rounded-2xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
               >
                 <MapIcon size={18} />
-                <span>Acessar Mapa & Rotas</span>
+                <span>Abrir mapa e rotas</span>
               </button>
             </div>
           </>
@@ -807,23 +810,23 @@ export default function PortalEditorialPage({
       </main>
 
       {/* RODAPÉ LIMPO E FORMAL */}
-      <footer className="w-full border-t border-gray-200/80 bg-white py-6 px-4 mt-6 text-center text-xs text-gray-500">
+      <footer className="w-full border-t border-[#ddd3ba]/80 bg-white py-6 px-4 mt-6 text-center text-xs text-[#5d6b60]">
         <div className="max-w-xl mx-auto flex flex-col items-center gap-3">
-          <div className="flex flex-wrap items-center justify-center gap-3 font-semibold text-gray-600">
-            <button onClick={onAbrirPolitica} className="hover:text-blue-600 underline transition cursor-pointer">
+          <div className="flex flex-wrap items-center justify-center gap-3 font-semibold text-[#5d6b60]">
+            <button onClick={onAbrirPolitica} className="hover:text-[#0b7a6b] underline transition cursor-pointer">
               Política de Privacidade
             </button>
             <span>•</span>
-            <button onClick={onAbrirTermos} className="hover:text-blue-600 underline transition cursor-pointer">
+            <button onClick={onAbrirTermos} className="hover:text-[#0b7a6b] underline transition cursor-pointer">
               Termos de Uso
             </button>
             <span>•</span>
-            <button onClick={onIniciarNavegacao} className="hover:text-blue-600 underline transition cursor-pointer">
+            <button onClick={onIniciarNavegacao} className="hover:text-[#0b7a6b] underline transition cursor-pointer">
               Mapa
             </button>
           </div>
-          <span className="text-[11px] text-gray-400">
-            © 2026 Na Cota • Plataforma de Prevenção e Rotas no Vale do Taquari
+          <span className="text-[11px] text-[#8a958c]">
+            © 2026 Na Cota • sempre de olho na cota — Lajeado e Estrela
           </span>
         </div>
       </footer>

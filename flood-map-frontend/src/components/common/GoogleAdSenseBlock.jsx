@@ -14,8 +14,8 @@ export default function GoogleAdSenseBlock({ slotId = null, format = "auto", res
   }
 
   return (
-    <div className={`my-6 p-3 bg-gray-50/80 rounded-xl border border-gray-200 text-center overflow-hidden ${className}`}>
-      <span className="text-[10px] uppercase font-bold tracking-wider text-gray-400 block mb-2">Publicidade</span>
+    <div className={`my-6 p-3 bg-nc-papel/80 rounded-xl border border-nc-filete text-center overflow-hidden ${className}`}>
+      <span className="text-[10px] uppercase font-bold tracking-wider text-nc-sec block mb-2">Publicidade</span>
       <ins
         className="adsbygoogle"
         style={{ display: "block" }}

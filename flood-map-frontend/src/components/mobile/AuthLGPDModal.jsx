@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { ShieldCheck, Mail, Lock, User, Phone, CheckCircle, AlertCircle, X, ChevronRight, FileText, BellRing, Download } from 'lucide-react';
+import { ShieldCheck, Mail, Lock, User, Phone, CheckCircle, AlertCircle, X, ChevronRight, FileText, BellRing, Download } from '../icons';
 import { API_BASE } from '../../services/config';
 import { solicitarPermissaoNotificacao, registrarWebPushServerSide } from '../../services/notificationService';
 
@@ -249,24 +249,24 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
   };
 
   return (
-    <div style={{ zIndex: 3500 }} className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
-      <div className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-6 shadow-2xl transition-all max-h-[92vh] overflow-y-auto">
+    <div style={{ zIndex: 3500 }} className="fixed inset-0 bg-nc-tinta/70 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
+      <div className="nc-folha w-full sm:max-w-md p-6 max-h-[92dvh] overflow-y-auto">
         
         {/* Cabeçalho */}
-        <div className="flex justify-between items-center pb-3 border-b border-slate-100">
+        <div className="flex justify-between items-center pb-3 border-b border-nc-papel">
           <div>
-            <h3 className="font-semibold text-slate-900 text-base leading-tight">
-              {modo === 'login' ? 'Entrar no Na Cota' : modo === 'cadastro' ? 'Criar Conta' : modo === 'alertas' ? 'Ativar Alertas no Celular' : 'Termos & Privacidade'}
+            <h3 className="font-extrabold tracking-tight text-nc-tinta text-lg leading-tight">
+              {modo === 'login' ? 'Entrar no Na Cota' : modo === 'cadastro' ? 'Criar Conta' : modo === 'alertas' ? 'Alertas no celular' : 'Termos & Privacidade'}
             </h3>
-            <p className="text-xs text-slate-500 mt-0.5">
+            <p className="text-xs text-nc-sec mt-0.5">
               {motivo === 'alertas'
                 ? 'Consulta e rotas são livres, sem cadastro. A conta serve para alertas e endereços salvos.'
-                : 'Alertas hidrológicos e rotas seguras em Lajeado'}
+                : 'Nível do rio e rotas em Lajeado e Estrela. Alerta push em preparação.'}
             </p>
           </div>
           <button 
             onClick={onClose} 
-            className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition"
+            className="w-11 h-11 rounded-full flex items-center justify-center text-nc-sec hover:text-nc-texto hover:bg-nc-papel transition"
           >
             <X className="w-4 h-4" />
           </button>
@@ -276,12 +276,12 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
         {modo === 'alertas' ? (
           <div className="mt-4 space-y-3">
             {sucesso && (
-              <div className="p-2.5 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl text-xs flex items-center gap-2">
-                <CheckCircle className="w-4 h-4 shrink-0 text-emerald-500" />
+              <div className="p-2.5 bg-[#e6f2e4] border border-[#a9d3ae] text-nc-normal rounded-xl text-xs flex items-center gap-2">
+                <CheckCircle className="w-4 h-4 shrink-0 text-nc-normal" />
                 <span>{sucesso}</span>
               </div>
             )}
-            <p className="text-xs text-gray-600 leading-relaxed">
+            <p className="text-xs text-nc-texto leading-relaxed">
               Para o alerta chegar com o app fechado, faltam dois passos rápidos:
               {!isStandalone && ' instalar o Na Cota na tela inicial e'} permitir as notificações neste celular.
             </p>
@@ -290,14 +290,14 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
               <button
                 type="button"
                 onClick={instalarApp}
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl text-xs transition active:scale-[0.98] flex items-center justify-center gap-2"
+                className="nc-btn-primario w-full py-3 text-sm flex items-center justify-center gap-2"
               >
                 <Download className="w-4 h-4" />
                 <span>1. Instalar o app na tela inicial</span>
               </button>
             )}
             {!isStandalone && !installPrompt && isIOS && (
-              <p className="text-[11px] text-gray-500 bg-gray-50 border border-gray-200 rounded-xl p-2.5 leading-relaxed">
+              <p className="text-[11px] text-nc-sec bg-nc-papel border border-nc-filete rounded-xl p-2.5 leading-relaxed">
                 1. No Safari, toque em <strong>Compartilhar</strong> e depois em <strong>Adicionar à Tela de Início</strong>. Abra o Na Cota pelo ícone para ativar os alertas.
               </p>
             )}
@@ -306,12 +306,12 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
               type="button"
               onClick={ativarAlertasPush}
               disabled={pushStatus === 'ativando' || pushStatus === 'ativo'}
-              className="w-full bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white font-semibold py-2.5 rounded-xl text-xs transition active:scale-[0.98] flex items-center justify-center gap-2"
+              className="nc-btn-tinta w-full disabled:opacity-60 py-3 text-sm flex items-center justify-center gap-2"
             >
-              <BellRing className="w-4 h-4 text-amber-400" />
+              <BellRing className="w-4 h-4 text-nc-atencao" />
               <span>
                 {pushStatus === 'ativo'
-                  ? 'Alertas ativados neste celular'
+                  ? 'Notificação de teste enviada'
                   : pushStatus === 'ativando'
                     ? 'Ativando alertas...'
                     : `${isStandalone ? '' : '2. '}Permitir notificações de alerta`}
@@ -319,12 +319,12 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
             </button>
 
             {pushStatus === 'negado' && (
-              <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-2.5 leading-relaxed">
+              <p className="text-[11px] text-nc-atencao bg-[#f7ead2] border border-nc-latao rounded-xl p-2.5 leading-relaxed">
                 A permissão foi negada. Você pode liberá-la depois nas configurações do navegador/app, na seção de notificações do Na Cota.
               </p>
             )}
             {pushStatus === 'erro' && (
-              <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-xl p-2.5 leading-relaxed">
+              <p className="text-[11px] text-nc-atencao bg-[#f7ead2] border border-nc-latao rounded-xl p-2.5 leading-relaxed">
                 Permissão concedida, mas o registro no servidor falhou agora. Tente de novo pelo sino de alertas no mapa.
               </p>
             )}
@@ -332,23 +332,23 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
             <button
               type="button"
               onClick={() => { resetForm(); setPushStatus(''); onClose(); }}
-              className="w-full bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-medium py-2.5 rounded-xl text-xs transition"
+              className="w-full bg-nc-branco hover:bg-nc-papel border border-nc-filete text-nc-texto font-medium py-2.5 rounded-xl text-xs transition"
             >
               {pushStatus === 'ativo' ? 'Concluir' : 'Agora não'}
             </button>
           </div>
         ) : modo === 'termos' ? (
-          <div className="mt-4 text-xs text-gray-600 space-y-3">
-            <div className="flex items-center gap-2 text-blue-600 font-bold text-sm">
+          <div className="mt-4 text-xs text-nc-texto space-y-3">
+            <div className="flex items-center gap-2 text-nc-rio font-bold text-sm">
               <ShieldCheck className="w-5 h-5" />
               <span>Política de Privacidade & LGPD</span>
             </div>
-            <div className="bg-gray-50 p-3.5 rounded-xl border border-gray-200 max-h-60 overflow-y-auto space-y-2.5 text-[11px] leading-relaxed">
+            <div className="bg-nc-papel p-3.5 rounded-xl border border-nc-filete max-h-60 overflow-y-auto space-y-2.5 text-[11px] leading-relaxed">
               <p>
-                <strong>1. Compromisso com sua Privacidade:</strong> Em conformidade com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018 - LGPD), o Na Cota coleta exclusivamente as informações estritamente necessárias para a prestação de serviços de alerta preventivo contra enchentes e cálculo de rotas seguras.
+                <strong>1. Compromisso com sua Privacidade:</strong> Em conformidade com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018 - LGPD), o Na Cota coleta os dados informados por você para guardar endereços salvos e comparar sua casa com o nível do rio. O alerta automático no celular ainda está em preparação.
               </p>
               <p>
-                <strong>2. Dados Coletados:</strong> Nome, e-mail para autenticação, número de WhatsApp (opcional, para avisos de emergência quando o rio atinge a cota de atenção) e localização da residência/empresa para comparação com a altimetria do terreno.
+                <strong>2. Dados Coletados:</strong> Nome, e-mail para autenticação, telefone (opcional, apenas contato; o Na Cota não envia alertas por WhatsApp) e localização da residência/empresa para comparação com a altimetria do terreno.
               </p>
               <p>
                 <strong>3. Cookies e Google AdSense:</strong> O Na Cota veicula anúncios institucionais por meio do Google AdSense. O Google utiliza cookies para veicular anúncios com base em visitas anteriores. Os usuários podem desativar a personalização de anúncios acessando as Configurações de Anúncios do Google.
@@ -362,7 +362,7 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
             </div>
             <button
               onClick={() => setModo('cadastro')}
-              className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl text-xs transition"
+              className="nc-btn-primario w-full py-3 text-sm"
             >
               Voltar ao Cadastro
             </button>
@@ -373,28 +373,28 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
             
             {/* BOTÃO OFICIAL GOOGLE SIGN-IN */}
             <div className="mb-4">
-              <p className="text-[11px] text-gray-500 font-medium text-center mb-2">
-                Acesse instantaneamente com a conta do seu aparelho
+              <p className="text-[11px] text-nc-sec font-medium text-center mb-2">
+                Entre com o Google ou com seu e-mail
               </p>
               <div ref={googleBtnRef} className="flex justify-center w-full min-h-[44px]"></div>
             </div>
 
             <div className="relative my-4 text-center">
               <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t border-gray-200"></div>
+                <div className="w-full border-t border-nc-filete"></div>
               </div>
-              <span className="relative bg-white px-3 text-[10px] text-gray-400 font-semibold uppercase tracking-wider">
+              <span className="relative bg-nc-branco px-3 text-[10px] text-nc-sec font-semibold uppercase tracking-wider">
                 ou com seu e-mail
               </span>
             </div>
 
             {/* Seletor de Abas */}
-            <div className="flex bg-slate-100 p-1 rounded-xl mb-3 border border-slate-200/60">
+            <div className="flex bg-nc-papel p-1 rounded-xl mb-3 border border-nc-filete/60">
               <button
                 type="button"
                 onClick={() => handleTrocaModo('login')}
                 className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition ${
-                  modo === 'login' ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500 hover:text-slate-800'
+                  modo === 'login' ? 'bg-nc-lima border border-nc-tinta text-nc-tinta font-extrabold' : 'text-nc-sec hover:text-nc-tinta'
                 }`}
               >
                 Entrar
@@ -403,23 +403,23 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
                 type="button"
                 onClick={() => handleTrocaModo('cadastro')}
                 className={`flex-1 py-1.5 text-xs font-semibold rounded-lg transition ${
-                  modo === 'cadastro' ? 'bg-white shadow-sm text-slate-900' : 'text-slate-500 hover:text-slate-800'
+                  modo === 'cadastro' ? 'bg-nc-lima border border-nc-tinta text-nc-tinta font-extrabold' : 'text-nc-sec hover:text-nc-tinta'
                 }`}
               >
-                Criar Nova Conta
+                Criar conta
               </button>
             </div>
 
             {/* Mensagens de Sucesso ou Erro */}
             {erro && (
-              <div className="mb-3.5 p-2.5 bg-red-50 border border-red-200 text-red-700 rounded-xl text-xs flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 text-red-500" />
+              <div className="mb-3.5 p-2.5 bg-[#f9e2dc] border border-[#e8a598] text-nc-inundacao rounded-xl text-xs flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 shrink-0 text-nc-inundacao" />
                 <span>{erro}</span>
               </div>
             )}
             {sucesso && (
-              <div className="mb-3.5 p-2.5 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-xl text-xs flex items-center gap-2">
-                <CheckCircle className="w-4 h-4 shrink-0 text-emerald-500" />
+              <div className="mb-3.5 p-2.5 bg-[#e6f2e4] border border-[#a9d3ae] text-nc-normal rounded-xl text-xs flex items-center gap-2">
+                <CheckCircle className="w-4 h-4 shrink-0 text-nc-normal" />
                 <span>{sucesso}</span>
               </div>
             )}
@@ -427,17 +427,17 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
             <form onSubmit={handleSubmit} className="space-y-3">
               {modo === 'cadastro' && (
                 <div>
-                  <label className="text-[11px] font-semibold text-gray-600 block mb-1">
+                  <label className="text-[11px] font-semibold text-nc-texto block mb-1">
                     Nome Completo
                   </label>
                   <div className="relative">
-                    <User className="w-4 h-4 text-gray-400 absolute left-3 top-3" />
+                    <User className="w-4 h-4 text-nc-sec absolute left-3 top-3" />
                     <input
                       type="text"
                       placeholder="Ex: Carlos Silva"
                       value={nome}
                       onChange={(e) => setNome(e.target.value)}
-                      className="w-full text-xs pl-9 pr-3 py-2.5 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full text-xs pl-9 pr-3 py-2.5 bg-nc-branco border-[1.5px] border-nc-tinta/40 rounded-xl focus:outline-none focus:border-nc-tinta focus:ring-2 focus:ring-nc-lima"
                       required
                     />
                   </div>
@@ -445,34 +445,34 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
               )}
 
               <div>
-                <label className="text-[11px] font-semibold text-gray-600 block mb-1">
+                <label className="text-[11px] font-semibold text-nc-texto block mb-1">
                   E-mail
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-gray-400 absolute left-3 top-3" />
+                  <Mail className="w-4 h-4 text-nc-sec absolute left-3 top-3" />
                   <input
                     type="email"
                     placeholder="seu.email@exemplo.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    className="w-full text-xs pl-9 pr-3 py-2.5 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full text-xs pl-9 pr-3 py-2.5 bg-nc-branco border-[1.5px] border-nc-tinta/40 rounded-xl focus:outline-none focus:border-nc-tinta focus:ring-2 focus:ring-nc-lima"
                     required
                   />
                 </div>
               </div>
 
               <div>
-                <label className="text-[11px] font-semibold text-gray-600 block mb-1">
-                  Senha {modo === 'cadastro' && <span className="text-gray-400 font-normal">(mínimo 6 caracteres)</span>}
+                <label className="text-[11px] font-semibold text-nc-texto block mb-1">
+                  Senha {modo === 'cadastro' && <span className="text-nc-sec font-normal">(mínimo 6 caracteres)</span>}
                 </label>
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-gray-400 absolute left-3 top-3" />
+                  <Lock className="w-4 h-4 text-nc-sec absolute left-3 top-3" />
                   <input
                     type="password"
-                    placeholder="••••••••"
+                    placeholder="Sua senha"
                     value={senha}
                     onChange={(e) => setSenha(e.target.value)}
-                    className="w-full text-xs pl-9 pr-3 py-2.5 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full text-xs pl-9 pr-3 py-2.5 bg-nc-branco border-[1.5px] border-nc-tinta/40 rounded-xl focus:outline-none focus:border-nc-tinta focus:ring-2 focus:ring-nc-lima"
                     required
                   />
                 </div>
@@ -480,17 +480,17 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
 
               {modo === 'cadastro' && (
                 <div>
-                  <label className="text-[11px] font-semibold text-gray-600 block mb-1">
-                    WhatsApp para Alertas <span className="text-gray-400 font-normal">(Opcional)</span>
+                  <label className="text-[11px] font-semibold text-nc-texto block mb-1">
+                    Telefone de contato <span className="text-nc-sec font-normal">(Opcional)</span>
                   </label>
                   <div className="relative">
-                    <Phone className="w-4 h-4 text-gray-400 absolute left-3 top-3" />
+                    <Phone className="w-4 h-4 text-nc-sec absolute left-3 top-3" />
                     <input
                       type="tel"
                       placeholder="(51) 99999-9999"
                       value={whatsapp}
                       onChange={(e) => setWhatsapp(e.target.value)}
-                      className="w-full text-xs pl-9 pr-3 py-2.5 border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className="w-full text-xs pl-9 pr-3 py-2.5 bg-nc-branco border-[1.5px] border-nc-tinta/40 rounded-xl focus:outline-none focus:border-nc-tinta focus:ring-2 focus:ring-nc-lima"
                     />
                   </div>
                 </div>
@@ -504,14 +504,14 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
                       type="checkbox"
                       checked={aceitouLGPD}
                       onChange={(e) => setAceitouLGPD(e.target.checked)}
-                      className="mt-0.5 rounded text-blue-600 focus:ring-blue-500 w-4 h-4 cursor-pointer"
+                      className="mt-0.5 rounded accent-[#0b7a6b] focus:ring-nc-latao w-4 h-4 cursor-pointer"
                     />
-                    <span className="text-[11px] text-gray-600 leading-tight">
+                    <span className="text-[11px] text-nc-texto leading-tight">
                       Li e concordo com o uso dos meus dados para alertas e rotas de segurança conforme a{' '}
                       <button
                         type="button"
                         onClick={() => setModo('termos')}
-                        className="text-blue-600 underline font-semibold hover:text-blue-800"
+                        className="text-nc-rio underline font-semibold hover:text-nc-rio"
                       >
                         Política de Privacidade (LGPD)
                       </button>.
@@ -523,13 +523,13 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
               <button
                 type="submit"
                 disabled={carregando}
-                className="w-full mt-2 bg-slate-900 hover:bg-slate-800 disabled:opacity-60 text-white font-semibold py-2.5 rounded-xl text-xs shadow-sm transition active:scale-[0.98] flex items-center justify-center gap-2"
+                className="nc-btn-primario w-full mt-2 disabled:opacity-60 py-3 text-sm flex items-center justify-center gap-2"
               >
                 {carregando ? (
                   <span>Processando...</span>
                 ) : modo === 'login' ? (
                   <>
-                    <span>Entrar com E-mail</span>
+                    <span>Entrar com e-mail</span>
                     <ChevronRight className="w-4 h-4" />
                   </>
                 ) : (
@@ -541,17 +541,17 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
               </button>
             </form>
 
-            <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-500">
+            <div className="mt-4 pt-3 border-t border-nc-papel flex items-center justify-between text-[11px] text-nc-sec">
               <span className="flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                <ShieldCheck className="w-3.5 h-3.5 text-nc-normal" />
                 Dados protegidos por criptografia
               </span>
               <button
                 type="button"
                 onClick={() => setModo('termos')}
-                className="text-gray-400 hover:text-gray-600 hover:underline"
+                className="text-nc-sec hover:text-nc-texto hover:underline"
               >
-                Termos & LGPD
+                Termos e LGPD
               </button>
             </div>
           </div>

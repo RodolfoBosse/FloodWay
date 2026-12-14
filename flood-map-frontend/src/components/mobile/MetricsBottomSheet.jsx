@@ -1,11 +1,11 @@
 import React, { useState, useRef, useEffect, useCallback, useMemo, startTransition } from "react";
-import { CloudRain, MoreHorizontal, Trash2, Bookmark, Star, Check, Navigation, X, Plus, Minus, Bell, BellRing, Play, Pause, RotateCcw, ChevronDown } from "lucide-react";
+import { CloudRain, MoreHorizontal, Trash2, Bookmark, Star, Check, Navigation, X, Plus, Minus, Bell, BellRing, Play, Pause, RotateCcw, ChevronDown, ChevronUp, IconeTendencia, IconeOndas } from "../icons";
 import BannerPatrocinador from "./BannerPatrocinador";
 import GoogleAdBlock from "./GoogleAdBlock";
 import { buscarDestinosCalibrados, estimarCotaTerreno } from "../../services/locaisLajeado";
 import { API_BASE } from "../../services/config";
 import { dispararAlertaLocal, solicitarPermissaoNotificacao, registrarWebPushServerSide } from "../../services/notificationService";
-import { LIMIARES_COTA, converterElevacaoDemParaRegua, parseDataLeitura, statusCota, textoFonteHorario } from "../../services/cotas";
+import { LIMIARES_COTA, REGUA_NIVEL, pctReguaNivel, converterElevacaoDemParaRegua, parseDataLeitura, statusCota, textoFaixaCota, textoFonteHorario } from "../../services/cotas";
 import { rotuloRota } from "../../services/roteador";
 
 /* ------------------------------------------------------------------ */
@@ -22,6 +22,34 @@ const numeroOuNull = (valor) => {
 	return Number.isFinite(n) ? n : null;
 };
 
+/* Faixa recolhida da cota: leitura imediata em quatro linhas (rótulo +
+   Detalhes; número + situação; movimento — tendência em cm/h e distância
+   ao próximo limiar; fonte e horário). Em tela estreita (≤360px)
+   movimento e fonte quebram em duas linhas, então a faixa cresce em
+   vez de cortar texto. */
+const alturaFaixaRecolhida = () =>
+	typeof window !== "undefined" && window.innerWidth <= 360 ? 192 : 168;
+
+const COR_SITUACAO_FAIXA = {
+	normal: "#177245",
+	atencao: "#a85b06",
+	alerta: "#bc4309",
+	inundacao: "#b42318",
+	"sem-leitura": "#5d6b60",
+};
+
+/* Cor da tendência: subindo pede atenção (âmbar), descendo alivia
+   (verde-rio), estável confirma (verde); sem tendência declarada fica
+   no tom de espera, sem fingir movimento. */
+const COR_TENDENCIA_FAIXA = {
+	subindo: "#a85b06",
+	descendo: "#0b7a6b",
+	estavel: "#177245",
+	aguardando: "#8a6414",
+	velha: "#8a6414",
+	simulacao: "#8a6414",
+};
+
 const fmtBR = (valor, casas = 1) => {
 	const n = numeroOuNull(valor);
 	return n === null
@@ -29,12 +57,29 @@ const fmtBR = (valor, casas = 1) => {
 		: n.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
 };
 
-function CartaoDado({ titulo, valor, detalhe }) {
+function SecaoDetalhe({ titulo, children }) {
 	return (
-		<div className="bg-slate-50 border border-slate-200/80 rounded-2xl px-3 py-2.5">
-			<span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">{titulo}</span>
-			<span className="text-base font-extrabold text-slate-900 block leading-tight mt-0.5">{valor}</span>
-			{detalhe && <span className="text-[11px] text-slate-500 font-medium block mt-0.5">{detalhe}</span>}
+		<section className="mt-4">
+			<span className="block w-6 h-[3px] bg-[#b98a2f] rounded-full" aria-hidden="true" />
+			<h3 className="text-[14px] font-extrabold text-[#04303f] mt-1.5">{titulo}</h3>
+			<div>{children}</div>
+		</section>
+	);
+}
+
+function LinhaDado({ rotulo, detalhe, valor, destaque = false, alerta = false }) {
+	return (
+		<div className="grid grid-cols-[1fr_auto] items-baseline gap-x-3 border-t border-[#ddd3ba]/70 py-2 first:border-t-0">
+			<div className="min-w-0">
+				<span className={`text-[13px] block ${destaque ? "font-extrabold text-[#04303f]" : "font-semibold text-[#17251f]"}`}>
+					{destaque && <span className="inline-block w-2 h-2 rounded-full bg-[#d8f651] border border-[#04303f] mr-1.5" aria-hidden="true" />}
+					{rotulo}
+				</span>
+				{detalhe && <span className="text-[11.5px] leading-snug text-[#5d6b60] font-medium block mt-0.5">{detalhe}</span>}
+			</div>
+			<span className={`text-[15px] font-extrabold tabular-nums whitespace-nowrap shrink-0 ${alerta ? "text-[#b42318]" : "text-[#04303f]"}`}>
+				{valor}
+			</span>
 		</div>
 	);
 }
@@ -97,9 +142,9 @@ function DadosExpandidosEstrela({ cotaAtual, cotaReal, ruas, emergencia }) {
 		: null;
 
 	const limiares = [
-		{ rotulo: "Atenção", valor: LIMIARES_COTA.atencao, cor: "text-yellow-700" },
-		{ rotulo: "Alerta", valor: LIMIARES_COTA.alerta, cor: "text-orange-700" },
-		{ rotulo: "Inundação", valor: LIMIARES_COTA.inundacao, cor: "text-red-700" },
+		{ rotulo: "Atenção", valor: LIMIARES_COTA.atencao, cor: "text-[#a85b06]" },
+		{ rotulo: "Alerta", valor: LIMIARES_COTA.alerta, cor: "text-[#bc4309]" },
+		{ rotulo: "Inundação", valor: LIMIARES_COTA.inundacao, cor: "text-[#b42318]" },
 	];
 
 	const estacoesMontante = (Array.isArray(montante?.estacoes) ? montante.estacoes : [])
@@ -117,137 +162,113 @@ function DadosExpandidosEstrela({ cotaAtual, cotaReal, ruas, emergencia }) {
 		.sort((a, b) => String(a.ano_mes).localeCompare(String(b.ano_mes)));
 	const mesRecente = mesesHistorico[mesesHistorico.length - 1];
 
-	return (
-		<div className="flex flex-col gap-y-3 pt-1 animate-in fade-in duration-300">
-			<span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-				Estação Porto de Estrela (86879300)
-			</span>
+	const proximoLimiar = nivel === null ? null : limiares.find((l) => nivel < l.valor) || null;
+	const tecnicos = [
+		["Código da estação", "86879300"],
+		chuva48h ? ["Chuva nas últimas 48h", `${chuva48h} mm`] : null,
+		chuvaIntervalo ? ["Chuva no último intervalo medido", `${chuvaIntervalo} mm`] : null,
+		vazaoEstimada !== null
+			? ["Quanta água passa por segundo (estimativa)", `${fmtBR(vazaoEstimada, vazaoEstimada >= 100 ? 0 : 1)} m³/s`]
+			: ["Quanta água passa por segundo", nivel !== null && nivel > 34 ? "sem estimativa acima de 34 m" : "sem estimativa abaixo de 14 m"],
+		maiorVazaoMontante ? ["Maior vazão rio acima", `${maiorVazaoMontante.nome} (${maiorVazaoMontante.rio}) — ${fmtBR(maiorVazaoMontante.vazao_m3s, 0)} m³/s`] : null,
+		estacoesMontante.length > 0 ? ["Estações rio acima respondendo", `${estacoesMontante.length}`] : null,
+		bateria ? ["Bateria da estação", `${bateria} V`] : null,
+		tempAgua ? ["Temperatura da água", `${tempAgua} °C`] : null,
+		atrasoMin !== null ? ["Demora da leitura pra chegar aqui", `uns ${fmtBR(atrasoMin, 0)} min`] : null,
+		mesRecente ? ["Maior nível do último mês fechado pela ANA", `${fmtBR(mesRecente.maxima_m, 2)} m`] : null,
+	].filter(Boolean);
 
-			{/* DISTÂNCIA AOS LIMIARES + TRECHOS BLOQUEADOS (FICAM NA EMERGÊNCIA) */}
-			<div className="grid grid-cols-2 gap-2.5">
-				<div className="bg-slate-50 border border-slate-200/80 rounded-2xl px-3 py-2.5">
-					<span className="text-[10px] font-bold uppercase tracking-wider text-slate-500 block">
-						Distância aos limiares
-					</span>
-					<ul className="mt-1 space-y-0.5">
-						{limiares.map((l) => (
-							<li key={l.rotulo} className="text-[12px] font-semibold text-slate-700 flex justify-between gap-2">
-								<span className={l.cor}>{fmtBR(l.valor, 0)} m {l.rotulo}</span>
-								<span className="tabular-nums">
-									{nivel === null
-										? "—"
-										: nivel >= l.valor
-											? "atingido"
-											: `faltam ${fmtBR(l.valor - nivel, 2)} m`}
-								</span>
-							</li>
-						))}
-					</ul>
-				</div>
-				<CartaoDado
-					titulo="Trechos bloqueados"
-					valor={trechosBloqueados === null ? "sem dado" : `${trechosBloqueados}`}
-					detalhe="no nível atual, estimativa ±1,0 m por trecho"
+	return (
+		<div className="flex flex-col pt-1 animate-in fade-in duration-300">
+			{/* Decisão primeiro, contexto depois, bastidor recolhido:
+			    dado ausente some em vez de virar cartão vazio. */}
+			<p className="text-[13px] font-extrabold text-[#04303f]">
+				Medido em Porto de Estrela{" "}
+				<span className="font-semibold text-[#5d6b60]">· estação oficial da ANA</span>
+			</p>
+			{qualidadeOk === false && (
+				<p className="mt-2 text-[12px] font-bold text-[#a85b06] bg-[#fff7e0] border-[1.5px] border-[#a85b06] rounded-md px-2.5 py-1.5">
+					A ANA marcou essa leitura pra conferir — trata com cautela.
+				</p>
+			)}
+
+			<SecaoDetalhe titulo={emergencia ? "Quanto falta pra próxima cota" : "Quanto falta pra piorar"}>
+				{nivel === null ? (
+					<p className="text-[13px] font-semibold text-[#5d6b60] py-2">
+						Sem leitura agora pra calcular — nenhum número inventado.
+					</p>
+				) : proximoLimiar ? (
+					<p className="text-[17px] font-extrabold text-[#04303f] leading-snug py-1.5">
+						Faltam {fmtBR(proximoLimiar.valor - nivel, 2)} m para a cota de {proximoLimiar.rotulo} ({fmtBR(proximoLimiar.valor, 0)} m)
+					</p>
+				) : (
+					<p className="text-[17px] font-extrabold text-[#b42318] leading-snug py-1.5">
+						Já passou da cota de Inundação (19 m).
+					</p>
+				)}
+				{limiares.map((l) => (
+					<LinhaDado
+						key={l.rotulo}
+						rotulo={`${l.rotulo} (${fmtBR(l.valor, 0)} m)`}
+						valor={
+							nivel === null ? "—"
+							: nivel >= l.valor ? "já passou"
+							: `faltam ${fmtBR(l.valor - nivel, 2)} m`
+						}
+						destaque={proximoLimiar?.rotulo === l.rotulo}
+					/>
+				))}
+				<LinhaDado
+					rotulo="Trechos de rua já na água"
+					detalhe="Estimativa pelo mapa de altura; cada trecho pode errar até 1 m pra mais ou pra menos. Isso não garante a tua rua — busca teu endereço no mapa."
+					valor={
+						trechosBloqueados === null ? "sem leitura"
+						: trechosBloqueados === 0 ? "nenhum"
+						: `${trechosBloqueados}`
+					}
+					alerta={trechosBloqueados > 0}
 				/>
-			</div>
+			</SecaoDetalhe>
+
+			{!emergencia && (chuva24h || maiorChuvaMontante) && (
+				<SecaoDetalhe titulo="Chuva">
+					{chuva24h && (
+						<LinhaDado
+							rotulo="Em Estrela, nas últimas 24h"
+							detalhe="Medida na estação, não na tua rua."
+							valor={`${chuva24h} mm`}
+						/>
+					)}
+					{maiorChuvaMontante && (
+						<LinhaDado
+							rotulo="Rio acima, nas últimas 24h"
+							detalhe={`A maior foi em ${maiorChuvaMontante.nome}, no rio ${maiorChuvaMontante.rio}. É o que já choveu lá em cima, não é previsão de quanto vai subir aqui.`}
+							valor={`${fmtBR(maiorChuvaMontante.chuva_24h_mm, 1)} mm`}
+						/>
+					)}
+				</SecaoDetalhe>
+			)}
 
 			{!emergencia && (
-				<>
-					{/* CHUVA E VAZÃO NA ESTAÇÃO */}
-					<div className="grid grid-cols-2 gap-2.5">
-						<CartaoDado
-							titulo="Chuva 24h na estação"
-							valor={chuva24h ? `${chuva24h} mm` : "sem dado"}
-							detalhe={[
-								chuva48h ? `48h: ${chuva48h} mm` : null,
-								chuvaIntervalo ? `último intervalo: ${chuvaIntervalo} mm` : null,
-							].filter(Boolean).join(" • ") || null}
-						/>
-						{vazaoEstimada !== null ? (
-							<CartaoDado
-								titulo="Vazão estimada"
-								valor={`${fmtBR(vazaoEstimada, vazaoEstimada >= 100 ? 0 : 1)} m³/s`}
-								detalhe="estimativa pela curva de descarga da estação"
-							/>
-						) : (
-							<CartaoDado
-								titulo="Vazão estimada"
-								valor="—"
-								detalhe={
-									nivel !== null && nivel > 34
-										? "fora da faixa da curva de descarga (14–34 m); sem extrapolar"
-										: "disponível a partir de 14 m pela curva de descarga"
-								}
-							/>
-						)}
-					</div>
-
-					{/* QUALIDADE, ATUALIZAÇÃO E SAÚDE DA ESTAÇÃO */}
-					<div className="grid grid-cols-2 gap-2.5">
-						<CartaoDado
-							titulo="Qualidade da leitura"
-							valor={
-								qualidadeOk === true ? "OK"
-								: qualidadeOk === false ? "Sinalizada pela ANA"
-								: "sem dado"
-							}
-							detalhe={[
-								horaAtualizacao ? `atualizado às ${horaAtualizacao}` : null,
-								atrasoMin !== null ? `atraso da telemetria: ${fmtBR(atrasoMin, 0)} min` : null,
-							].filter(Boolean).join(" • ") || null}
-						/>
-						<CartaoDado
-							titulo="Saúde da estação"
-							valor={bateria ? `Bateria ${bateria} V` : "sem dado"}
-							detalhe={tempAgua ? `temperatura da água: ${tempAgua} °C` : null}
-						/>
-					</div>
-
-					{/* RESUMO A MONTANTE */}
-					{estacoesMontante.length > 0 && (
-						<div className="bg-blue-50/60 border border-blue-100 rounded-2xl px-3 py-2.5">
-							<span className="text-[10px] font-bold uppercase tracking-wider text-blue-700 block">
-								O que vem descendo
-							</span>
-							<ul className="mt-1 space-y-0.5 text-[12px] font-semibold text-slate-700">
-								{maiorChuvaMontante && (
-									<li>
-										Maior chuva 24h: {maiorChuvaMontante.nome} ({maiorChuvaMontante.rio}) — {fmtBR(maiorChuvaMontante.chuva_24h_mm, 1)} mm
-									</li>
-								)}
-								{maiorVazaoMontante && (
-									<li>
-										Maior vazão: {maiorVazaoMontante.nome} ({maiorVazaoMontante.rio}) — {fmtBR(maiorVazaoMontante.vazao_m3s, 0)} m³/s
-									</li>
-								)}
-								<li className="text-slate-500 font-medium">
-									{estacoesMontante.length} estações a montante respondendo; painel completo na página inicial. Não é previsão.
-								</li>
-							</ul>
-						</div>
-					)}
-
-					{/* REFERÊNCIA HISTÓRICA */}
-					<div className="grid grid-cols-2 gap-2.5">
-						<CartaoDado
-							titulo="Referência maio/2024"
-							valor={`${fmtBR(referenciaMaio24, 2)} m`}
-							detalhe={
-								nivel !== null
-									? `${fmtBR(referenciaMaio24 - nivel, 2)} m acima do nível atual`
-									: "pico histórico da régua"
-							}
-						/>
-						{mesRecente && (
-							<CartaoDado
-								titulo="Máxima do mês consolidado"
-								valor={`${fmtBR(mesRecente.maxima_m, 2)} m`}
-								detalhe={`${mesRecente.ano_mes} (histórico fecha com atraso)`}
-							/>
-						)}
-					</div>
-				</>
+				<SecaoDetalhe titulo="Pra comparar">
+					<LinhaDado
+						rotulo="Maio de 2024 chegou a"
+						detalhe={nivel !== null ? `${fmtBR(referenciaMaio24 - nivel, 1)} m acima do nível de agora.` : "Pico histórico da régua."}
+						valor={`${fmtBR(referenciaMaio24, 2)} m`}
+					/>
+				</SecaoDetalhe>
 			)}
+
+			<details className="mt-4 border-t-[1.5px] border-[#ddd3ba] pt-2.5">
+				<summary className="text-[13px] font-bold text-[#04303f] cursor-pointer py-1">
+					Detalhes técnicos da estação
+				</summary>
+				<div className="pb-1">
+					{tecnicos.map(([rotulo, valor]) => (
+						<LinhaDado key={rotulo} rotulo={rotulo} valor={valor} />
+					))}
+				</div>
+			</details>
 		</div>
 	);
 }
@@ -293,9 +314,11 @@ const MetricsBottomSheet = ({
 	onCapturarGPS = null,
 	obtendoGPS = false,
 	ruas = [],
+	alturaTopo = 120,
 }) => {
-	// Alturas em pixels: min = 60px, mid = 295px (exibe cota, barra e tendência com folga), max = 85vh (calculado dinamicamente)
-	const [currentHeight, setCurrentHeight] = useState(295);
+	// Nasce recolhido na faixa da cota (alturaFaixaRecolhida); mid/max
+	// são proporcionais à tela, calculados em getMidHeight/getMaxHeight.
+	const [currentHeight, setCurrentHeight] = useState(alturaFaixaRecolhida);
 	const [isDragging, setIsDragging] = useState(false);
 	const [sugestoesOrigem, setSugestoesOrigem] = useState([]);
 	const [sugestoesDestino, setSugestoesDestino] = useState([]);
@@ -325,7 +348,7 @@ const MetricsBottomSheet = ({
 
 	// Atualiza imediatamente o display visual a 60 FPS e propaga ao mapa em baixa prioridade (startTransition)
 	const handleSliderChange = useCallback((novoValor, imediato = false) => {
-		const valNum = Math.min(36.0, Math.max(13.0, parseFloat(novoValor)));
+		const valNum = Math.min(40.0, Math.max(13.0, parseFloat(novoValor)));
 		setCotaLocalSlider(valNum);
 		animacaoCotaRef.current = valNum;
 
@@ -452,20 +475,20 @@ const MetricsBottomSheet = ({
 			const nomeLocal = loc.nomeNotificacao || loc.nome;
 			if (margem <= 0) {
 				patamar = 'atingiu';
-				titulo = `🚨 ALERTA MÁXIMO: ${nomeLocal} Atingido!`;
-				corpo = `A cota do Rio Taquari (${cotaSimulada.toFixed(1)}m) superou a altitude do local (${loc.cota.toFixed(1)}m). Início de inundação!`;
+				titulo = `Simulação: ${nomeLocal} seria atingido`;
+				corpo = `Isto é um teste do simulador a ${cotaSimulada.toFixed(1).replace(".", ",")} m. O nível real agora é ${cotaReal != null ? Number(cotaReal).toFixed(1).replace(".", ",") + " m" : "sem leitura"}.`;
 			} else if (margem <= 0.5) {
 				patamar = '0.5m';
-				titulo = `🚨 PERIGO IMINENTE: Rio a apenas ${margem}m de ${nomeLocal}!`;
-				corpo = `Faltam apenas ${margem}m (50cm) para atingir a cota (${loc.cota.toFixed(1)}m). Prepare desocupação preventiva.`;
+				titulo = `Simulação: rio perto de ${nomeLocal}`;
+				corpo = `Simulação: faltam cerca de ${margem.toFixed(1).replace(".", ",")} m para a cota estimada de ${nomeLocal}. Prepare-se para sair e acompanhe no mapa.`;
 			} else if (margem <= 1.0) {
 				patamar = '1.0m';
-				titulo = `⚠️ ALERTA GRAVE: Rio a ${margem}m de ${nomeLocal}!`;
-				corpo = `Nível do rio em ${cotaSimulada.toFixed(1)}m está a 1 metro da cota (${loc.cota.toFixed(1)}m). Mantenha rotas de fuga preparadas.`;
+				titulo = `Simulação: rio subindo perto de ${nomeLocal}`;
+				corpo = `Simulação: o rio estaria em ${cotaSimulada.toFixed(1).replace(".", ",")} m, a cerca de 1 m da cota estimada de ${nomeLocal}. Deixe uma rota de saída pronta.`;
 			} else if (margem <= 2.0) {
 				patamar = '2.0m';
-				titulo = `⚠️ AVISO DE ATENÇÃO: Rio a ${margem}m de ${nomeLocal}`;
-				corpo = `O Rio Taquari atingiu ${cotaSimulada.toFixed(1)}m e está a cerca de 2 metros da altitude do local (${loc.cota.toFixed(1)}m).`;
+				titulo = `Simulação: atenção em ${nomeLocal}`;
+				corpo = `Simulação: o rio estaria em ${cotaSimulada.toFixed(1).replace(".", ",")} m, a cerca de 2 m da cota estimada de ${nomeLocal}. Acompanhe no mapa.`;
 			}
 
 			if (patamar) {
@@ -523,7 +546,7 @@ const MetricsBottomSheet = ({
 			return;
 		}
 		if (!pontoOrigem || !pontoDestino || !dadosRota) return;
-		const nomeSugerido = `${textoOrigem.split(',')[0].trim()} ➔ ${textoDestino.split(',')[0].trim()}`;
+		const nomeSugerido = `${textoOrigem.split(',')[0].trim()} → ${textoDestino.split(',')[0].trim()}`;
 		setNomeNovaRota(nomeSugerido);
 		setModalSalvarRotaAberto(true);
 	};
@@ -625,28 +648,40 @@ const MetricsBottomSheet = ({
 	}, [ruas, nivelBanner]);
 	const temBloqueios = isInundacao && qtdBloqueios > 0;
 
-	// Expandido nunca sobe para baixo da barra de busca (top-3 + ~52px):
-	// reserva busca + respiro no topo e a navegação inferior (bottom-14).
-	const getMaxHeight = () =>
-		Math.max(getMidHeight(), Math.min(Math.round(window.innerHeight * 0.82), window.innerHeight - 140));
-	const getMidHeight = () => {
-		if (abaAtiva === "rotas") return dadosRota ? 620 : 460;
-		if (abaAtiva === "simular") return 320;
-		// Recolhido precisa caber nível + régua + tendência + fonte sem rolagem
-		return Math.min(352, Math.max(312, Math.round(window.innerHeight * 0.48)));
+	// Alturas proporcionais à tela (dvh via innerHeight), nunca fixas em px:
+	// em celular baixo o painel encolhe e rola por dentro, sem cortar
+	// conteúdo atrás da navegação. Reserva o topo empilhado (busca+selo,
+	// ~150px) e a navegação inferior (--nc-nav-h, 64px).
+	// Arquitetura mapa-protagonista (Vitrino + Letreiro): na aba Mapa o
+	// painel nasce recolhido numa faixa única com a cota — o mapa fica
+	// com a tela. Detalhe (régua, tendência, fonte, clima) só sob toque
+	// ou arrasto. Rotas e Simular são gavetas de tarefa: abrem o
+	// suficiente para a tarefa e devolvem o mapa ao fechar.
+	const getMinHeight = alturaFaixaRecolhida;
+	const tetoPainel = () => Math.max(getMinHeight(), window.innerHeight - alturaTopo - 84 - (temBloqueios ? 46 : 0));
+	const getMaxHeight = () => {
+		const vh = window.innerHeight;
+		if (abaAtiva === "mapa") return Math.min(tetoPainel(), Math.round(vh * 0.66));
+		return Math.max(getMidHeight(), tetoPainel());
 	};
-	const getMinHeight = () => 60;
+	const getMidHeight = () => {
+		const vh = window.innerHeight;
+		const teto = tetoPainel();
+		if (abaAtiva === "rotas") return Math.min(teto, Math.max(340, Math.round(vh * (dadosRota ? 0.62 : 0.5))));
+		if (abaAtiva === "simular") return Math.min(teto, Math.max(330, Math.round(vh * 0.54)));
+		return getMinHeight();
+	};
 
 	// Ajusta a altura da barra suavemente ao trocar entre as abas ou gerar rota
 	useEffect(() => {
-		if (abaAtiva === "rotas") {
-			setCurrentHeight(dadosRota ? 620 : 460);
-		} else if (abaAtiva === "simular") {
-			setCurrentHeight(320);
-		} else {
-			setCurrentHeight(Math.min(352, Math.max(312, Math.round(window.innerHeight * 0.48))));
-		}
+		setCurrentHeight(getMidHeight());
+		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [abaAtiva, !!dadosRota]);
+
+	useEffect(() => {
+		setCurrentHeight((h) => Math.min(h, getMaxHeight()));
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [alturaTopo, temBloqueios]);
 
 	const abrirGoogleMaps = () => {
 		if (!pontoOrigem || !pontoDestino) return;
@@ -740,7 +775,10 @@ const MetricsBottomSheet = ({
 		const midH = getMidHeight();
 		const maxH = getMaxHeight();
 		const minH = getMinHeight();
-
+		if (abaAtiva === "mapa") {
+			setCurrentHeight(currentHeight > minH + 20 ? minH : maxH);
+			return;
+		}
 		if (currentHeight >= maxH - 20) {
 			setCurrentHeight(midH);
 		} else if (currentHeight >= midH - 20) {
@@ -750,8 +788,8 @@ const MetricsBottomSheet = ({
 		}
 	};
 
-	const isExpanded = currentHeight > getMidHeight() + 40;
-	const isMinimized = currentHeight < 100;
+	const isExpanded = abaAtiva === "mapa" ? currentHeight > getMinHeight() + 20 : currentHeight > getMidHeight() + 40;
+	const isMinimized = currentHeight <= getMinHeight() + 20;
 
 	return (
 		<div className="pointer-events-none">
@@ -760,17 +798,17 @@ const MetricsBottomSheet = ({
 				<div
 					style={{
 						zIndex: 1150,
-						bottom: `${currentHeight + 46}px`,
+						bottom: `calc(${currentHeight}px + var(--nc-nav-total))`,
 						transition: isDragging
 							? "none"
 							: "bottom 0.25s cubic-bezier(0.16, 1, 0.3, 1)",
 					}}
 					onClick={onAbrirRotas}
-					className="fixed left-0 right-0 pointer-events-auto bg-red-600 text-white px-5 py-2.5 rounded-t-3xl flex items-center justify-between text-xs font-semibold shadow-lg cursor-pointer">
+					className="fixed left-0 right-0 max-w-2xl mx-auto pointer-events-auto bg-[#b42318] text-white px-5 py-3 rounded-t-2xl border-t-[3px] border-[#b98a2f] flex items-center justify-between text-[13px] font-bold cursor-pointer">
 					<span className="font-medium text-white tracking-wide">
 						Trechos bloqueados neste nível
 					</span>
-					<span className="min-w-5 h-5 px-1.5 shrink-0 rounded-full bg-white text-red-600 flex items-center justify-center text-[11px] font-bold tabular-nums shadow-sm">
+					<span className="min-w-5 h-5 px-1.5 shrink-0 rounded-full bg-white text-[#b42318] flex items-center justify-center text-[11px] font-bold tabular-nums shadow-sm">
 						{Number(qtdBloqueios).toLocaleString("pt-BR")}
 					</span>
 				</div>
@@ -780,12 +818,13 @@ const MetricsBottomSheet = ({
 			<div
 				style={{
 					zIndex: 1140,
+					bottom: "var(--nc-nav-total)",
 					height: `${currentHeight}px`,
 					transition: isDragging
 						? "none"
 						: "height 0.3s cubic-bezier(0.2, 0.8, 0.2, 1)",
 				}}
-				className="fixed bottom-14 left-0 right-0 bg-white/90 backdrop-blur-xl rounded-t-[32px] shadow-[0_-12px_40px_rgba(0,0,0,0.1)] border-t border-white/20 px-5 pt-1 pb-3 pointer-events-auto select-none overflow-hidden flex flex-col">
+				className="nc-painel fixed left-0 right-0 px-5 pt-1 pb-3 pointer-events-auto select-none overflow-hidden flex flex-col max-w-2xl mx-auto">
 				{/* ÁREA DE ARRASTO (HANDLE) */}
 				<div
 					onTouchStart={handleTouchStart}
@@ -797,89 +836,113 @@ const MetricsBottomSheet = ({
 					onClick={toggleSnap}
 					role="button"
 					aria-label={isExpanded ? "Recolher painel" : "Expandir painel"}
-					className="relative w-full min-h-[38px] py-2 flex items-center justify-center cursor-grab active:cursor-grabbing touch-none shrink-0">
+					className={`relative w-full flex items-center justify-center cursor-grab active:cursor-grabbing touch-none shrink-0 ${isMinimized ? "min-h-[14px] py-1" : "min-h-[38px] py-2"}`}>
 					<div
-						className={`w-12 h-1.5 rounded-full transition-all duration-300 ${isDragging ? "bg-blue-500 w-16" : "bg-gray-300 hover:bg-gray-400"}`}
+						className={`w-12 h-1.5 rounded-full transition-all duration-300 ${isDragging ? "bg-[#0b7a6b] w-16" : "bg-[#ddd3ba] hover:bg-[#b98a2f]"}`}
 					/>
 					{isExpanded && (
-						<span className="absolute right-0 flex items-center gap-1 text-xs font-bold text-slate-600 bg-slate-100 border border-slate-200 rounded-full pl-2.5 pr-2 py-1.5">
+						<span className="absolute right-0 flex items-center gap-1 text-xs font-bold text-[#04303f] bg-[#f6f1e3] border-[1.5px] border-[#04303f] rounded-lg pl-2.5 pr-2 py-1.5">
 							Recolher <ChevronDown size={16} />
 						</span>
 					)}
 				</div>
 
-				{/* CABEÇALHO (Lajeado RS + Clima) */}
-				<div
-					onClick={toggleSnap}
-					className="w-full flex items-center justify-between cursor-pointer mb-2 shrink-0 transition-opacity duration-300"
-					style={{ opacity: isMinimized ? 0.5 : 1 }}>
-					<div className="flex items-center gap-2">
-						<img src="/logo-pin.svg" alt="" className="w-8 h-8 shrink-0" />
-						<div>
-							<h2 className="text-[20px] font-black text-[#06406e] tracking-tight leading-none">Na Cota</h2>
-							<span className="text-xs font-bold text-[#0f766e]">olha na cota • Lajeado/Estrela</span>
-						</div>
-					</div>
-					<div className="flex items-center gap-3">
+				{/* FAIXA DA COTA — única exibição do nível na tela do mapa.
+				    Recolhida, leitura imediata: rótulo do número + Detalhes;
+				    número + situação (o agora); linha de movimento com a
+				    tendência em cm/h e a distância ao próximo limiar (para
+				    onde vai); fonte e horário/idade (a confiança). Texto
+				    puro de textoFaixaCota (services/cotas.js), testado por
+				    estado. Toque/arrasto abre o detalhe. Clima é secundário. */}
+				{isMinimized && (() => {
+					const faixa = textoFaixaCota({ cotaReal, cotaAtual, simulacaoAtiva, cotaSimulada });
+					const corSituacao = COR_SITUACAO_FAIXA[faixa.situacaoChave];
+					const corTendencia = COR_TENDENCIA_FAIXA[faixa.tendenciaChave] || "#5d6b60";
+					return (
 						<button
 							type="button"
-							onClick={(e) => {
-								e.stopPropagation();
-								if (onAbrirClima) onAbrirClima();
-							}}
-							className="flex items-center gap-1.5 text-xs text-gray-700 font-medium bg-blue-50/80 hover:bg-blue-100/90 active:scale-95 border border-blue-200/80 px-3 py-1.5 rounded-full shadow-sm transition-all"
-							title="Ver Previsão do Tempo Completa"
+							onClick={toggleSnap}
+							aria-label={faixa.ariaLabel}
+							className="w-full text-left flex-1 min-h-0 flex flex-col justify-between"
 						>
-							<CloudRain size={16} className="text-blue-600 animate-pulse" />
-							<span className="text-sm font-bold text-blue-900">{temperatura}</span>
+							<span className="flex items-center justify-between gap-3">
+								<span className={`text-[11.5px] font-bold leading-tight ${faixa.estado === "simulacao" ? "text-[#8a6414] border-b-2 border-[#b98a2f] pb-0.5" : "text-[#5d6b60]"}`}>
+									{faixa.rotulo}
+								</span>
+								<span className="flex items-center gap-0.5 shrink-0 text-xs font-bold leading-none text-[#04303f] bg-[#f6f1e3] border-[1.5px] border-[#04303f] rounded-lg pl-2.5 pr-1.5 py-[3px]">
+									Detalhes <ChevronUp size={15} />
+								</span>
+							</span>
+							<span className="flex items-center gap-3 mt-1">
+								<span className="text-[28px] font-extrabold text-[#04303f] leading-none tracking-[-0.03em] tabular-nums shrink-0 min-w-[72px]">
+									{faixa.numero}
+									{faixa.unidade && <span className="text-[15px] font-bold text-[#0b7a6b] ml-0.5">{faixa.unidade}</span>}
+								</span>
+								<span className="flex items-center gap-1.5 text-[13.5px] font-extrabold leading-tight" style={{ color: corSituacao }}>
+									<span className="w-2.5 h-2.5 rounded-[3px] shrink-0" style={{ background: corSituacao }} />
+									{faixa.situacao}
+									{faixa.velha && faixa.estado !== "simulacao" && (
+										<span className="text-xs font-bold text-[#8a6414]">na última leitura</span>
+									)}
+								</span>
+							</span>
+							{faixa.tendencia ? (
+								<span className="flex items-start gap-1.5 text-xs leading-snug tabular-nums mt-1 mb-1.5">
+									<span className="shrink-0 mt-[1px]" style={{ color: corTendencia }} aria-hidden="true">
+										{faixa.tendenciaChave !== "subindo" && faixa.tendenciaChave !== "descendo" ? (
+											<IconeOndas size={15} />
+										) : (
+											<span className="block" style={faixa.tendenciaChave === "descendo" ? { transform: "scaleY(-1)" } : undefined}>
+												<IconeTendencia size={15} />
+											</span>
+										)}
+									</span>
+									<span>
+										<span className="font-extrabold" style={{ color: corTendencia }}>{faixa.tendencia}</span>
+										<span className="font-semibold text-[#04303f]"> · {faixa.distancia}</span>
+									</span>
+								</span>
+							) : (
+								<span className="block text-xs font-semibold text-[#04303f] leading-snug mt-1 mb-1.5">
+									{faixa.distancia}
+								</span>
+							)}
+							<span className={`block pt-[5px] border-t border-[#ddd3ba] text-[10.5px] leading-snug tabular-nums ${faixa.velha ? "font-extrabold text-[#8a6414]" : "font-semibold text-[#5d6b60]"}`}>
+								{faixa.fonte}
+							</span>
 						</button>
-						<button
-							className="text-gray-400 hover:text-gray-600 p-1 bg-gray-100/50 rounded-full transition-colors"
-							onClick={(e) => {
-								e.stopPropagation();
-								toggleSnap();
-							}}>
-							<MoreHorizontal size={18} />
-						</button>
-					</div>
-				</div>
+					);
+				})()}
 
 				{/* MÉTRICAS PRINCIPAIS (ESTILO NOVO LAYOUT) */}
 				{!isMinimized && (
-					<div className={`flex-1 pr-1 flex flex-col gap-y-2.5 pt-0.5 ${abaAtiva === "mapa" && !isExpanded ? "overflow-hidden" : "overflow-y-auto"}`}>
+					<div className="flex-1 min-h-0 pr-1 pb-8 flex flex-col gap-y-2.5 pt-0.5 overflow-y-auto overscroll-contain">
 						{/* VISTA 1: MÉTRICAS (Aba Mapa) */}
 						{abaAtiva === "mapa" && (
 							<div className="flex flex-col gap-y-2 animate-in fade-in duration-300">
+								<div className="flex items-center justify-between">
+									<span className="text-xs font-bold text-[#0b7a6b]">sempre de olho na cota · Lajeado/Estrela</span>
+									<button type="button" onClick={() => onAbrirClima && onAbrirClima()} className="flex items-center gap-1.5 text-[#04303f] font-extrabold bg-[#d8f651] border-[1.5px] border-[#04303f] px-2.5 py-1.5 rounded-[10px] text-sm tabular-nums" aria-label="Ver previsão do tempo">
+										<CloudRain size={15} /> {temperatura}
+									</button>
+								</div>
 								<div className="flex justify-between items-baseline">
 									<div>
-										<span className="text-[11px] font-semibold tracking-wider uppercase text-slate-500 block mb-0.5">
-											Nível do Rio Taquari
-										</span>
-										<p className="text-[42px] font-black text-slate-900 leading-none tracking-tight tabular-nums">
-											{cotaReal !== null && cotaReal !== undefined ? Number(cotaReal).toFixed(2) : "—"} <span className="text-xl font-bold text-slate-500">m</span>
+										<span className="text-[12px] font-bold text-[#5d6b60] block mb-0.5">Nível do Rio Taquari agora</span>
+										<p className="text-[56px] font-extrabold text-[#04303f] leading-[0.95] tracking-[-0.03em] tabular-nums">
+											{cotaReal !== null && cotaReal !== undefined ? Number(cotaReal).toFixed(2).replace(".", ",") : "—"} <span className="text-2xl font-bold text-[#0b7a6b]">m</span>
 										</p>
 									</div>
 									<div
-										className={`px-3 py-1 rounded-xl text-xs font-semibold border ${
-											cotaReal >= LIMIARES_COTA.inundacao
-												? "bg-rose-50 border-rose-200 text-rose-700"
-												: cotaReal >= LIMIARES_COTA.alerta
-												? "bg-orange-50 border-orange-200 text-orange-700"
-												: cotaReal >= LIMIARES_COTA.atencao
-												? "bg-amber-50 border-amber-200 text-amber-700"
-												: "bg-emerald-50 border-emerald-200 text-emerald-700"
-										}`}
+										className={`nc-situacao ${cotaReal === null || cotaReal === undefined ? "sem-leitura" : cotaReal >= LIMIARES_COTA.inundacao ? "inundacao" : cotaReal >= LIMIARES_COTA.alerta ? "alerta" : cotaReal >= LIMIARES_COTA.atencao ? "atencao" : "normal"}`}
 									>
-										{cotaReal === null || cotaReal === undefined ? "Carregando" : statusCota(cotaReal) === "Normal" ? "Nível Normal" : `Cota de ${statusCota(cotaReal)}`}
+										{cotaReal === null || cotaReal === undefined ? "Sem leitura" : statusCota(cotaReal) === "Normal" ? "Nível Normal" : `Cota de ${statusCota(cotaReal)}`}
 									</div>
 								</div>
 
 								{/* RÉGUA COLORIDA DO NÍVEL DO RIO ATÉ 40M COM PONTOS DE INTERESSE */}
 								{(() => {
-									const minRuler = 10;
-									const maxRuler = 20;
-									const range = maxRuler - minRuler;
-									const getPct = (cota) => Math.min(Math.max(((Number(cota) - minRuler) / range) * 100, 0), 100);
+									const getPct = pctReguaNivel; // régua única 10–40 m (cotas.js)
 
 									// Coleta a casa e todos os pontos de interesse monitorados pelo usuário
 									const pontosMarcadores = [];
@@ -887,10 +950,10 @@ const MetricsBottomSheet = ({
 										pontosMarcadores.push({
 											id: 'casa',
 											nome: 'Minha Casa',
-											icone: '🏠',
+											icone: 'Casa',
 											cota: Number(usuario.residencia.cota),
-											cor: 'text-amber-600',
-											bg: 'bg-amber-500',
+											cor: 'text-[#a85b06]',
+											bg: 'bg-[#a85b06]',
 										});
 									}
 									if (Array.isArray(usuario?.pontosInteresse)) {
@@ -906,10 +969,10 @@ const MetricsBottomSheet = ({
 												pontosMarcadores.push({
 													id: `pt-${p.id}`,
 													nome: p.nome,
-													icone: '📍',
+													icone: 'Ponto',
 													cota: cotaM,
-													cor: 'text-blue-600',
-													bg: 'bg-blue-600',
+													cor: 'text-[#0b7a6b]',
+													bg: 'bg-[#0b7a6b]',
 												});
 											}
 										});
@@ -927,10 +990,10 @@ const MetricsBottomSheet = ({
 														style={{ left: `${pct}%` }}
 														title={`${m.nome} (${m.cota.toFixed(1)}m)`}
 													>
-														<div className="flex items-center gap-0.5 bg-white/95 px-1.5 py-0.5 rounded-full shadow-sm border border-gray-200 text-[10px] font-bold text-gray-700 whitespace-nowrap scale-90 sm:scale-100 mb-0.5">
+														<div className="flex items-center gap-0.5 bg-[#fffdf4] px-1.5 py-0.5 rounded-md border-[1.5px] border-[#04303f] text-[10px] font-bold text-[#04303f] whitespace-nowrap scale-90 sm:scale-100 mb-0.5">
 															<span>{m.icone}</span>
 															<span className="hidden sm:inline truncate max-w-[65px]">{m.nome}</span>
-															<span className="text-[9px] text-gray-500">({m.cota.toFixed(0)}m)</span>
+															<span className="text-[9px] text-[#5d6b60]">({m.cota.toFixed(0)}m)</span>
 														</div>
 														{/* Tracinho vertical conectando à barra */}
 														<div className={`w-0.5 h-1.5 ${m.bg} opacity-70`}></div>
@@ -938,28 +1001,30 @@ const MetricsBottomSheet = ({
 												);
 											})}
 
-											{/* BARRA COLORIDA (10m até 20m) */}
-											<div className="relative w-full h-3 rounded-full overflow-visible shadow-inner" style={{ background: "linear-gradient(to right,#15803d 0 50%,#d97706 50% 70%,#ea580c 70% 90%,#b91c1c 90% 100%)" }}>
-												{/* PIN DA COTA ATUAL DO RIO */}
+											{/* BARRA COLORIDA (10 m até 40 m, escala linear) */}
+											<div className="nc-regua relative overflow-visible"><span className="seg-normal" /><span className="seg-atencao" /><span className="seg-alerta" /><span className="seg-inundacao" />
+												{/* MARCA DE MAIO/2024 (33,67 m) na escala */}
+												<div className="absolute top-0 bottom-0 w-[2.5px] bg-[#f6f1e3] z-10" style={{ left: `${getPct(LIMIARES_COTA.maio24)}%` }} title="Pico de maio/2024: 33,67 m" />
+												{/* PIN DA COTA: só com leitura real, nunca inventado */}
+											{cotaReal !== null && cotaReal !== undefined && (
 												<div
-													className="absolute top-1/2 -translate-y-1/2 w-4 h-4 bg-white border-2 border-gray-900 rounded-full shadow-lg transition-all duration-500 z-20"
-													style={{
-														left: `${getPct(cotaReal || 13)}%`,
-														marginLeft: "-8px",
-													}}
-													title={`Nível do Rio: ${Number(cotaReal).toFixed(2)}m`}
+													className="absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-5 h-5 bg-[#d8f651] border-[2.5px] border-[#04303f] rounded-full transition-all duration-500 z-20"
+													style={{ left: `clamp(10px, ${getPct(cotaReal)}%, calc(100% - 10px))` }}
+													title={`Nível do rio: ${Number(cotaReal).toFixed(2).replace(".", ",")} m`}
 												/>
+											)}
 											</div>
 
 											{/* MARCAS DE REFERÊNCIA INFERIORES */}
-											<div className="relative w-full text-xs font-bold text-slate-600 mt-1 flex justify-between">
-												<span>10m</span>
-												<span className="text-amber-800">{LIMIARES_COTA.atencao} Atenção</span>
-												<span className="text-orange-800">{LIMIARES_COTA.alerta} Alerta</span>
-												<span className="text-red-800">{LIMIARES_COTA.inundacao} Inund.</span>
-												<span>20m</span>
+											<div className="relative w-full h-5 text-[11px] font-bold text-[#5d6b60] mt-1.5">
+												<span className="absolute left-0">{REGUA_NIVEL.min} m</span>
+												<span className="absolute -translate-x-1/2 text-[#a85b06]" style={{ left: `${getPct(LIMIARES_COTA.atencao)}%` }}>{LIMIARES_COTA.atencao}</span>
+												<span className="absolute -translate-x-1/2 text-[#bc4309]" style={{ left: `${getPct(LIMIARES_COTA.alerta)}%` }}>{LIMIARES_COTA.alerta}</span>
+												<span className="absolute -translate-x-1/2 text-[#b42318]" style={{ left: `${getPct(LIMIARES_COTA.inundacao)}%` }}>{LIMIARES_COTA.inundacao}</span>
+												<span className="absolute -translate-x-1/2 text-[#b42318] whitespace-nowrap" style={{ left: `${getPct(LIMIARES_COTA.maio24)}%` }}>33,67</span>
+												<span className="absolute right-0">{REGUA_NIVEL.max} m</span>
 											</div>
-											<p className="text-[11px] text-slate-600 font-semibold mt-0.5">Referência histórica: maio/2024, 33,67 m.</p>
+											<p className="text-[11px] font-bold mt-0.5"><span className="text-[#a85b06]">15 Atenção</span><span className="text-[#5d6b60]"> · </span><span className="text-[#bc4309]">17 Alerta</span><span className="text-[#5d6b60]"> · </span><span className="text-[#b42318]">19 Inundação</span><span className="text-[#5d6b60] font-semibold"> · referência histórica maio/2024: 33,67 m</span></p>
 										</div>
 									);
 								})()}
@@ -986,54 +1051,54 @@ const MetricsBottomSheet = ({
 										const horasAtras = cotaAtual?.minutos_atras ? Math.round(cotaAtual.minutos_atras / 60) : null;
 										velTxt = cotaAtual?.nivel
 											? (horasAtras && horasAtras > 1
-												? `⚠️ Última leitura há ${horasAtras}h`
-												: "⚠️ Última leitura (desatualizada)")
-											: "⚠️ Sinal da estação instável";
-										badgeColor = "bg-amber-50 text-amber-800 border border-amber-300";
+												? `Última leitura há ${horasAtras}h`
+												: "Última leitura (desatualizada)")
+											: "Sinal da estação instável";
+										badgeColor = "bg-[#fff7e0] text-[#a85b06] border-[#a85b06]";
 									} else {
 										velTxt = velocidade_formatada || cotaAtual?.velocidade_formatada || (
 											velNum > 0
-												? `▲ Subindo a ${velNum.toFixed(1).replace('.', ',')} cm/h`
+												? `Subindo a ${velNum.toFixed(1).replace('.', ',')} cm/h`
 												: velNum < 0
-													? `▼ Descendo a ${Math.abs(velNum).toFixed(1).replace('.', ',')} cm/h`
-													: "⏸ Estável"
+													? `Descendo a ${Math.abs(velNum).toFixed(1).replace('.', ',')} cm/h`
+													: "Estável"
 										);
 										const isSubindo = velNum > 0;
 										const isDescendo = velNum < 0;
 										badgeColor = isSubindo
-											? "bg-amber-100 text-amber-800 border border-amber-200"
+											? "bg-[#fff7e0] text-[#a85b06] border-[#a85b06]"
 											: isDescendo
-												? "bg-blue-100 text-blue-800 border border-blue-200"
-												: "bg-emerald-100 text-emerald-700 border border-emerald-200";
+												? "bg-[#f6f1e3] text-[#0b7a6b] border border-[#0b7a6b]"
+												: "bg-[#e6f4ea] text-[#177245] border-[#177245]";
 									}
 
 									return (
 										<div className="flex flex-col gap-1.5 pt-0.5">
 											<div className="grid grid-cols-2 gap-4 items-center">
 												<div className="flex items-center gap-1.5 flex-wrap">
-													<span className="text-xs text-gray-500 font-medium">
+													<span className="text-xs text-[#5d6b60] font-medium">
 														Tendência:
 													</span>
-													<span className={`px-2.5 py-1 text-[11px] font-bold rounded-full shadow-sm transition-colors ${badgeColor}`}>
+													<span className={`px-2.5 py-1 text-[11px] font-extrabold rounded-md border-[1.5px] transition-colors ${badgeColor}`}>
 														{velTxt}
 													</span>
 												</div>
 												<div className="flex items-center justify-end gap-2">
-													<span className="text-sm text-gray-500 font-medium">
+													<span className="text-sm text-[#5d6b60] font-medium">
 														Ruas bloqueadas
 													</span>
 													<span
-														className={`text-lg font-bold ${dadosRota?.bloqueada ? "text-red-600" : "text-gray-900"}`}>
+														className={`text-lg font-bold ${dadosRota?.bloqueada ? "text-[#b42318]" : "text-[#04303f]"}`}>
 														{dadosRota?.pontosBloqueio?.length || 0}
 													</span>
 												</div>
 											</div>
-											<p className="text-[10px] text-gray-500 font-medium">
+											<p className="text-[10px] text-[#5d6b60] font-medium">
 												{textoFonteHorario(cotaAtual)}
 											</p>
 											{(isOffline || isVelocidadeAnomala) && (
-												<div className="text-[10px] text-amber-700 bg-amber-50/80 rounded-md px-2 py-0.5 border border-amber-200/60 flex items-center gap-1">
-													<span>ℹ️</span>
+												<div className="text-[11px] font-semibold text-[#a85b06] bg-[#fff7e0] rounded-md px-2 py-1 border-[1.5px] border-[#a85b06] flex items-center gap-1">
+													
 													<span>Aguardando próxima transmissão da estação oficial de Estrela/Lajeado.</span>
 												</div>
 											)}
@@ -1057,7 +1122,7 @@ const MetricsBottomSheet = ({
 						{abaAtiva === "simular" && (
 							<div className="flex flex-col gap-y-3.5 animate-in fade-in duration-300">
 								{/* CARD DO NÍVEL COM STATUS DINÂMICO E BOTÃO PLAY/PAUSE */}
-								<div className="flex justify-between items-center bg-slate-50 border border-slate-200/90 p-3 rounded-2xl shadow-xs">
+								<div className="flex justify-between items-center bg-[#fffdf4] border border-[#ddd3ba]/90 p-3 rounded-2xl shadow-xs">
 									<div className="flex items-center gap-2.5">
 										<button
 											type="button"
@@ -1067,8 +1132,8 @@ const MetricsBottomSheet = ({
 											}}
 											className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold transition shadow-xs active:scale-90 ${
 												isTocandoAnimacao
-													? "bg-amber-500 text-white animate-pulse"
-													: "bg-blue-600 hover:bg-blue-700 text-white"
+													? "bg-[#a85b06] text-white animate-pulse"
+													: "bg-[#0b7a6b] hover:bg-[#04303f] text-white"
 											}`}
 											title={isTocandoAnimacao ? "Pausar simulação" : "Reproduzir simulação contínua do rio"}
 										>
@@ -1076,42 +1141,42 @@ const MetricsBottomSheet = ({
 										</button>
 										<div>
 											<div className="flex items-center gap-1.5">
-												<span className="text-[10px] font-bold tracking-wider uppercase text-slate-500">
+												<span className="text-[10px] font-bold tracking-wider uppercase text-[#5d6b60]">
 													Simulação de Nível
 												</span>
 												{isTocandoAnimacao && (
-													<span className="inline-flex items-center px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-amber-100 text-amber-800 animate-pulse">
+													<span className="inline-flex items-center px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-[#f6f1e3] text-[#a85b06] animate-pulse">
 														● Auto
 													</span>
 												)}
 											</div>
-											<p className="text-[11px] text-slate-500 font-medium">
+											<p className="text-[11px] text-[#5d6b60] font-medium">
 												{cotaLocalSlider >= LIMIARES_COTA.maio24
-													? "🌊 Calamidade (Acima de Mai/24)"
+													? "Pico de maio/2024 ou acima"
 													: cotaLocalSlider >= 24.0
-													? "🚨 Cheia Severa (Bairros Atingidos)"
+													? "Cheia severa, bairros atingidos"
 													: cotaLocalSlider >= LIMIARES_COTA.inundacao
-													? "🌊 Cota de Inundação (ruas alagando)"
+													? "Cota de inundação, ruas alagando"
 													: cotaLocalSlider >= LIMIARES_COTA.alerta
-													? "⚠️ Cota de Alerta"
+													? "Cota de Alerta"
 													: cotaLocalSlider >= LIMIARES_COTA.atencao
-													? "⚠️ Cota de Atenção"
-													: "✅ Nível de Calha / Normal"}
+													? "Cota de Atenção"
+													: "Nível normal, dentro da calha"}
 											</p>
 										</div>
 									</div>
 
-									<div className="text-right">
-										<span className={`text-lg font-black px-3 py-1 rounded-xl border shadow-xs tabular-nums transition-colors ${
+									<div className="text-right shrink-0">
+										<span className={`text-base min-[360px]:text-lg font-black px-2.5 min-[360px]:px-3 py-1 rounded-xl border shadow-xs tabular-nums whitespace-nowrap transition-colors ${
 											cotaLocalSlider >= LIMIARES_COTA.maio24
-												? "bg-purple-50 text-purple-900 border-purple-200"
+												? "bg-[#f3e8e4] text-[#7c2d12] border-[#7c2d12]"
 												: cotaLocalSlider >= 24.0
-												? "bg-rose-50 text-rose-900 border-rose-200"
+												? "bg-[#f6f1e3] text-[#b42318] border-[#ddd3ba]"
 												: cotaLocalSlider >= LIMIARES_COTA.atencao
-												? "bg-amber-50 text-amber-900 border-amber-200"
-												: "bg-white text-slate-900 border-slate-200"
+												? "bg-[#f6f1e3] text-[#a85b06] border-[#ddd3ba]"
+												: "bg-white text-[#04303f] border-[#ddd3ba]"
 										}`}>
-											{Number(cotaLocalSlider !== undefined ? cotaLocalSlider : cotaSimulada).toFixed(2)} m
+											{Number(cotaLocalSlider !== undefined ? cotaLocalSlider : cotaSimulada).toFixed(2).replace(".", ",")} m
 										</span>
 									</div>
 								</div>
@@ -1128,7 +1193,7 @@ const MetricsBottomSheet = ({
 										{/* Marcadores sobre a barra */}
 										{(() => {
 											const minRange = 13.0;
-											const maxRange = 36.0;
+											const maxRange = 40.0;
 											const calcPct = (c) => Math.min(Math.max(((c - minRange) / (maxRange - minRange)) * 100, 0), 100);
 
 											const casaCota = usuario?.residencia?.cota ? Number(usuario.residencia.cota) : null;
@@ -1143,10 +1208,10 @@ const MetricsBottomSheet = ({
 														className="absolute -top-3.5 -translate-x-1/2 flex flex-col items-center pointer-events-none z-10"
 														style={{ left: `${pctInundacao}%` }}
 													>
-														<span className="text-[9px] font-black text-amber-600 bg-amber-50 px-1 py-0.2 rounded border border-amber-200 shadow-xs">
+														<span className="text-[9px] font-black text-[#a85b06] bg-[#f6f1e3] px-1 py-0.2 rounded border border-[#ddd3ba] shadow-xs">
 															19m
 														</span>
-														<div className="w-0.5 h-2 bg-amber-400" />
+														<div className="w-0.5 h-2 bg-[#a85b06]" />
 													</div>
 
 													{/* Pin de Maio/24 33,67m */}
@@ -1154,10 +1219,10 @@ const MetricsBottomSheet = ({
 														className="absolute -top-3.5 -translate-x-1/2 flex flex-col items-center pointer-events-none z-10"
 														style={{ left: `${pctHistorico}%` }}
 													>
-														<span className="text-[9px] font-black text-rose-700 bg-rose-50 px-1 py-0.2 rounded border border-rose-200 shadow-xs">
+														<span className="text-[9px] font-black text-[#b42318] bg-[#f6f1e3] px-1 py-0.2 rounded border border-[#ddd3ba] shadow-xs">
 															33,67m
 														</span>
-														<div className="w-0.5 h-2 bg-rose-500" />
+														<div className="w-0.5 h-2 bg-[#b42318]" />
 													</div>
 
 													{/* Pin da Casa do Usuário (se cadastrada) */}
@@ -1168,9 +1233,9 @@ const MetricsBottomSheet = ({
 															title={`Sua Casa: ${casaCota.toFixed(1)}m`}
 														>
 															<span className="text-xs filter drop-shadow-sm animate-bounce">
-																🏠
+														Casa
 															</span>
-															<div className="w-0.5 h-1.5 bg-blue-600" />
+															<div className="w-0.5 h-1.5 bg-[#0b7a6b]" />
 														</div>
 													)}
 												</>
@@ -1182,7 +1247,7 @@ const MetricsBottomSheet = ({
 											<input
 												type="range"
 												min="13.0"
-												max="36.0"
+												max="40.0"
 												step="0.2"
 												value={cotaLocalSlider !== undefined ? cotaLocalSlider : cotaSimulada}
 												onPointerDown={() => {
@@ -1207,15 +1272,15 @@ const MetricsBottomSheet = ({
 													handleSliderChange(e.target.value, false);
 												}}
 												style={{
-													background: `linear-gradient(to right, #10b981 0%, #10b981 26%, #f59e0b 26.1%, #f59e0b 48%, #ef4444 48.1%, #ef4444 73%, #7c3aed 73.1%, #7c3aed 100%)`
+													background: `linear-gradient(to right, #177245 0%, #177245 7.4%, #a85b06 7.5%, #a85b06 14.8%, #bc4309 14.9%, #bc4309 22.2%, #7c2d12 22.3%, #7c2d12 100%)`
 												}}
-												className="w-full h-3 rounded-full appearance-none cursor-pointer accent-slate-900 shadow-inner touch-pan-x"
+												className="w-full h-3 rounded-full appearance-none cursor-pointer accent-[#04303f] shadow-inner touch-pan-x"
 											/>
 										</div>
 									</div>
 
 									{/* Botões de Precisão +/- 0.2m e Presets Rápidos */}
-									<div className="flex items-center justify-between gap-1.5 pt-0.5">
+									<div className="grid grid-cols-3 gap-1.5 pt-0.5">
 										<button
 											type="button"
 											onClick={() => {
@@ -1224,14 +1289,14 @@ const MetricsBottomSheet = ({
 												const novo = Math.max(13.0, Math.round(((cotaLocalSlider !== undefined ? cotaLocalSlider : cotaSimulada) - 0.2) * 10) / 10);
 												handleSliderChange(novo, true);
 											}}
-											className="h-8 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-800 font-bold flex items-center gap-1 border border-slate-200 transition shrink-0 shadow-xs text-xs"
+											className="order-1 min-h-[44px] px-2 rounded-xl bg-[#f6f1e3] hover:bg-[#ddd3ba] active:scale-95 text-[#17251f] font-bold flex items-center justify-center gap-1 border border-[#ddd3ba] transition shadow-xs text-xs"
 											title="Diminuir 0,2 metros"
 										>
 											<Minus size={14} strokeWidth={2.5} />
-											<span className="text-[11px] font-semibold">0.2m</span>
+											<span className="text-[11px] font-semibold">0,2 m</span>
 										</button>
 
-										<div className="flex items-center gap-1">
+										<div className="contents">
 											<button
 												onClick={() => {
 													triggerHaptic();
@@ -1242,12 +1307,12 @@ const MetricsBottomSheet = ({
 													animacaoCotaRef.current = cotaReal;
 													if (onVoltarAoNivelReal) onVoltarAoNivelReal();
 												}}
-												className={`px-2 py-1.5 rounded-lg text-[11px] font-bold border transition active:scale-95 ${
+												className={`order-2 px-1 py-1.5 min-h-[44px] rounded-lg text-[11px] font-bold border transition active:scale-95 flex flex-col items-center justify-center leading-tight text-center ${
 													Math.abs((cotaLocalSlider || cotaSimulada) - cotaReal) < 0.2
-														? "bg-slate-900 text-white border-slate-900 shadow-xs"
-														: "bg-white text-slate-700 border-slate-200 hover:bg-slate-50"
+														? "bg-[#04303f] text-white border-[#04303f] shadow-xs"
+														: "bg-white text-[#17251f] border-[#ddd3ba] hover:bg-[#fffdf4]"
 												}`}>
-												Ao Vivo ({cotaReal !== null && cotaReal !== undefined ? `${Number(cotaReal).toFixed(1)}m` : "—"})
+												<span>Nível real</span><span>{cotaReal !== null && cotaReal !== undefined ? `${Number(cotaReal).toFixed(1).replace(".", ",")} m` : "—"}</span>
 											</button>
 											<button
 												onClick={() => {
@@ -1255,12 +1320,12 @@ const MetricsBottomSheet = ({
 													if (isTocandoAnimacao) setIsTocandoAnimacao(false);
 													handleSliderChange(LIMIARES_COTA.atencao, true);
 												}}
-												className={`px-2 py-1.5 rounded-lg text-[11px] font-bold border transition active:scale-95 ${
+												className={`order-4 px-1 py-1.5 min-h-[44px] rounded-lg text-[11px] font-bold border transition active:scale-95 flex flex-col items-center justify-center leading-tight text-center ${
 													Math.abs((cotaLocalSlider || cotaSimulada) - LIMIARES_COTA.atencao) < 0.2
-														? "bg-yellow-500 text-white border-yellow-600 shadow-xs"
-														: "bg-white text-yellow-700 border-yellow-200 hover:bg-yellow-50"
+														? "bg-[#a85b06] text-white border-[#a85b06] shadow-xs"
+														: "bg-white text-[#a85b06] border-[#ddd3ba] hover:bg-[#f6f1e3]"
 												}`}>
-												Atenção (15m)
+												<span>Atenção</span><span>15 m</span>
 											</button>
 											<button
 												onClick={() => {
@@ -1268,12 +1333,12 @@ const MetricsBottomSheet = ({
 													if (isTocandoAnimacao) setIsTocandoAnimacao(false);
 													handleSliderChange(LIMIARES_COTA.alerta, true);
 												}}
-												className={`px-2 py-1.5 rounded-lg text-[11px] font-bold border transition active:scale-95 ${
+												className={`order-5 px-1 py-1.5 min-h-[44px] rounded-lg text-[11px] font-bold border transition active:scale-95 flex flex-col items-center justify-center leading-tight text-center ${
 													Math.abs((cotaLocalSlider || cotaSimulada) - LIMIARES_COTA.alerta) < 0.2
-														? "bg-amber-500 text-white border-amber-600 shadow-xs"
-														: "bg-white text-amber-700 border-amber-200 hover:bg-amber-50"
+														? "bg-[#a85b06] text-white border-[#a85b06] shadow-xs"
+														: "bg-white text-[#a85b06] border-[#ddd3ba] hover:bg-[#f6f1e3]"
 												}`}>
-												Alerta (17m)
+												<span>Alerta</span><span>17 m</span>
 											</button>
 											<button
 												onClick={() => {
@@ -1281,12 +1346,12 @@ const MetricsBottomSheet = ({
 													if (isTocandoAnimacao) setIsTocandoAnimacao(false);
 													handleSliderChange(LIMIARES_COTA.maio24, true);
 												}}
-												className={`px-2 py-1.5 rounded-lg text-[11px] font-bold border transition active:scale-95 ${
+												className={`order-6 px-1 py-1.5 min-h-[44px] rounded-lg text-[11px] font-bold border transition active:scale-95 flex flex-col items-center justify-center leading-tight text-center ${
 													Math.abs((cotaLocalSlider || cotaSimulada) - LIMIARES_COTA.maio24) < 0.2
-														? "bg-rose-600 text-white border-rose-700 shadow-xs"
-														: "bg-white text-rose-700 border-rose-200 hover:bg-rose-50"
+														? "bg-[#b42318] text-white border-[#b42318] shadow-xs"
+														: "bg-white text-[#b42318] border-[#ddd3ba] hover:bg-[#f6f1e3]"
 												}`}>
-												Mai/24 (33,67m)
+												<span>Mai/24</span><span>33,67 m</span>
 											</button>
 										</div>
 
@@ -1295,14 +1360,14 @@ const MetricsBottomSheet = ({
 											onClick={() => {
 												triggerHaptic();
 												if (isTocandoAnimacao) setIsTocandoAnimacao(false);
-												const novo = Math.min(36.0, Math.round(((cotaLocalSlider !== undefined ? cotaLocalSlider : cotaSimulada) + 0.2) * 10) / 10);
+												const novo = Math.min(40.0, Math.round(((cotaLocalSlider !== undefined ? cotaLocalSlider : cotaSimulada) + 0.2) * 10) / 10);
 												handleSliderChange(novo, true);
 											}}
-											className="h-8 px-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-800 font-bold flex items-center gap-1 border border-slate-200 transition shrink-0 shadow-xs text-xs"
+											className="order-3 min-h-[44px] px-2 rounded-xl bg-[#f6f1e3] hover:bg-[#ddd3ba] active:scale-95 text-[#17251f] font-bold flex items-center justify-center gap-1 border border-[#ddd3ba] transition shadow-xs text-xs"
 											title="Aumentar 0,2 metros"
 										>
 											<Plus size={14} strokeWidth={2.5} />
-											<span className="text-[11px] font-semibold">0.2m</span>
+											<span className="text-[11px] font-semibold">0,2 m</span>
 										</button>
 									</div>
 								</div>
@@ -1311,15 +1376,15 @@ const MetricsBottomSheet = ({
 								{(() => {
 									if (locaisMonitorados.length === 0) {
 										return (
-											<div className="p-3 bg-slate-50 border border-slate-200 rounded-2xl text-xs text-slate-500 text-center space-y-2">
-												<p>Cadastre sua casa ou pontos de interesse para monitorar alertas de cheia ao vivo no slider.</p>
+											<div className="p-3 bg-[#fffdf4] border border-[#ddd3ba] rounded-2xl text-xs text-[#5d6b60] text-center space-y-2">
+												<p>Cadastre sua casa ou pontos de interesse para acompanhar o nível simulado. Alerta no celular ainda em preparação.</p>
 												{!usuario && onAbrirAuth && (
 													<button
 														type="button"
 														onClick={onAbrirAuth}
-														className="bg-slate-900 hover:bg-slate-800 text-white font-semibold py-1.5 px-3 rounded-lg text-[11px] transition active:scale-95"
+														className="bg-[#04303f] hover:bg-[#17251f] text-white font-semibold py-1.5 px-3 rounded-lg text-[11px] transition active:scale-95"
 													>
-														Criar conta para alertas no celular
+														Criar conta
 													</button>
 												)}
 											</div>
@@ -1331,8 +1396,8 @@ const MetricsBottomSheet = ({
 									return (
 										<div className="space-y-2">
 											<div className="flex items-center justify-between">
-												<span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
-													Impacto nos Meus Locais ({locaisMonitorados.length})
+												<span className="text-[10px] font-semibold uppercase tracking-wider text-[#5d6b60]">
+													Seus lugares neste nível ({locaisMonitorados.length})
 												</span>
 											</div>
 											<div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
@@ -1346,21 +1411,21 @@ const MetricsBottomSheet = ({
 															key={loc.id}
 															className={`p-2.5 rounded-xl border text-xs flex items-center justify-between gap-2 transition ${
 																isInundado
-																	? "bg-rose-50 border-rose-200 text-rose-900"
+																	? "bg-[#f6f1e3] border-[#ddd3ba] text-[#b42318]"
 																	: isAlerta
-																	? "bg-amber-50 border-amber-200 text-amber-900"
-																	: "bg-emerald-50/70 border-emerald-200/80 text-emerald-900"
+																	? "bg-[#f6f1e3] border-[#ddd3ba] text-[#a85b06]"
+																	: "bg-[#f6f1e3]/70 border-[#ddd3ba]/80 text-[#177245]"
 															}`}
 														>
 															<div className="min-w-0 flex-1">
 																<div className="flex items-center gap-1.5 font-semibold text-xs">
-																	<span>{loc.tipo === 'residencia' ? '🏠' : '📍'}</span>
+																	<span className="font-extrabold text-[#0b7a6b]">{loc.tipo === 'residencia' ? 'Casa' : 'Ponto'}</span>
 																	<span className="truncate">{loc.nome}</span>
-																	<span className="text-[10px] text-slate-500 font-normal">
+																	<span className="text-[10px] text-[#5d6b60] font-normal">
 																		({loc.cota.toFixed(1)}m)
 																	</span>
 																</div>
-																<p className="text-[10px] text-slate-500 truncate mt-0.5">
+																<p className="text-[10px] text-[#5d6b60] truncate mt-0.5">
 																	{loc.endereco}
 																</p>
 															</div>
@@ -1369,17 +1434,17 @@ const MetricsBottomSheet = ({
 																<span
 																	className={`inline-block px-2 py-0.5 rounded-md font-bold text-[10px] ${
 																		isInundado
-																			? "bg-rose-600 text-white"
+																			? "bg-[#b42318] text-white"
 																			: isAlerta
-																			? "bg-amber-500 text-white"
-																			: "bg-emerald-600 text-white"
+																			? "bg-[#a85b06] text-white"
+																			: "bg-[#177245] text-white"
 																	}`}
 																>
 																	{isInundado
 																		? `Submerso por ${Math.abs(margem)}m`
 																		: isAlerta
 																		? `Atenção: +${margem}m`
-																		: `Seguro (+${margem}m)`}
+																		: `Folga estimada de +${margem} m`}
 																</span>
 															</div>
 														</div>
@@ -1391,7 +1456,7 @@ const MetricsBottomSheet = ({
 								})()}
 
 								{/* Disparador de Alerta Push e Ativação de Notificações */}
-								<div className="pt-1 border-t border-slate-100 flex items-center gap-2">
+								<div className="pt-1 border-t border-[#f6f1e3] flex items-center gap-2">
 									<button
 										type="button"
 										onClick={async () => {
@@ -1410,9 +1475,9 @@ const MetricsBottomSheet = ({
 													: "seus locais cadastrados";
 
 												await dispararAlertaLocal(
-													`🚨 Alertas Ativos: Rio Taquari em ${Number(cotaSimulada).toFixed(1)}m!`,
+													`Teste de notificação do Na Cota — não é alerta do rio`,
 													servidorRegistrado
-														? `Alertas em segundo plano confirmados para ${primeiroLocal} (2m, 1m, 0.5m e cota de corte).`
+														? `Notificação de teste enviada para este aparelho. O alerta automático ainda está em preparação.`
 														: `Alertas ativos no navegador para ${primeiroLocal}.`,
 													"teste-usuario"
 												);
@@ -1420,9 +1485,9 @@ const MetricsBottomSheet = ({
 												alert("Para receber alertas na tela do celular, permita as notificações nas configurações do seu navegador.");
 											}
 										}}
-										className="w-full py-2.5 px-3 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold transition flex items-center justify-center gap-2 active:scale-98 shadow-sm"
+										className="w-full py-2.5 px-3 bg-[#04303f] hover:bg-[#17251f] text-white rounded-xl text-xs font-semibold transition flex items-center justify-center gap-2 active:scale-98 shadow-sm"
 									>
-										<BellRing size={14} className="text-amber-400 animate-pulse" />
+										<BellRing size={14} className="text-[#a85b06] animate-pulse" />
 										<span>Ativar / Testar Alerta no Celular</span>
 									</button>
 								</div>
@@ -1433,14 +1498,14 @@ const MetricsBottomSheet = ({
 						{abaAtiva === "rotas" && (
 							<div className="flex flex-col gap-y-3 animate-in fade-in duration-300 pb-16">
 								<div className="flex items-center justify-between">
-									<h3 className="font-semibold text-slate-900 text-sm">
-										Planejamento de Rota Segura
+									<h3 className="font-semibold text-[#04303f] text-sm">
+										Rota pelo mapa de cotas
 									</h3>
-									<span className="text-[11px] text-slate-400">Desvios automáticos</span>
+									<span className="text-[11px] text-[#8a958c]">desvia de trecho bloqueado</span>
 								</div>
 
 								{simulacaoAtiva && cotaSimulada !== null && cotaSimulada !== undefined && (
-									<div className="w-full bg-amber-50 border border-amber-300 text-amber-900 rounded-xl px-3 py-2 text-[11px] font-medium flex items-center justify-between gap-2">
+									<div className="w-full bg-[#f6f1e3] border border-[#ddd3ba] text-[#a85b06] rounded-xl px-3 py-2 text-[11px] font-medium flex items-center justify-between gap-2">
 										<span>
 											<strong>Simulação ativa:</strong> a rota será calculada com o nível simulado de{" "}
 											<strong>{Number(cotaSimulada).toFixed(2).replace(".", ",")} m</strong>
@@ -1452,7 +1517,7 @@ const MetricsBottomSheet = ({
 										<button
 											type="button"
 											onClick={onVoltarAoNivelReal}
-											className="shrink-0 bg-white border border-amber-300 text-amber-900 font-semibold px-2 py-1 rounded-lg active:scale-95 transition"
+											className="shrink-0 bg-white border border-[#ddd3ba] text-[#a85b06] font-semibold px-2 py-1 rounded-lg active:scale-95 transition"
 										>
 											Voltar ao nível real
 										</button>
@@ -1463,9 +1528,9 @@ const MetricsBottomSheet = ({
 									<button
 										type="button"
 										onClick={onAbrirAuth}
-										className="w-full text-left bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 rounded-xl px-3 py-2 text-[11px] font-medium transition active:scale-[0.99]"
+										className="w-full text-left bg-[#f6f1e3] hover:bg-[#f6f1e3] border border-[#ddd3ba] text-[#a85b06] rounded-xl px-3 py-2 text-[11px] font-medium transition active:scale-[0.99]"
 									>
-										Consulta e rota são livres. Crie uma conta para salvar endereços e receber alertas no celular quando o rio subir.
+										Consulta e rota são livres, sem cadastro. Conta serve para salvar endereços; alerta no celular ainda em preparação.
 									</button>
 								)}
 
@@ -1480,7 +1545,7 @@ const MetricsBottomSheet = ({
 												setTextoOrigem(`Minha Casa (${usuario.residencia.endereco || ''})`);
 												setSugestoesOrigem([]);
 											}}
-											className="flex-1 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-medium py-1.5 px-2 rounded-xl flex items-center justify-center gap-1.5 transition active:scale-95">
+											className="flex-1 bg-[#fffdf4] hover:bg-[#f6f1e3] border border-[#ddd3ba] text-[#17251f] text-xs font-medium py-1.5 px-2 rounded-xl flex items-center justify-center gap-1.5 transition active:scale-95">
 											<span>Partir de Casa</span>
 										</button>
 										<button
@@ -1491,7 +1556,7 @@ const MetricsBottomSheet = ({
 												setTextoDestino(`Minha Casa (${usuario.residencia.endereco || ''})`);
 												setSugestoesDestino([]);
 											}}
-											className="flex-1 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 text-xs font-medium py-1.5 px-2 rounded-xl flex items-center justify-center gap-1.5 transition active:scale-95">
+											className="flex-1 bg-[#fffdf4] hover:bg-[#f6f1e3] border border-[#ddd3ba] text-[#17251f] text-xs font-medium py-1.5 px-2 rounded-xl flex items-center justify-center gap-1.5 transition active:scale-95">
 											<span>Ir para Casa</span>
 										</button>
 									</div>
@@ -1501,8 +1566,8 @@ const MetricsBottomSheet = ({
 								{rotasSalvas?.length > 0 && (
 									<div className="space-y-1">
 										<div className="flex items-center justify-between">
-											<span className="text-[10px] text-slate-400 font-semibold uppercase tracking-wider flex items-center gap-1">
-												<Star size={11} className="text-amber-500 fill-amber-500" />
+											<span className="text-[10px] text-[#8a958c] font-semibold uppercase tracking-wider flex items-center gap-1">
+												<Star size={11} className="text-[#b98a2f] fill-[#a85b06]" />
 												Rotas Frequentes
 											</span>
 										</div>
@@ -1510,13 +1575,13 @@ const MetricsBottomSheet = ({
 											{rotasSalvas.map((r) => (
 												<div
 													key={r.id}
-													className="flex items-center bg-slate-50 border border-slate-200 text-slate-800 rounded-xl px-2.5 py-1 text-xs whitespace-nowrap hover:bg-slate-100 transition shrink-0 gap-1.5"
+													className="flex items-center bg-[#fffdf4] border border-[#ddd3ba] text-[#17251f] rounded-xl px-2.5 py-1 text-xs whitespace-nowrap hover:bg-[#f6f1e3] transition shrink-0 gap-1.5"
 												>
 													<button
 														type="button"
 														onClick={() => handleCarregarRotaSalva(r)}
 														className="flex items-center gap-1 font-medium text-left"
-														title={`${r.origem_nome} ➔ ${r.destino_nome}`}
+														title={`${r.origem_nome} → ${r.destino_nome}`}
 													>
 														<span>{r.nome}</span>
 													</button>
@@ -1526,7 +1591,7 @@ const MetricsBottomSheet = ({
 															e.stopPropagation();
 															setRotaParaExcluir(r);
 														}}
-														className="text-slate-400 hover:text-rose-600 p-0.5 rounded transition"
+														className="text-[#8a958c] hover:text-[#b42318] p-0.5 rounded transition"
 														title="Remover dos favoritos"
 													>
 														<Trash2 size={11} />
@@ -1540,7 +1605,7 @@ const MetricsBottomSheet = ({
 								{/* ATALHOS DE PONTOS DE INTERESSE SALVOS */}
 								{usuario?.pontosInteresse?.length > 0 && (
 									<div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-										<span className="text-[10px] text-slate-400 font-semibold whitespace-nowrap">Meus Pontos:</span>
+										<span className="text-[10px] text-[#8a958c] font-semibold whitespace-nowrap">Meus Pontos:</span>
 										{usuario.pontosInteresse.map((pt) => (
 											<button
 												key={pt.id}
@@ -1556,7 +1621,7 @@ const MetricsBottomSheet = ({
 														setSugestoesDestino([]);
 													}
 												}}
-												className="bg-slate-50 border border-slate-200 text-slate-700 text-[11px] font-medium px-2.5 py-0.5 rounded-full whitespace-nowrap hover:bg-slate-100 transition active:scale-95">
+												className="bg-[#fffdf4] border border-[#ddd3ba] text-[#17251f] text-[11px] font-medium px-2.5 py-0.5 rounded-full whitespace-nowrap hover:bg-[#f6f1e3] transition active:scale-95">
 												{pt.nome}
 											</button>
 										))}
@@ -1567,8 +1632,8 @@ const MetricsBottomSheet = ({
 									{/* PARTIDA (A) */}
 									<div className="relative">
 										<div className="flex items-center justify-between mb-1">
-											<label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-												<span className="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span> Partida
+											<label className="text-[10px] font-semibold text-[#5d6b60] uppercase tracking-wider flex items-center gap-1.5">
+												<span className="w-2 h-2 rounded-full bg-[#177245] inline-block"></span> Partida
 											</label>
 											<div className="flex items-center gap-1.5">
 												<button
@@ -1583,12 +1648,12 @@ const MetricsBottomSheet = ({
 														}
 													}}
 													disabled={obtendoGPS}
-													className="text-[11px] text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 font-medium px-2 py-0.5 rounded-lg transition active:scale-95 flex items-center gap-1"
+													className="text-[11px] text-[#5d6b60] hover:text-[#04303f] bg-[#f6f1e3] hover:bg-[#ddd3ba] font-medium px-2 py-0.5 rounded-lg transition active:scale-95 flex items-center gap-1"
 												>
 													<span>Usar GPS</span>
 												</button>
 												{pontoOrigem && (
-													<span className="text-[11px] text-emerald-600 font-semibold">✓</span>
+													<Check size={13} className="text-[#177245] shrink-0" />
 												)}
 											</div>
 										</div>
@@ -1608,13 +1673,13 @@ const MetricsBottomSheet = ({
 													setSugestoesOrigem([]);
 												}
 											}}
-											placeholder="Ponto de partida ou sua localização..."
-											className="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-slate-900 outline-none transition"
+											placeholder="De onde você sai?"
+											className="w-full text-xs p-2.5 bg-[#fffdf4] border border-[#ddd3ba] rounded-xl focus:bg-white focus:border-[#04303f] outline-none transition"
 										/>
 
 										{/* AUTOCOMPLETE PARTIDA */}
 										{sugestoesOrigem.length > 0 && (
-											<div className="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-50 divide-y divide-slate-100 max-h-52 overflow-y-auto">
+											<div className="absolute left-0 right-0 top-full mt-1 bg-[#fffdf4] border-[1.5px] border-[#04303f] rounded-xl shadow-[4px_4px_0_rgba(4,48,63,.45)] z-50 divide-y divide-[#f6f1e3] max-h-40 overflow-y-auto">
 												{sugestoesOrigem.map((s, idx) => (
 													<div
 														key={idx}
@@ -1623,10 +1688,10 @@ const MetricsBottomSheet = ({
 															setTextoOrigem(s.nome);
 															setSugestoesOrigem([]);
 														}}
-														className="text-xs p-2.5 hover:bg-slate-50 cursor-pointer flex items-center gap-2">
+														className="text-xs p-2.5 hover:bg-[#fffdf4] cursor-pointer flex items-center gap-2">
 														<div className="min-w-0 flex-1">
-															<p className="font-semibold text-slate-900 truncate">{s.nome}</p>
-															<p className="text-[10px] text-slate-500 truncate">{s.detalhe}</p>
+															<p className="font-semibold text-[#04303f] truncate">{s.nome}</p>
+															<p className="text-[10px] text-[#5d6b60] truncate">{s.detalhe}</p>
 														</div>
 													</div>
 												))}
@@ -1637,8 +1702,8 @@ const MetricsBottomSheet = ({
 									{/* DESTINO (B) */}
 									<div className="relative">
 										<div className="flex items-center justify-between mb-1">
-											<label className="text-[10px] font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-												<span className="w-2 h-2 rounded-full bg-slate-900 inline-block"></span> Destino
+											<label className="text-[10px] font-semibold text-[#5d6b60] uppercase tracking-wider flex items-center gap-1.5">
+												<span className="w-2 h-2 rounded-full bg-[#04303f] inline-block"></span> Destino
 											</label>
 											<div className="flex items-center gap-1.5">
 												<button
@@ -1653,12 +1718,12 @@ const MetricsBottomSheet = ({
 														}
 													}}
 													disabled={obtendoGPS}
-													className="text-[11px] text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 font-medium px-2 py-0.5 rounded-lg transition active:scale-95 flex items-center gap-1"
+													className="text-[11px] text-[#5d6b60] hover:text-[#04303f] bg-[#f6f1e3] hover:bg-[#ddd3ba] font-medium px-2 py-0.5 rounded-lg transition active:scale-95 flex items-center gap-1"
 												>
 													<span>Usar GPS</span>
 												</button>
 												{pontoDestino && (
-													<span className="text-[11px] text-emerald-600 font-semibold">✓</span>
+													<Check size={13} className="text-[#177245] shrink-0" />
 												)}
 											</div>
 										</div>
@@ -1678,13 +1743,13 @@ const MetricsBottomSheet = ({
 													setSugestoesDestino([]);
 												}
 											}}
-											placeholder="Para onde você quer ir?"
-											className="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-slate-900 outline-none transition"
+											placeholder="Para onde você vai?"
+											className="w-full text-xs p-2.5 bg-[#fffdf4] border border-[#ddd3ba] rounded-xl focus:bg-white focus:border-[#04303f] outline-none transition"
 										/>
 
 										{/* AUTOCOMPLETE DESTINO */}
 										{sugestoesDestino.length > 0 && (
-											<div className="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-50 divide-y divide-slate-100 max-h-52 overflow-y-auto">
+											<div className="absolute left-0 right-0 bottom-full mb-1 bg-[#fffdf4] border-[1.5px] border-[#04303f] rounded-xl shadow-[4px_4px_0_rgba(4,48,63,.45)] z-50 divide-y divide-[#f6f1e3] max-h-40 overflow-y-auto">
 												{sugestoesDestino.map((s, idx) => (
 													<div
 														key={idx}
@@ -1693,10 +1758,10 @@ const MetricsBottomSheet = ({
 															setTextoDestino(s.nome);
 															setSugestoesDestino([]);
 														}}
-														className="text-xs p-2.5 hover:bg-slate-50 cursor-pointer flex items-center gap-2">
+														className="text-xs p-2.5 hover:bg-[#fffdf4] cursor-pointer flex items-center gap-2">
 														<div className="min-w-0 flex-1">
-															<p className="font-semibold text-slate-900 truncate">{s.nome}</p>
-															<p className="text-[10px] text-slate-500 truncate">{s.detalhe}</p>
+															<p className="font-semibold text-[#04303f] truncate">{s.nome}</p>
+															<p className="text-[10px] text-[#5d6b60] truncate">{s.detalhe}</p>
 														</div>
 													</div>
 												))}
@@ -1708,45 +1773,45 @@ const MetricsBottomSheet = ({
 										disabled={calculandoRota || !pontoOrigem || !pontoDestino}
 										className={`w-full py-2.5 rounded-xl font-semibold text-xs flex items-center justify-center gap-2 transition ${
 											calculandoRota || !pontoOrigem || !pontoDestino
-												? "bg-slate-100 text-slate-400 cursor-not-allowed"
-												: "bg-slate-900 hover:bg-slate-800 text-white active:scale-98 shadow-sm"
+												? "bg-[#f6f1e3] text-[#8a958c] cursor-not-allowed"
+												: "bg-[#04303f] hover:bg-[#17251f] text-white active:scale-98 shadow-sm"
 										}`}
 										onClick={() => {
 											window.dispatchEvent(new CustomEvent("trigger-gerar-rota"));
 										}}>
 										{calculandoRota
 											? "Calculando rota..."
-											: "Calcular Rota com Desvios"}
+											: "Calcular rota"}
 									</button>
 									{!calculandoRota && (!pontoOrigem || !pontoDestino) && (
-										<p className="text-[11px] text-slate-500 text-center">
+										<p className="text-[11px] text-[#5d6b60] text-center">
 											Selecione a origem e o destino nas sugestões da busca para habilitar o cálculo.
 										</p>
 									)}
 									{erroRota && (
-										<p className="text-[11px] font-medium text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2 text-center">
+										<p className="text-[11px] font-medium text-[#b42318] bg-[#f6f1e3] border border-[#ddd3ba] rounded-xl px-3 py-2 text-center">
 											{erroRota}
 										</p>
 									)}
 								</div>
 
 								{dadosRota && (
-									<div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 text-xs space-y-2.5 mt-2">
+									<div className="p-3.5 bg-[#fffdf4] rounded-2xl border border-[#ddd3ba] text-xs space-y-2.5 mt-2">
 										<div className="flex justify-between items-start">
 											<div className="space-y-0.5">
 												{dadosRota.nivelUsado !== null && dadosRota.nivelUsado !== undefined && (
-													<p className="text-slate-600 font-medium">
+													<p className="text-[#5d6b60] font-medium">
 														{dadosRota.simulacao ? "Nível simulado" : "Nível do rio"}:{" "}
-														<span className="font-bold text-slate-900">
+														<span className="font-bold text-[#04303f]">
 															{Number(dadosRota.nivelUsado).toFixed(2).replace(".", ",")} m
 														</span>
 													</p>
 												)}
-												<p className="text-slate-600 font-medium">
-													Distância: <span className="font-bold text-slate-900">{dadosRota.distancia} km</span>
+												<p className="text-[#5d6b60] font-medium">
+													Distância: <span className="font-bold text-[#04303f]">{dadosRota.distancia} km</span>
 												</p>
-												<p className="text-slate-600 font-medium">
-													Tempo estimado: <span className="font-bold text-slate-900">{dadosRota.tempo} min</span>
+												<p className="text-[#5d6b60] font-medium">
+													Tempo estimado: <span className="font-bold text-[#04303f]">{dadosRota.tempo} min</span>
 												</p>
 											</div>
 											<button
@@ -1754,7 +1819,7 @@ const MetricsBottomSheet = ({
 												onClick={() => {
 													if (onLimparRota) onLimparRota();
 												}}
-												className="flex items-center gap-1 text-[11px] text-slate-500 hover:text-rose-600 px-2 py-1 rounded-lg transition"
+												className="flex items-center gap-1 text-[11px] text-[#5d6b60] hover:text-[#b42318] px-2 py-1 rounded-lg transition"
 												title="Apagar rota do mapa"
 											>
 												<Trash2 size={12} />
@@ -1764,12 +1829,12 @@ const MetricsBottomSheet = ({
 										<div
 											className={`p-2.5 rounded-xl text-center text-xs border ${
 												dadosRota.segura 
-													? "bg-emerald-50 border-emerald-200 text-emerald-800" 
-													: "bg-amber-50 border-amber-200 text-amber-900"
+													? "bg-[#f6f1e3] border-[#ddd3ba] text-[#177245]" 
+													: "bg-[#f6f1e3] border-[#ddd3ba] text-[#a85b06]"
 											}`}>
 										<div className="space-y-1">
 											<div className="font-bold flex items-center justify-center gap-1">
-												<span>{dadosRota.segura ? "🛡️" : "⚠️"}</span>
+												
 												<span>{rotuloRota(dadosRota)}</span>
 											</div>
 											{dadosRota.pontoAncoraSegura && dadosRota.distanciaRestanteMetros > 0 && (
@@ -1790,12 +1855,12 @@ const MetricsBottomSheet = ({
 											<button
 												type="button"
 												onClick={abrirGoogleMaps}
-												className="w-full bg-white hover:bg-slate-100 border border-slate-200 text-slate-800 font-semibold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
-												<Navigation size={13} className="text-slate-600" />
+												className="w-full bg-white hover:bg-[#f6f1e3] border border-[#ddd3ba] text-[#17251f] font-semibold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
+												<Navigation size={13} className="text-[#5d6b60]" />
 												<span>
 													{dadosRota.segura 
 														? "Navegar no Google Maps" 
-														: "Navegar até Ponto Seguro no Maps"}
+														: "Abrir no Google Maps (ele recalcula o caminho)"}
 												</span>
 											</button>
 										</div>
@@ -1807,19 +1872,19 @@ const MetricsBottomSheet = ({
 											disabled={salvandoRotaAtual || rotaJaSalva}
 											className={`w-full py-2 px-3 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition active:scale-95 border ${
 												rotaJaSalva
-													? "bg-slate-100 text-slate-700 border-slate-200"
-													: "bg-white hover:bg-slate-50 text-slate-800 border-slate-200 shadow-sm"
+													? "bg-[#f6f1e3] text-[#17251f] border-[#ddd3ba]"
+													: "bg-white hover:bg-[#fffdf4] text-[#17251f] border-[#ddd3ba] shadow-sm"
 											}`}
 										>
 											{rotaJaSalva ? (
 												<>
-													<Check size={14} className="text-emerald-600 stroke-[2.5]" />
+													<Check size={14} className="text-[#177245] stroke-[2.5]" />
 													<span>Salva nas Rotas Frequentes</span>
 												</>
 											) : (
 												<>
-													<Star size={14} className="text-amber-500 fill-amber-500" />
-													<span>{usuario ? "Salvar como Rota Frequente" : "Criar conta para salvar e receber alertas"}</span>
+													<Star size={14} className="text-[#b98a2f] fill-[#a85b06]" />
+													<span>{usuario ? "Salvar como rota frequente" : "Criar conta para salvar a rota"}</span>
 												</>
 											)}
 										</button>
@@ -1833,14 +1898,14 @@ const MetricsBottomSheet = ({
 				{/* ESPAÇOS DE MONETIZAÇÃO QUANDO A GAVETA FOR EXPANDIDA (DESATIVADO TEMPORARIAMENTE) */}
 				{/*
 				{isExpanded && (
-					<div className="mt-4 pt-3 border-t border-gray-100 overflow-y-auto space-y-3 pb-6">
+					<div className="mt-4 pt-3 border-t border-[#f6f1e3] overflow-y-auto space-y-3 pb-6">
 						<BannerPatrocinador
 							titulo="Apoiador Oficial da Prevenção"
 							nome="Sicredi Integração RS/MG"
 							descricao="Apoiando iniciativas de prevenção, reconstrução e monitoramento no Vale do Taquari."
 							link="https://www.sicredi.com.br"
 							iniciais="SI"
-							corLogo="bg-emerald-600"
+							corLogo="bg-[#177245]"
 						/>
 
 						<GoogleAdBlock
@@ -1857,18 +1922,18 @@ const MetricsBottomSheet = ({
 			{modalSalvarRotaAberto && (
 				<div
 					style={{ zIndex: 4000 }}
-					className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200 pointer-events-auto"
+					className="fixed inset-0 bg-[#04303f]/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200 pointer-events-auto"
 				>
-					<div className="bg-white w-full max-w-sm rounded-2xl p-5 shadow-2xl border border-slate-100 animate-in zoom-in-95 duration-150">
-						<div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-3">
-							<div className="flex items-center gap-2 text-slate-900 font-semibold text-sm">
-								<Star size={16} className="text-amber-500 fill-amber-500" />
+					<div className="bg-white w-full max-w-sm rounded-2xl p-5 shadow-2xl border border-[#f6f1e3] animate-in zoom-in-95 duration-150">
+						<div className="flex items-center justify-between pb-3 border-b border-[#f6f1e3] mb-3">
+							<div className="flex items-center gap-2 text-[#04303f] font-semibold text-sm">
+								<Star size={16} className="text-[#b98a2f] fill-[#a85b06]" />
 								<span>Salvar Rota Frequente</span>
 							</div>
 							<button
 								type="button"
 								onClick={() => setModalSalvarRotaAberto(false)}
-								className="text-slate-400 hover:text-slate-600 p-1 rounded-lg hover:bg-slate-100 transition"
+								className="text-[#8a958c] hover:text-[#5d6b60] p-1 rounded-lg hover:bg-[#f6f1e3] transition"
 							>
 								<X size={16} />
 							</button>
@@ -1876,7 +1941,7 @@ const MetricsBottomSheet = ({
 
 						<form onSubmit={handleConfirmarSalvarRota} className="space-y-3">
 							<div>
-								<label className="text-[11px] font-medium text-slate-600 block mb-1">
+								<label className="text-[11px] font-medium text-[#5d6b60] block mb-1">
 									Nome ou identificador da rota
 								</label>
 								<input
@@ -1884,28 +1949,28 @@ const MetricsBottomSheet = ({
 									autoFocus
 									value={nomeNovaRota}
 									onChange={(e) => setNomeNovaRota(e.target.value)}
-									placeholder="Ex: Minha Casa ➔ Trabalho"
-									className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-900 outline-none focus:border-slate-400 focus:bg-white transition"
+									placeholder="Ex: Minha Casa → Trabalho"
+									className="w-full bg-[#fffdf4] border border-[#ddd3ba] rounded-xl px-3 py-2 text-xs font-medium text-[#04303f] outline-none focus:border-[#8a958c] focus:bg-white transition"
 								/>
 							</div>
 
-							<div className="p-2.5 bg-slate-50 rounded-xl border border-slate-100 text-[11px] text-slate-500 space-y-1">
-								<p className="truncate"><span className="font-semibold text-slate-700">Partida:</span> {textoOrigem}</p>
-								<p className="truncate"><span className="font-semibold text-slate-700">Destino:</span> {textoDestino}</p>
+							<div className="p-2.5 bg-[#fffdf4] rounded-xl border border-[#f6f1e3] text-[11px] text-[#5d6b60] space-y-1">
+								<p className="truncate"><span className="font-semibold text-[#17251f]">Partida:</span> {textoOrigem}</p>
+								<p className="truncate"><span className="font-semibold text-[#17251f]">Destino:</span> {textoDestino}</p>
 							</div>
 
 							<div className="flex gap-2 pt-1">
 								<button
 									type="button"
 									onClick={() => setModalSalvarRotaAberto(false)}
-									className="flex-1 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-medium py-2 rounded-xl text-xs transition"
+									className="flex-1 bg-white hover:bg-[#f6f1e3] border border-[#ddd3ba] text-[#17251f] font-medium py-2 rounded-xl text-xs transition"
 								>
 									Cancelar
 								</button>
 								<button
 									type="submit"
 									disabled={salvandoRotaAtual || !nomeNovaRota.trim()}
-									className="flex-1 bg-slate-900 hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400 text-white font-semibold py-2 rounded-xl text-xs active:scale-95 transition shadow-sm"
+									className="flex-1 bg-[#04303f] hover:bg-[#17251f] disabled:bg-[#ddd3ba] disabled:text-[#8a958c] text-white font-semibold py-2 rounded-xl text-xs active:scale-95 transition shadow-sm"
 								>
 									{salvandoRotaAtual ? "Salvando..." : "Salvar Rota"}
 								</button>
@@ -1919,15 +1984,15 @@ const MetricsBottomSheet = ({
 			{rotaParaExcluir && (
 				<div
 					style={{ zIndex: 4000 }}
-					className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200 pointer-events-auto"
+					className="fixed inset-0 bg-[#04303f]/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200 pointer-events-auto"
 				>
-					<div className="bg-white w-full max-w-sm rounded-2xl p-5 shadow-2xl border border-slate-100 text-center space-y-3">
-						<div className="w-10 h-10 rounded-full bg-rose-50 text-rose-600 flex items-center justify-center mx-auto">
+					<div className="bg-white w-full max-w-sm rounded-2xl p-5 shadow-2xl border border-[#f6f1e3] text-center space-y-3">
+						<div className="w-10 h-10 rounded-full bg-[#f6f1e3] text-[#b42318] flex items-center justify-center mx-auto">
 							<Trash2 size={18} />
 						</div>
 						<div>
-							<h4 className="font-semibold text-slate-900 text-sm">Remover Rota Frequente?</h4>
-							<p className="text-xs text-slate-500 mt-1">
+							<h4 className="font-semibold text-[#04303f] text-sm">Remover Rota Frequente?</h4>
+							<p className="text-xs text-[#5d6b60] mt-1">
 								Deseja remover <strong>"{rotaParaExcluir.nome}"</strong> da sua lista de favoritos?
 							</p>
 						</div>
@@ -1935,14 +2000,14 @@ const MetricsBottomSheet = ({
 							<button
 								type="button"
 								onClick={() => setRotaParaExcluir(null)}
-								className="flex-1 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-medium py-2 rounded-xl text-xs transition"
+								className="flex-1 bg-white hover:bg-[#f6f1e3] border border-[#ddd3ba] text-[#17251f] font-medium py-2 rounded-xl text-xs transition"
 							>
 								Cancelar
 							</button>
 							<button
 								type="button"
 								onClick={handleConfirmarExcluirRota}
-								className="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-semibold py-2 rounded-xl text-xs active:scale-95 transition shadow-sm"
+								className="flex-1 bg-[#b42318] hover:bg-[#b42318] text-white font-semibold py-2 rounded-xl text-xs active:scale-95 transition shadow-sm"
 							>
 								Remover
 							</button>

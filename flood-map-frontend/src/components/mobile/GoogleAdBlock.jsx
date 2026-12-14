@@ -23,14 +23,14 @@ export default function GoogleAdBlock({
 
   return (
     <div className={`w-full text-center my-3 overflow-hidden ${className}`}>
-      <span className="text-[9px] uppercase tracking-wider text-gray-400 block mb-1 font-semibold">
+      <span className="text-[9px] uppercase tracking-wider text-nc-sec block mb-1 font-semibold">
         Publicidade
       </span>
 
       {/* Bloco Oficial do Google AdSense */}
       <ins
         className="adsbygoogle"
-        style={{ display: "block", minHeight: "60px", background: "#f8fafc", borderRadius: "12px" }}
+        style={{ display: "block", minHeight: "60px", background: "#fffdf4", borderRadius: "12px" }}
         data-ad-client={client}
         data-ad-slot={slot}
         data-ad-format={format}

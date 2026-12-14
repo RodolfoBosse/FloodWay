@@ -18,7 +18,8 @@ import TermosUsoPage from "./components/pages/TermosUsoPage";
 import PortalEditorialPage from "./components/pages/PortalEditorialPage";
 import { estimarCotaTerreno, carregarRuasCalibradasLajeado } from "./services/locaisLajeado";
 import { trackPageView, trackSimulacao } from "./services/telemetryTracker";
-import { normalizarTendencia, comIdadeRecalculada, parseDataLeitura } from "./services/cotas";
+import { IconeGPS, IconeLegenda } from './components/icons';
+import { normalizarTendencia, comIdadeRecalculada, parseDataLeitura, LIMIARES_COTA, statusCota, formatarMargemFaixa } from "./services/cotas";
 
 function App() {
 	const [cotaAtual, setCotaAtual] = useState(null);
@@ -26,8 +27,8 @@ function App() {
 	const [isSimulando, setIsSimulando] = useState(false);
 	const [painelRotaAberto, setPainelRotaAberto] = useState(false);
 	const [paginaAtiva, setPaginaAtiva] = useState(() => {
-		// Abre na página do Portal Editorial por padrão (garantindo conteúdo do editor para o AdSense)
-		// Se o usuário acessar rotas específicas na URL, respeita a rota
+		// Mapa com a cota é a tela principal: "/" abre direto no mapa.
+		// O guia editorial continua acessível em /portal (e pela navegação).
 		if (typeof window !== "undefined") {
 			const path = window.location.pathname.toLowerCase();
 			if (path.includes("politica") || path.includes("privacidade")) return "politica";
@@ -38,9 +39,10 @@ function App() {
 				// Ativação via URL /teste
 				return "mapa";
 			}
-			if (path === "/mapa") return null;
+			if (path.includes("portal") || path.includes("guia")) return "portal";
+			if (path === "/mapa" || path === "/") return null;
 		}
-		return "portal";
+		return null;
 	});
 
 	// Autenticação Real com LGPD
@@ -100,6 +102,49 @@ function App() {
 	const [erroRota, setErroRota] = useState(null);
 	const [localizacaoGPS, setLocalizacaoGPS] = useState(null);
 	const [obtendoGPS, setObtendoGPS] = useState(false);
+	// Contador: cada toque na mira pede ao mapa para centralizar no GPS.
+	const [centralizarGPS, setCentralizarGPS] = useState(0);
+	// Endereço buscado no topo: pin + cota dele no mapa (não é rota).
+	const [pontoBusca, setPontoBusca] = useState(null);
+	const [buscaAberta, setBuscaAberta] = useState(false);
+	const [legendaAberta, setLegendaAberta] = useState(false);
+	const [camadaBase, setCamadaBase] = useState("ruas");
+	// Altura real da zona do topo (busca + banners + legenda): o painel
+	// inferior usa para nunca crescer por cima dela.
+	const topoRef = useRef(null);
+	const [alturaTopo, setAlturaTopo] = useState(120);
+	useEffect(() => {
+		const el = topoRef.current;
+		if (!el || typeof ResizeObserver === "undefined") return;
+		const obs = new ResizeObserver(() => setAlturaTopo(el.offsetHeight + 12));
+		obs.observe(el);
+		return () => obs.disconnect();
+	});
+
+	const nivelAtivoBusca = simulacaoAtiva && cotaSimulada !== null && cotaSimulada !== undefined
+		? Number(cotaSimulada)
+		: (cotaAtual?.nivel ?? null);
+
+	const selecionarEnderecoBusca = (resultado) => {
+		if (!resultado?.coords) return;
+		const cotaBruta = resultado.cota;
+		const cotaResultado = cotaBruta === null || cotaBruta === undefined || cotaBruta === ""
+			? NaN
+			: Number(cotaBruta);
+		// Cota plausível na régua ANA em Lajeado/Estrela; fora disso é
+		// dado quebrado e cai para a estimativa da malha (ou sem dado).
+		const cota = Number.isFinite(cotaResultado) && cotaResultado >= 5 && cotaResultado <= 140
+			? cotaResultado
+			: estimarCotaTerreno(resultado.coords[0], resultado.coords[1], resultado.nome || "", ruas, resultado.cidade || null);
+		setPontoBusca({
+			nome: resultado.nome,
+			detalhe: resultado.detalhe || "",
+			coords: resultado.coords,
+			cota: cota ?? null,
+		});
+		setPainelRotaAberto(false);
+		setIsSimulando(false);
+	};
 
 	const limparRota = () => {
 		setDadosRota(null);
@@ -347,7 +392,7 @@ function App() {
 		trackPageView(pag || 'mapa');
 		if (typeof window !== "undefined") {
 			const rotas = {
-				portal: "/",
+				portal: "/portal",
 				sobre: "/sobre",
 				politica: "/politica-de-privacidade",
 				termos: "/termos-de-uso",
@@ -357,7 +402,7 @@ function App() {
 			if (pag && rotas[pag]) {
 				window.history.pushState(null, "", rotas[pag]);
 			} else if (pag === null) {
-				window.history.pushState(null, "", "/mapa");
+				window.history.pushState(null, "", "/");
 			} else {
 				window.history.pushState(null, "", "/");
 			}
@@ -371,19 +416,75 @@ function App() {
 	if (paginaAtiva === "portal") {
 		return (
 			<>
-				<PortalEditorialPage
-					cotaAtual={cotaAtual}
-					onIniciarNavegacao={() => irParaPagina(null)}
-					onAbrirPolitica={() => irParaPagina("politica")}
-					onAbrirTermos={() => irParaPagina("termos")}
-					onAbrirAnalytics={() => irParaPagina("analytics")}
-					onAbrirAlertas={() => {
-						setMotivoAuth("alertas");
+				{/* Respiro no fim da página para a barra inferior não cobrir conteúdo */}
+				<div style={{ paddingBottom: "calc(var(--nc-nav-total, 64px) + 16px)" }}>
+					<PortalEditorialPage
+						cotaAtual={cotaAtual}
+						onIniciarNavegacao={() => irParaPagina(null)}
+						onAbrirPolitica={() => irParaPagina("politica")}
+						onAbrirTermos={() => irParaPagina("termos")}
+						onAbrirAnalytics={() => irParaPagina("analytics")}
+						onAbrirAlertas={() => {
+							setMotivoAuth("alertas");
+							setModalAuthAberto(true);
+						}}
+					/>
+				</div>
+				<CookieConsentBanner onAbrirPolitica={() => irParaPagina("politica")} />
+				{/* A barra inferior continua no Guia, igual às demais telas */}
+				<BottomNavigation
+					abaAtiva="info"
+					usuario={usuario}
+					isSimulando={isSimulando}
+					painelRotaAberto={false}
+					onMapaClick={() => {
+						setPainelRotaAberto(false);
+						setIsSimulando(false);
 						irParaPagina(null);
-						setModalAuthAberto(true);
+					}}
+					onRotasClick={() => {
+						irParaPagina(null);
+						setPainelRotaAberto(true);
+						setIsSimulando(false);
+					}}
+					onSimularClick={() => {
+						irParaPagina(null);
+						setPainelRotaAberto(false);
+						setIsSimulando(true);
+					}}
+					onInfoClick={() => {}}
+					onContaClick={() => {
+						if (usuario) setModalPerfilAberto(true);
+						else setModalAuthAberto(true);
+					}}
+					onGraficosClick={() => {}}
+				/>
+				<AuthLGPDModal
+					isOpen={modalAuthAberto}
+					motivo={motivoAuth}
+					onClose={() => setModalAuthAberto(false)}
+					onLoginSucesso={(novoUser) => {
+						setUsuario(novoUser);
+						if (!novoUser?.residencia) setModalCasaAberto(true);
 					}}
 				/>
-				<CookieConsentBanner onAbrirPolitica={() => irParaPagina("politica")} />
+				<PerfilLGPDModal
+					isOpen={modalPerfilAberto}
+					onClose={() => setModalPerfilAberto(false)}
+					usuario={usuario}
+					onLogout={() => setUsuario(null)}
+					onUsuarioAtualizado={(atualizado) => setUsuario(atualizado)}
+					onAbrirConfigCasa={() => {
+						irParaPagina(null);
+						setModalCasaAberto(true);
+					}}
+					cotaAtual={cotaAtual?.nivel ?? cotaReal ?? null}
+					onAbrirPolitica={() => irParaPagina("politica")}
+					onAbrirSobre={() => irParaPagina("sobre")}
+					onAbrirTermos={() => irParaPagina("termos")}
+					onAbrirAnalytics={() => irParaPagina("analytics")}
+					onAtivarModoTeste={() => atualizarCotaSimulada(24.5)}
+				/>
 			</>
 		);
 	}
@@ -405,7 +506,7 @@ function App() {
 	}
 
 	return (
-		<div className="relative w-full h-screen overflow-hidden bg-gray-900 select-none">
+		<div className="relative w-full overflow-hidden bg-[#04303f] select-none" style={{ height: "100dvh" }}>
 			<MapaInterativo
 				cotaAtual={cotaAtual}
 				cotaSimulada={cotaSimulada}
@@ -430,57 +531,143 @@ function App() {
 				setModalCasaAberto={setModalCasaAberto}
 				onGpsCapturado={(coords) => setLocalizacaoGPS(coords)}
 				onGpsLoadingChange={(loading) => setObtendoGPS(loading)}
+				camadaBase={camadaBase}
+				alturaTopo={alturaTopo}
+				pontoBusca={pontoBusca}
+				localizacaoGPSProp={localizacaoGPS}
+				centralizarGPS={centralizarGPS}
 			/>
 
-			{/* Barra de Pesquisa e Perfil Superior Fixa */}
-			<TopSearchBar
-				usuario={usuario}
-				temRotaAtiva={!!dadosRota || !!pontoOrigem || !!pontoDestino}
-				onLimparRota={limparRota}
-				obtendoGPS={obtendoGPS}
-				onGpsClick={() => {
-					if (!("geolocation" in navigator)) {
-						alert("Geolocalização não é suportada pelo seu dispositivo.");
-						return;
-					}
-					setObtendoGPS(true);
-					navigator.geolocation.getCurrentPosition(
-						(pos) => {
-							const coords = [pos.coords.latitude, pos.coords.longitude];
-							setLocalizacaoGPS(coords);
-							setObtendoGPS(false);
-							setPontoOrigem(coords);
-							setTextoOrigem("Minha Posição Atual (GPS)");
-							setPainelRotaAberto(true);
-						},
-						(err) => {
-							setObtendoGPS(false);
-							alert("Por favor, autorize o acesso à localização nas configurações do seu navegador para ver sua posição no mapa.");
-						},
-						{ enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
-					);
-				}}
-				onBuscarClick={() => {
-					// Consulta de endereço e rota são livres, sem cadastro
-					setPainelRotaAberto(true);
-					setIsSimulando(false);
-				}}
-				onPerfilClick={() => {
-					if (usuario) {
-						setModalPerfilAberto(true);
-					} else {
-						setModalAuthAberto(true);
-					}
-				}}
-				onNotifClick={() => {
-					if (!usuario) {
-						setMotivoAuth("alertas");
-						setModalAuthAberto(true);
-					} else {
-						setModalPerfilAberto(true);
-					}
-				}}
-			/>
+			{/* ZONA DO TOPO — regra anti-sobreposição: tudo que flutua sobre
+			    o mapa vive nesta pilha, em fluxo. Busca, banners e legenda
+			    empilham; nada nasce com top fixo por cima de outra peça.
+			    A cota vive uma única vez, na faixa inferior do painel. */}
+			<div ref={topoRef} className="fixed left-3 right-3 z-[1200] max-w-md mx-auto flex flex-col gap-2 pointer-events-none" style={{ top: "calc(12px + env(safe-area-inset-top))" }}>
+				<TopSearchBar
+					temRotaAtiva={!!dadosRota || !!pontoOrigem || !!pontoDestino}
+					onLimparRota={limparRota}
+					onSelecionarEndereco={selecionarEnderecoBusca}
+					resultadoNome={pontoBusca?.nome || ""}
+					onLimparResultado={() => setPontoBusca(null)}
+					onAbertaChange={setBuscaAberta}
+				/>
+				{pontoBusca && (
+					<div className="nc-legenda pointer-events-auto" aria-label="Cota do endereço buscado">
+						{pontoBusca.cota !== null ? (
+							<p className="text-[13px] text-[#17251f] leading-snug">
+								Cota estimada aqui:{" "}
+								<strong className="text-[#0b7a6b] text-[16px]">
+									{pontoBusca.cota.toFixed(1).replace(".", ",")} m (±1,0 m)
+								</strong>
+								{nivelAtivoBusca !== null && (
+									<span className="font-semibold text-[#5d6b60]">
+										{" "}· folga estimada de {formatarMargemFaixa(pontoBusca.cota, nivelAtivoBusca)} neste nível
+										{simulacaoAtiva ? " (simulação)" : ""}
+									</span>
+								)}
+							</p>
+						) : (
+							<p className="text-[13px] font-semibold text-[#5d6b60] leading-snug">
+								Sem dado de cota neste endereço — trate como incerto.
+							</p>
+						)}
+						<button
+							type="button"
+							onClick={() => {
+								setPontoDestino(pontoBusca.coords);
+								setTextoDestino(pontoBusca.nome);
+								setPainelRotaAberto(true);
+								setIsSimulando(false);
+							}}
+							className="mt-2 bg-[#04303f] text-white font-extrabold text-[12.5px] px-3.5 py-2 rounded-xl active:scale-[0.99] transition"
+						>
+							Traçar rota até aqui
+						</button>
+					</div>
+				)}
+				{!buscaAberta && (
+				<div className="flex items-start gap-2">
+					{/* Slot de banners: empilham em fluxo, nunca sobrepostos.
+					    Prioridade: simulação > atualização > cookies > instalação.
+					    Instalação some durante simulação e emergência. */}
+					<div className="flex-1 min-w-0 flex flex-col gap-2">
+						{simulacaoAtiva && cotaReal !== null && cotaSimulada !== null && Math.abs(cotaSimulada - cotaReal) > 0.05 && (
+							<AlertaSimulacaoAtiva
+								cotaSimulada={cotaSimulada}
+								cotaReal={cotaReal}
+								usuario={usuario}
+								ruas={ruas}
+								onResetarCota={voltarAoNivelReal}
+								onAbrirRotas={() => {
+									setPainelRotaAberto(true);
+									setIsSimulando(false);
+								}}
+							/>
+						)}
+						<AutoUpdateNotifier />
+						<CookieConsentBanner emFluxo onAbrirPolitica={() => irParaPagina("politica")} />
+						{!simulacaoAtiva && <InstallPWABanner />}
+					</div>
+					{/* Trilho de ações do mapa: GPS e legenda, quadrados de 48px */}
+					<div className="flex flex-col gap-2 shrink-0">
+						<button
+							type="button"
+							disabled={obtendoGPS}
+							onClick={() => {
+								if (!("geolocation" in navigator)) {
+									alert("Geolocalização não é suportada pelo seu dispositivo.");
+									return;
+								}
+								setObtendoGPS(true);
+								navigator.geolocation.getCurrentPosition(
+									(pos) => {
+										const coords = [pos.coords.latitude, pos.coords.longitude];
+										setLocalizacaoGPS(coords);
+										setObtendoGPS(false);
+										// A mira centraliza o mapa onde a pessoa está.
+										// Não abre rotas nem redefine a origem sozinha.
+										setCentralizarGPS((c) => c + 1);
+									},
+									() => {
+										setObtendoGPS(false);
+										alert("Por favor, autorize o acesso à localização nas configurações do seu navegador para ver sua posição no mapa.");
+									},
+									{ enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
+								);
+							}}
+							className={`nc-topo-btn pointer-events-auto ${obtendoGPS ? "ativo" : ""}`}
+							title="Minha localização"
+							aria-label="Minha localização"
+						>
+							<IconeGPS size={22} className={obtendoGPS ? "animate-pulse" : ""} />
+						</button>
+						<button
+							type="button"
+							onClick={() => setLegendaAberta((v) => !v)}
+							className={`nc-topo-btn pointer-events-auto ${legendaAberta ? "ativo" : ""}`}
+							title="Legenda das ruas"
+							aria-label="Legenda das ruas"
+							aria-expanded={legendaAberta}
+						>
+							<IconeLegenda size={22} />
+						</button>
+					</div>
+				</div>
+				)}
+				{legendaAberta && !buscaAberta && (
+					<div className="nc-legenda pointer-events-auto" aria-label="Legenda das ruas no mapa">
+						<div className="linha"><span className="traco" style={{ background: "#177245" }} /> sem bloqueio conhecido</div>
+						<div className="linha"><span className="traco" style={{ background: "#a85b06" }} /> trecho incerto (±1,0 m)</div>
+						<div className="linha"><span className="traco tracejado" /> bloqueado neste nível</div>
+						<div className="linha"><span className="traco" style={{ background: "#8a958c" }} /> sem dado de cota</div>
+						<div className="mt-2 pt-2 border-t border-[#ddd3ba] flex items-center gap-2">
+							<span className="text-[11px] font-bold text-[#5d6b60]">Mapa:</span>
+							<button type="button" onClick={() => setCamadaBase("ruas")} aria-pressed={camadaBase === "ruas"} className={`text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg border-[1.5px] ${camadaBase === "ruas" ? "bg-[#04303f] text-white border-[#04303f]" : "bg-white text-[#04303f] border-[#ddd3ba]"}`}>Ruas</button>
+							<button type="button" onClick={() => setCamadaBase("topografia")} aria-pressed={camadaBase === "topografia"} className={`text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg border-[1.5px] ${camadaBase === "topografia" ? "bg-[#04303f] text-white border-[#04303f]" : "bg-white text-[#04303f] border-[#ddd3ba]"}`}>Topografia</button>
+						</div>
+					</div>
+				)}
+			</div>
 
 			{/* Painel Inferior Deslizante */}
 			<MetricsBottomSheet
@@ -495,7 +682,7 @@ function App() {
 				onVoltarAoNivelReal={voltarAoNivelReal}
 				isSimulando={isSimulando}
 				setIsSimulando={setIsSimulando}
-				temperatura={dadosClima?.current?.temperature_2m !== undefined ? `${Math.round(dadosClima.current.temperature_2m)}°` : "20°"}
+				temperatura={dadosClima?.current?.temperature_2m !== undefined ? `${Math.round(dadosClima.current.temperature_2m)}°` : "—°"}
 				onAbrirClima={() => setModalClimaAberto(true)}
 				onAbrirAuth={() => { setMotivoAuth("alertas"); setModalAuthAberto(true); }}
 				usuario={usuario}
@@ -538,6 +725,7 @@ function App() {
 					);
 				}}
 				// Controle de Vista
+				alturaTopo={alturaTopo}
 				abaAtiva={isSimulando ? "simular" : painelRotaAberto ? "rotas" : "mapa"}
 				className="absolute bottom-0 left-0 right-0 z-20"
 			/>
@@ -559,6 +747,14 @@ function App() {
 					setIsSimulando(false);
 				}}
 				onInfoClick={() => irParaPagina("portal")}
+				usuario={usuario}
+				onContaClick={() => {
+					if (usuario) {
+						setModalPerfilAberto(true);
+					} else {
+						setModalAuthAberto(true);
+					}
+				}}
 				onGraficosClick={() => {}}
 				onSimularClick={() => {
 					setPaginaAtiva(null);
@@ -599,37 +795,12 @@ function App() {
 				}}
 			/>
 
-			{/* Alerta Discreto de Simulação Ativa no Mapa */}
-			{simulacaoAtiva && cotaReal !== null && cotaSimulada !== null && Math.abs(cotaSimulada - cotaReal) > 0.05 && (
-				<AlertaSimulacaoAtiva
-					cotaSimulada={cotaSimulada}
-					cotaReal={cotaReal}
-					usuario={usuario}
-					ruas={ruas}
-					onResetarCota={voltarAoNivelReal}
-					onAbrirRotas={() => {
-						setPainelRotaAberto(true);
-						setIsSimulando(false);
-					}}
-				/>
-			)}
-
-			{/* Banner de Instalação PWA */}
-			<InstallPWABanner />
-
-			{/* Notificador e Atualizador Automático de Versão PWA */}
-			<AutoUpdateNotifier />
-
-			{/* Modal de Previsão do Tempo e Chuvas */}
 			<PrevisaoClimaModal
 				isOpen={modalClimaAberto}
 				onClose={() => setModalClimaAberto(false)}
 				dadosClima={dadosClima}
 				dadosClimaBacia={dadosClimaBacia}
 			/>
-
-			{/* Banner de Consentimento de Cookies LGPD */}
-			<CookieConsentBanner onAbrirPolitica={() => irParaPagina("politica")} />
 		</div>
 	);
 }

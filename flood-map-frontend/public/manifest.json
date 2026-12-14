@@ -1,11 +1,11 @@
 {
-  "name": "Na Cota — nível do rio e rotas seguras",
+  "name": "Na Cota — nível do rio e rotas",
   "short_name": "Na Cota",
-  "description": "Tá quanto o rio? Olha na cota. Nível do Rio Taquari, chuva e rotas seguras em Lajeado e Estrela.",
+  "description": "Tá quanto o rio? Sempre de olho na cota. Nível do Rio Taquari, chuva e rotas por vias mais altas em Lajeado e Estrela.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f4f8f7",
-  "theme_color": "#06406e",
+  "background_color": "#f6f1e3",
+  "theme_color": "#04303f",
   "orientation": "portrait-primary",
   "icons": [
     {
@@ -25,12 +25,6 @@
       "type": "image/png",
       "sizes": "512x512",
       "purpose": "maskable"
-    },
-    {
-      "src": "/logo-pin.svg",
-      "type": "image/svg+xml",
-      "sizes": "any",
-      "purpose": "any"
     }
   ]
 }

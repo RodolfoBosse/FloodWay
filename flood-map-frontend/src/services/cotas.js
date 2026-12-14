@@ -17,6 +17,23 @@ export const LIMIARES_COTA = {
 };
 
 /**
+ * Escala única das réguas de nível (painel de detalhes e Guia): 10–40 m,
+ * linear, para cobrir toda a faixa de maio/2024 (33,67 m) e um pouco mais.
+ * Com teto de 20 m o pin saturava no fim da barra em qualquer cheia acima
+ * disso. Limiares 15/17/19 ficam em 16,7%/23,3%/30% da barra; maio/2024
+ * em 78,9%. Rótulos dos limiares vão em legenda, não espremidos na barra.
+ */
+export const REGUA_NIVEL = { min: 10, max: 40 };
+
+/** Posição percentual de um nível na régua 10–40 m (clamp nas pontas). */
+export function pctReguaNivel(nivel) {
+	const n = Number(nivel);
+	if (!Number.isFinite(n)) return 0;
+	const pct = ((n - REGUA_NIVEL.min) / (REGUA_NIVEL.max - REGUA_NIVEL.min)) * 100;
+	return Math.min(Math.max(pct, 0), 100);
+}
+
+/**
  * Datum vertical — conversão DEM → régua.
  *
  * As cotas das ruas na base (ruas_calibradas.json) são elevação absoluta de
@@ -120,12 +137,19 @@ export function parseDataLeitura(valor) {
 	return Number.isNaN(data.getTime()) ? null : data;
 }
 
+/** A partir daqui (duas transmissões de 15 min perdidas) a leitura não
+ * é mais "atual": marcada desatualizada e sem tendência, mesmo vindo de
+ * qualquer cache. Estação offline continua sendo > 2h. */
+export const DESATUALIZADA_APOS_MIN = 30;
+
 /**
  * Recalcula a idade da leitura no momento de exibir. A resposta pode vir
  * de cache (CDN, memória do servidor ou última leitura guardada no
  * aparelho): minutos_atras/estacao_offline do corpo envelhecem junto, mas
- * data_leitura é o horário original e manda. Leitura com mais de 2h é
- * estação offline e não afirma tendência.
+ * data_leitura é o horário original e manda. Leitura com >= 30 min é
+ * desatualizada e não afirma tendência; com mais de 2h, estação offline.
+ * (Antes o corte era 2h e leitura de 78 min saía como atual, com
+ * tendência — caso real 2026-12-14 09:03, leitura das 07:45.)
  */
 export function comIdadeRecalculada(dados, agora = Date.now()) {
 	if (!dados) return dados;
@@ -133,13 +157,14 @@ export function comIdadeRecalculada(dados, agora = Date.now()) {
 	if (!data) return dados;
 	const minutosAtras = Math.max(0, Math.round((agora - data.getTime()) / 60000));
 	const estacaoOffline = minutosAtras > 120;
+	const leituraDesatualizada = minutosAtras >= DESATUALIZADA_APOS_MIN;
 	return {
 		...dados,
 		minutos_atras: minutosAtras,
 		estacao_offline: estacaoOffline,
-		leitura_desatualizada: estacaoOffline,
-		...(estacaoOffline
-			? { tendencia: "Estável", velocidade_cm_h: 0, velocidade_formatada: "⏸ Sem leitura recente" }
+		leitura_desatualizada: leituraDesatualizada,
+		...(leituraDesatualizada
+			? { tendencia: null, velocidade_cm_h: null, velocidade_formatada: "Sem leitura recente" }
 			: {}),
 	};
 }
@@ -164,7 +189,7 @@ export function textoFonteHorario(cotaAtual) {
 		const minutos = Math.max(0, Math.round((Date.now() - data.getTime()) / 60000));
 		// Leitura velha é a última adquirida: diz isso, com a idade, em
 		// vez de fingir atualidade ou esconder o nível.
-		if (minutos > 120) {
+		if (minutos >= DESATUALIZADA_APOS_MIN) {
 			const idade = minutos >= 48 * 60
 				? `há ${Math.round(minutos / (24 * 60))} dias`
 				: `há ${Math.round(minutos / 60)}h`;
@@ -192,10 +217,232 @@ export function textoFonteHorario(cotaAtual) {
 	return `Fonte: ${fonte} • horário da leitura indisponível${sufixo}`;
 }
 
+/* ------------------------------------------------------------------ */
+/* Faixa recolhida da cota (mapa protagonista): texto puro e testável. */
+/* Leitura imediata em três linhas — rótulo do número, situação por    */
+/* extenso com distância ao próximo limiar, fonte e horário/idade.    */
+/* Nenhum número inventado: sem leitura o número é "—"; leitura velha */
+/* fala no passado ("faltavam"); simulação nunca parece oficial.     */
+/* ------------------------------------------------------------------ */
+
+const fmtNumeroFaixa = (v) => Number(v).toFixed(2).replace(".", ",");
+
+function fmtDistanciaFaixa(diff) {
+	if (diff > 0 && diff < 0.005) return "menos de 0,01";
+	return fmtNumeroFaixa(diff);
+}
+
+/** Idade da leitura por extenso: "agora", "há 12 min", "há 5h20", "há 2 dias". */
+export function textoIdadeLeitura(minutos) {
+	const min = Math.max(0, Math.round(minutos));
+	if (min === 0) return "agora";
+	if (min < 60) return `há ${min} min`;
+	if (min < 24 * 60) {
+		const h = Math.floor(min / 60);
+		const resto = min % 60;
+		return resto === 0 ? `há ${h}h` : `há ${h}h${String(resto).padStart(2, "0")}`;
+	}
+	const dias = Math.round(min / (24 * 60));
+	return dias === 1 ? "há 1 dia" : `há ${dias} dias`;
+}
+
+/**
+ * Distância ao próximo limiar, por extenso. `passado` para leitura velha:
+ * a distância valia na hora da medição, não é afirmação do presente.
+ */
+function textoDistanciaFaixa(nivel, passado = false) {
+	const { atencao, alerta, inundacao } = LIMIARES_COTA;
+	if (nivel >= inundacao) {
+		const acima = nivel - inundacao;
+		if (acima < 0.005) {
+			return passado
+				? `Na última leitura, na cota de inundação (${inundacao} m)`
+				: `Na cota de inundação (${inundacao} m)`;
+		}
+		return passado
+			? `Na última leitura, ${fmtDistanciaFaixa(acima)} m acima da cota de inundação (${inundacao} m)`
+			: `${fmtDistanciaFaixa(acima)} m acima da cota de inundação (${inundacao} m)`;
+	}
+	const proximo = nivel >= alerta
+		? { limiar: inundacao, nome: "Inundação" }
+		: nivel >= atencao
+			? { limiar: alerta, nome: "Alerta" }
+			: { limiar: atencao, nome: "Atenção" };
+	const faltam = proximo.limiar - nivel;
+	return passado
+		? `Na última leitura, faltavam ${fmtDistanciaFaixa(faltam)} m para ${proximo.nome} (${proximo.limiar} m)`
+		: `Faltam ${fmtDistanciaFaixa(faltam)} m para ${proximo.nome} (${proximo.limiar} m)`;
+}
+
+/**
+ * Linha de fonte da faixa: "ANA/SGB · Porto de Estrela · leitura às
+ * 14:58 (há 12 min)". A idade é sempre exibida e recalculada de
+ * data_leitura no momento de mostrar. Sem horário conhecido, declara
+ * a indisponibilidade — nunca inventa. Leitura velha vira "última
+ * leitura" com dia quando não é hoje.
+ */
+function textoFonteFaixa(cotaAtual, { velha, agora }) {
+	const sufixo = cotaAtual?.atualizando ? " · atualizando…" : "";
+	const data = parseDataLeitura(cotaAtual?.data_leitura);
+	if (!data) {
+		return velha
+			? `Última leitura · ANA/SGB · Porto de Estrela · horário da leitura indisponível${sufixo}`
+			: `ANA/SGB · Porto de Estrela · horário da leitura indisponível${sufixo}`;
+	}
+	const hora = data.toLocaleTimeString("pt-BR", {
+		hour: "2-digit",
+		minute: "2-digit",
+		timeZone: "America/Sao_Paulo",
+	});
+	const minutos = Math.max(0, Math.round((agora - data.getTime()) / 60000));
+	const idade = textoIdadeLeitura(minutos);
+	if (velha) {
+		const dia = data.toLocaleDateString("pt-BR", {
+			day: "2-digit",
+			month: "2-digit",
+			timeZone: "America/Sao_Paulo",
+		});
+		const hoje = new Date(agora).toLocaleDateString("pt-BR", {
+			day: "2-digit",
+			month: "2-digit",
+			timeZone: "America/Sao_Paulo",
+		});
+		return `Última leitura · ANA/SGB · Porto de Estrela · ${dia === hoje ? "" : `em ${dia} `}às ${hora} (${idade})${sufixo}`;
+	}
+	return `ANA/SGB · Porto de Estrela · leitura às ${hora} (${idade})${sufixo}`;
+}
+
+const CHAVE_SITUACAO = {
+	Normal: "normal",
+	"Atenção": "atencao",
+	Alerta: "alerta",
+	"Inundação": "inundacao",
+};
+
+/**
+ * Tendência da faixa (copy do Letreiro): linha de movimento com o quanto
+ * o rio está subindo/descendo, em cm/h, valor absoluto — o verbo diz a
+ * direção. Uma casa abaixo de 10 cm/h, inteiro a partir de 10. Sem dado
+ * suficiente, suspensa ou anômala: declara a espera, nunca inventa
+ * "estável" nem expõe número suspeito. Leitura velha não afirma
+ * tendência. Retorna { texto, chave } com chave subindo | descendo |
+ * estavel | aguardando | velha.
+ */
+function textoTendenciaFaixa(cotaAtual, { velha, nivel }) {
+	if (velha) return { texto: "Sem tendência — leitura antiga", chave: "velha" };
+	const aguardando = { texto: "Tendência aguardando próxima leitura", chave: "aguardando" };
+	const formatada = String(cotaAtual?.velocidade_formatada || "");
+	if (/aguardando pr[óo]xima leitura|sem leitura/i.test(formatada)) return aguardando;
+	const bruto = cotaAtual?.velocidade_cm_h;
+	if (bruto === null || bruto === undefined || bruto === "") return aguardando;
+	const vel = Number(bruto);
+	if (!Number.isFinite(vel)) return aguardando;
+	// Mesma guarda de sanidade do painel expandido: fora de pico
+	// (nível < 18 m), taxa acima de 25 cm/h é anomalia de telemetria.
+	if (Math.abs(vel) > 25 && nivel < 18) return aguardando;
+	if (Math.abs(vel) <= 0.5) return { texto: "Nível estável", chave: "estavel" };
+	const absoluto = Math.abs(vel);
+	const valor = absoluto < 10
+		? absoluto.toFixed(1).replace(".", ",")
+		: String(Math.round(absoluto));
+	return vel > 0
+		? { texto: `Subindo ${valor} cm/h`, chave: "subindo" }
+		: { texto: `Descendo ${valor} cm/h`, chave: "descendo" };
+}
+
+/**
+ * Texto completo da faixa recolhida.
+ *
+ * Entrada: { cotaReal, cotaAtual, simulacaoAtiva, cotaSimulada, agora }.
+ * Saída: { estado, rotulo, numero, unidade, situacao, situacaoChave,
+ * distancia, fonte, velha, ariaLabel } — a interface só desenha.
+ * estado: normal | atencao | alerta | inundacao | simulacao |
+ * sem-leitura | velha. Em "velha", situacaoChave guarda a situação da
+ * última leitura (cor do ponto) e a distância fala no passado.
+ */
+export function textoFaixaCota({ cotaReal = null, cotaAtual = null, simulacaoAtiva = false, cotaSimulada = null, agora = Date.now() } = {}) {
+	const real = cotaReal === null || cotaReal === undefined || cotaReal === "" ? null : Number(cotaReal);
+	const realValido = real !== null && Number.isFinite(real) ? real : null;
+	const dataLeitura = parseDataLeitura(cotaAtual?.data_leitura);
+	const idadeMin = dataLeitura ? Math.max(0, Math.round((agora - dataLeitura.getTime()) / 60000)) : null;
+	const velha = Boolean(
+		realValido !== null &&
+		(cotaAtual?.estacao_offline || cotaAtual?.leitura_desatualizada || (idadeMin !== null && idadeMin >= DESATUALIZADA_APOS_MIN)),
+	);
+
+	// Simulação ativa: número rotulado como simulação, situação e
+	// distância do nível simulado, e o nível real (ou a falta dele)
+	// sempre na linha de fonte — nunca parece leitura oficial.
+	if (simulacaoAtiva && cotaSimulada !== null && cotaSimulada !== undefined && Number.isFinite(Number(cotaSimulada))) {
+		const simulado = Number(cotaSimulada);
+		const situacao = statusCota(simulado);
+		const distancia = textoDistanciaFaixa(simulado);
+		const fonteReal = realValido !== null
+			? `Nível real agora: ${fmtNumeroFaixa(realValido)} m · ${textoFonteFaixa(cotaAtual, { velha, agora })}`
+			: `Sem leitura real agora · ANA/SGB · Porto de Estrela · aguardando a medição${cotaAtual?.atualizando ? " · atualizando…" : ""}`;
+		return {
+			estado: "simulacao",
+			rotulo: "Simulação de nível",
+			numero: fmtNumeroFaixa(simulado),
+			unidade: "m",
+			situacao,
+			situacaoChave: CHAVE_SITUACAO[situacao],
+			distancia,
+			// A tendência real nunca é lida como movimento do nível
+			// simulado; o nível real segue declarado na linha de fonte.
+			tendencia: "Sem tendência na simulação",
+			tendenciaChave: "simulacao",
+			fonte: fonteReal,
+			velha,
+			ariaLabel: `Ver detalhes do nível do rio. Simulação de nível: ${fmtNumeroFaixa(simulado)} metros, ${situacao}. Sem tendência na simulação. ${distancia}. ${fonteReal}.`,
+		};
+	}
+
+	// Sem leitura: nenhum número, situação e espera declaradas.
+	if (realValido === null) {
+		const fonte = `ANA/SGB · Porto de Estrela · horário da leitura indisponível${cotaAtual?.atualizando ? " · atualizando…" : ""}`;
+		return {
+			estado: "sem-leitura",
+			rotulo: "Nível do Rio Taquari",
+			numero: "—",
+			unidade: null,
+			situacao: "Sem leitura oficial agora",
+			situacaoChave: "sem-leitura",
+			distancia: "Aguardando a medição da ANA/SGB",
+			// Sem número não há movimento para afirmar: a linha de
+			// movimento não é exibida neste estado.
+			tendencia: null,
+			tendenciaChave: null,
+			fonte,
+			velha: false,
+			ariaLabel: `Ver detalhes do nível do rio. Sem leitura oficial agora. Aguardando a medição da ANA/SGB. ${fonte}.`,
+		};
+	}
+
+	const situacao = statusCota(realValido);
+	const distancia = textoDistanciaFaixa(realValido, velha);
+	const tendencia = textoTendenciaFaixa(cotaAtual, { velha, nivel: realValido });
+	const fonte = textoFonteFaixa(cotaAtual, { velha, agora });
+	return {
+		estado: velha ? "velha" : CHAVE_SITUACAO[situacao],
+		rotulo: "Nível do Rio Taquari",
+		numero: fmtNumeroFaixa(realValido),
+		unidade: "m",
+		situacao,
+		situacaoChave: CHAVE_SITUACAO[situacao],
+		distancia,
+		tendencia: tendencia.texto,
+		tendenciaChave: tendencia.chave,
+		fonte,
+		velha,
+		ariaLabel: `Ver detalhes do nível do rio. Nível do Rio Taquari: ${fmtNumeroFaixa(realValido)} metros, ${situacao}${velha ? " na última leitura" : ""}. ${tendencia.texto}. ${distancia}. ${fonte}.`,
+	};
+}
+
 function formatarVelocidade(velCmH) {
-	if (velCmH > 0.5) return `▲ Subindo a ${velCmH.toFixed(1).replace(".", ",")} cm/hora`;
-	if (velCmH < -0.5) return `▼ Descendo a ${Math.abs(velCmH).toFixed(1).replace(".", ",")} cm/hora`;
-	return "⏸ Estável";
+	if (velCmH > 0.5) return `Subindo a ${velCmH.toFixed(1).replace(".", ",")} cm/hora`;
+	if (velCmH < -0.5) return `Descendo a ${Math.abs(velCmH).toFixed(1).replace(".", ",")} cm/hora`;
+	return "Estável";
 }
 
 /**
@@ -217,6 +464,16 @@ function formatarVelocidade(velCmH) {
 export function normalizarTendencia(dados, leituraAnterior) {
 	if (!dados || !Number.isFinite(Number(dados.nivel))) return dados;
 	const resultado = { ...dados };
+	// Sem velocidade calculada (leituras insuficientes na fonte), a
+	// tendência fica aguardando — não vira 0/"estável" inventado.
+	if (resultado.velocidade_cm_h === null || resultado.velocidade_cm_h === undefined || resultado.velocidade_cm_h === "") {
+		resultado.velocidade_cm_h = null;
+		if (!/sem leitura/i.test(String(resultado.velocidade_formatada || ""))) {
+			resultado.velocidade_formatada = "Tendência aguardando próxima leitura";
+			resultado.tendencia = null;
+		}
+		return resultado;
+	}
 	let vel = Number(resultado.velocidade_cm_h);
 	if (!Number.isFinite(vel)) vel = 0;
 
@@ -235,7 +492,7 @@ export function normalizarTendencia(dados, leituraAnterior) {
 			} else {
 				// Troca de fonte ou janela inválida: não afirmar tendência.
 				resultado.velocidade_cm_h = 0;
-				resultado.velocidade_formatada = "⏸ Tendência aguardando próxima leitura";
+				resultado.velocidade_formatada = "Tendência aguardando próxima leitura";
 				resultado.tendencia = "Estável";
 				return resultado;
 			}

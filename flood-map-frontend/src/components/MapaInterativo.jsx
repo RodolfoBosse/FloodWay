@@ -6,7 +6,6 @@ import {
 	Polyline,
 	Marker,
 	Popup,
-	LayersControl,
 	useMap,
 } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
@@ -14,17 +13,19 @@ import L from "leaflet";
 import { formatDistanceToNow } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import AuthLGPDModal from "./mobile/AuthLGPDModal";
+import { IconeCasa, IconeEstrela, IconeSino, IconeRotas, IconeFechar, IconeChevronDireita, IconeLixeira, IconePin } from "./icons";
 
 import { buscarDestinosCalibrados, estimarCotaTerreno, LOCAIS_OFICIAIS_LAJEADO } from "../services/locaisLajeado";
 import { LIMIARES_COTA, converterElevacaoDemParaRegua, formatarMargemFaixa } from "../services/cotas";
 import { construirGrafo, calcularRota, avaliarRotaExterna, rotuloRota } from "../services/roteador";
+import { segmentoMaisProximoDoToque, construirIndiceEspacial, TOLERANCIA_TOQUE_RUA_PX } from "../services/toqueRua";
 
 const ESTILOS_RUA = {
-	alagada: { color: "#dc2626", weight: 5.5, opacity: 1.0, dashArray: "8,4" },
-	risco: { color: "#eab308", weight: 5.0, opacity: 0.95, dashArray: null },
-	livre: { color: "#16a34a", weight: 3.5, opacity: 0.8, dashArray: null },
+	alagada: { color: "#b42318", weight: 5.5, opacity: 1.0, dashArray: "8,4" },
+	risco: { color: "#a85b06", weight: 5.0, opacity: 0.95, dashArray: null },
+	livre: { color: "#177245", weight: 3.5, opacity: 0.8, dashArray: null },
 	// Sem leitura do rio a rua não é "livre": cinza, sem afirmar segurança.
-	semLeitura: { color: "#94a3b8", weight: 3.5, opacity: 0.7, dashArray: null },
+	semLeitura: { color: "#8a958c", weight: 3.5, opacity: 0.7, dashArray: null },
 };
 
 // Segmento sem cota (sem dado) nunca bloqueia por cota. Ponte tem cota
@@ -38,12 +39,118 @@ const estadoSegmento = (cota, nivel, ponte = false) => {
 	return margem <= 0 ? "alagada" : margem <= incerteza ? "risco" : "livre";
 };
 
-const CamadaRuasOtimizada = React.memo(({ segmentosBase, nivelAtivo }) => {
+const escaparHtml = (texto) => String(texto ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// Popup da cota do trecho tocado — mesma peça para o clique exato na
+// linha e para o toque perto dela (alvo generoso no celular).
+const htmlPopupRua = (seg, nv) => {
+	const semCota = seg.cota === null || seg.cota === undefined;
+	const semLeitura = nv === null || nv === undefined || !Number.isFinite(Number(nv));
+	const m = semCota || semLeitura ? Infinity : seg.cota - nv;
+	const isBloqueado = m <= 0;
+	const isRisco = !isBloqueado && m <= (seg.ponte ? 3.0 : 1.0);
+	const margemStr = semCota || semLeitura ? "" : formatarMargemFaixa(seg.cota, nv);
+	const fmt = (v) => Number(v).toFixed(1).replace(".", ",");
+
+	const statusHtml = semLeitura
+		? `<div style="margin-top:8px;padding:7px;border-radius:6px;font-weight:700;text-align:center;background:#f6f1e3;color:#5d6b60;">Sem leitura do rio agora — não dá para dizer se este trecho está livre.</div>`
+		: semCota
+			? `<div style="margin-top:8px;padding:7px;border-radius:6px;font-weight:700;text-align:center;background:#f6f1e3;color:#5d6b60;">Sem dado de cota neste trecho — trate como incerto.</div>`
+			: isBloqueado
+				? `<div style="margin-top:8px;padding:7px;border-radius:6px;font-weight:700;text-align:center;background:#fee2e2;color:#991b1b;">Bloqueado neste nível (estimativa)</div>`
+				: isRisco
+					? `<div style="margin-top:8px;padding:7px;border-radius:6px;font-weight:700;text-align:center;background:#fff3d6;color:#8a6414;border:1px solid #a85b06;">Trecho incerto: folga estimada de ${margemStr}</div>`
+					: `<div style="margin-top:8px;padding:7px;border-radius:6px;font-weight:700;text-align:center;background:#dcfce7;color:#166534;">Sem bloqueio conhecido neste nível</div>`;
+
+	const cotaHtml = semCota
+		? `<p style="color:#5d6b60;margin:2px 0;">Cota: <strong style="color:#0b7a6b;">sem dado</strong></p>`
+		: seg.ponte
+			? `<p style="color:#5d6b60;margin:2px 0;">Cota estimada da ponte (régua ANA): <strong style="color:#0b7a6b;">${fmt(seg.cota)} m (±3,0 m, estimativa pelas cabeceiras)</strong></p>`
+			: `<p style="color:#5d6b60;margin:2px 0;">Cota estimada (régua ANA): <strong style="color:#0b7a6b;">${fmt(seg.cota)} m (±1,0 m)</strong></p>`;
+
+	return `
+		<div style="font-size:12.5px;padding:4px;font-family:'Plus Jakarta Sans',sans-serif;min-width:215px;">
+			<h4 style="font-weight:800;color:#04303f;font-size:14.5px;margin:0 0 4px;">${escaparHtml(seg.nome || "Trecho sem nome")}</h4>
+			${cotaHtml}
+			${semLeitura ? "" : `<p style="color:#5d6b60;margin:2px 0;">Nível do rio: <strong>${fmt(nv)} m</strong></p>`}
+			${semCota || semLeitura ? "" : `<p style="color:#5d6b60;margin:2px 0;">Folga estimada: <strong>${margemStr}</strong></p>`}
+			${statusHtml}
+		</div>
+	`;
+};
+
+const CamadaRuasOtimizada = React.memo(({ segmentosBase, nivelAtivo, toqueAtivo = true, alturaTopo = 120 }) => {
 	const map = useMap();
 	const layerGroupRef = useRef(null);
 	const polylinesRef = useRef(new Map());
 	const nivelAtivoRef = useRef(nivelAtivo);
 	nivelAtivoRef.current = nivelAtivo;
+	const toqueAtivoRef = useRef(toqueAtivo);
+	toqueAtivoRef.current = toqueAtivo;
+	const alturaTopoRef = useRef(alturaTopo);
+	alturaTopoRef.current = alturaTopo;
+	const indiceRef = useRef(null);
+	const destaqueRef = useRef(null);
+
+	const abrirPopupRua = (seg, latlng) => {
+		L.popup({
+			autoPanPaddingTopLeft: [16, alturaTopoRef.current + 24],
+			autoPanPaddingBottomRight: [16, 240],
+		})
+			.setLatLng(latlng)
+			.setContent(htmlPopupRua(seg, nivelAtivoRef.current))
+			.openOn(map);
+		// Destaque breve do trecho tocado: a pessoa vê qual rua respondeu.
+		if (destaqueRef.current) {
+			destaqueRef.current.remove();
+			destaqueRef.current = null;
+		}
+		const destaque = L.polyline(seg.coords, {
+			color: "#d8f651",
+			weight: 10,
+			opacity: 0.85,
+			interactive: false,
+		}).addTo(map);
+		destaqueRef.current = destaque;
+		setTimeout(() => {
+			destaque.remove();
+			if (destaqueRef.current === destaque) destaqueRef.current = null;
+		}, 2600);
+	};
+
+	// Toque fácil na rua: a linha tem ~3,5 px, alvo impossível no dedo.
+	// Qualquer toque a até TOLERANCIA px de um trecho abre a cota dele,
+	// no ponto mais próximo do trecho. Longe de qualquer rua, nada abre.
+	useEffect(() => {
+		if (!map) return undefined;
+		indiceRef.current = construirIndiceEspacial(segmentosBase);
+		const aoTocar = (e) => {
+			if (!toqueAtivoRef.current) return;
+			const { lat, lng } = e.latlng;
+			// Tolerância em graus, a partir dos metros por pixel no zoom atual
+			const centro = map.getCenter();
+			const deslocado = map.containerPointToLatLng(
+				map.latLngToContainerPoint(centro).add([100, 0])
+			);
+			const metrosPorPixel = Math.max(map.distance(centro, deslocado) / 100, 0.01);
+			const raioMetros = TOLERANCIA_TOQUE_RUA_PX * metrosPorPixel;
+			const raioLat = raioMetros / 111320;
+			const raioLng = raioMetros / (111320 * Math.max(Math.cos((lat * Math.PI) / 180), 0.2));
+			const candidatos = indiceRef.current
+				? indiceRef.current.candidatos(lat, lng, raioLat, raioLng)
+				: segmentosBase;
+			const achado = segmentoMaisProximoDoToque(
+				candidatos,
+				e.containerPoint,
+				(coord) => map.latLngToContainerPoint(coord)
+			);
+			if (!achado) return;
+			abrirPopupRua(achado.seg, map.containerPointToLatLng(achado.pontoPx));
+		};
+		map.on("click", aoTocar);
+		return () => map.off("click", aoTocar);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [map, segmentosBase]);
 
 	// Cria as polylines uma única vez quando a malha de ruas carrega
 	useEffect(() => {
@@ -58,50 +165,10 @@ const CamadaRuasOtimizada = React.memo(({ segmentosBase, nivelAtivo }) => {
 		const nivel = nivelAtivoRef.current;
 		for (const seg of segmentosBase) {
 			const estado = estadoSegmento(seg.cota, nivel, seg.ponte);
-			const poly = L.polyline(seg.coords, ESTILOS_RUA[estado]);
+			const poly = L.polyline(seg.coords, { ...ESTILOS_RUA[estado], bubblingMouseEvents: false });
 
 			poly.on("click", (e) => {
-				const nv = nivelAtivoRef.current;
-				const semCota = seg.cota === null || seg.cota === undefined;
-				const m = semCota ? Infinity : seg.cota - nv;
-				const isBloqueado = m <= 0;
-				const isRisco = !isBloqueado && m <= (seg.ponte ? 3.0 : 1.0);
-				const lamina = isBloqueado ? Math.max(nv - seg.cota, 0.1).toFixed(1) : "0";
-				const margemStr = formatarMargemFaixa(seg.cota, nv);
-
-				const badgeHtml = seg.isCalibrado
-					? `<span style="background:#e0f2fe;color:#075985;font-size:9px;padding:2px 6px;border-radius:4px;font-weight:800;white-space:nowrap;">🎯 ASFALTO REAL</span>`
-					: "";
-
-				const statusHtml = isBloqueado
-					? `<div style="margin-top:8px;padding:4px;border-radius:4px;font-weight:700;text-align:center;background:#fee2e2;color:#991b1b;">🌊 SUBMERSA (+${lamina}m)</div>`
-					: isRisco
-						? `<div style="margin-top:8px;padding:4px;border-radius:4px;font-weight:700;text-align:center;background:#fef9c3;color:#713f12;border:1px solid #fde047;">⚠️ ATENÇÃO / ALERTA (Folga estimada de ${margemStr})</div>`
-						: seg.ponte
-							? `<div style="margin-top:8px;padding:4px;border-radius:4px;font-weight:700;text-align:center;background:#dcfce7;color:#166534;">✅ PONTE — TRÂNSITO LIVRE</div>`
-							: seg.isCalibrado
-								? `<div style="margin-top:8px;padding:4px;border-radius:4px;font-weight:700;text-align:center;background:#e0f2fe;color:#0c4a6e;border:1px solid #7dd3fc;">🎯 ASFALTO LIVRE (CALIBRADO)</div>`
-								: `<div style="margin-top:8px;padding:4px;border-radius:4px;font-weight:700;text-align:center;background:#dcfce7;color:#166534;">✅ TRÂNSITO LIVRE</div>`;
-
-				const cotaHtml = semCota
-					? `<p style="color:#4b5563;margin:2px 0;">Cota: <strong style="color:#1d4ed8;">sem dado</strong></p>`
-					: seg.ponte
-						? `<p style="color:#4b5563;margin:2px 0;">Cota estimada do tabuleiro (régua ANA): <strong style="color:#1d4ed8;">${seg.cota.toFixed(1)}m (±3m, estimativa pelas cabeceiras)</strong></p>`
-						: `<p style="color:#4b5563;margin:2px 0;">Cota estimada (régua ANA): <strong style="color:#1d4ed8;">${seg.cota.toFixed(1)}m</strong></p>`;
-
-				const html = `
-					<div style="font-size:12px;padding:4px;font-family:sans-serif;min-width:210px;">
-						<div style="display:flex;align-items:center;justify-content:space-between;gap:4px;margin-bottom:4px;">
-							<h4 style="font-weight:700;color:#111827;font-size:14px;margin:0;">${seg.nome}</h4>
-							${badgeHtml}
-						</div>
-						${cotaHtml}
-						<p style="color:#4b5563;margin:2px 0;">Nível do Rio: <strong>${Number(nv).toFixed(1)}m</strong></p>
-						${semCota ? "" : `<p style="color:#4b5563;margin:2px 0;">${isBloqueado ? "Lâmina de Água:" : "Margem de Segurança:"} <strong>${isBloqueado ? `+${lamina}m` : margemStr}</strong></p>`}
-						${statusHtml}
-					</div>
-				`;
-				L.popup().setLatLng(e.latlng).setContent(html).openOn(map);
+				abrirPopupRua(seg, e.latlng);
 			});
 
 			poly.addTo(group);
@@ -132,7 +199,7 @@ const CamadaRuasOtimizada = React.memo(({ segmentosBase, nivelAtivo }) => {
 });
 // Ícones Customizados
 const iconeBloqueio = new L.DivIcon({
-	html: '<div style="background-color: #dc2626; color: white; border-radius: 50%; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: bold; border: 2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.35);">⛔</div>',
+	html: '<div style="background-color: #b42318; color: white; border-radius: 50%; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: bold; border: 2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.35);">×</div>',
 	className: "custom-barrier-icon",
 	iconSize: [22, 22],
 	iconAnchor: [11, 11],
@@ -141,8 +208,8 @@ const iconeBloqueio = new L.DivIcon({
 const iconeCasa = new L.DivIcon({
 	html: `
 		<div style="position: relative; width: 36px; height: 46px; display: flex; flex-direction: column; align-items: center; cursor: grab; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.4));">
-			<div style="width: 36px; height: 36px; background: linear-gradient(135deg, #f59e0b, #d97706); border-radius: 50% 50% 50% 0; transform: rotate(-45deg); display: flex; align-items: center; justify-content: center; border: 2.5px solid white; box-shadow: inset 0 2px 4px rgba(255,255,255,0.4);">
-				<span style="transform: rotate(45deg); font-size: 17px; margin-top: -1px; margin-left: -1px;">🏠</span>
+			<div style="width: 36px; height: 36px; background: #b98a2f; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); display: flex; align-items: center; justify-content: center; border: 2.5px solid white; box-shadow: inset 0 2px 4px rgba(255,255,255,0.4);">
+				<svg style="transform: rotate(45deg)" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#fffdf4" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="m4 11 8-6.5L20 11"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg>
 			</div>
 			<div style="width: 8px; height: 8px; background: rgba(0,0,0,0.25); border-radius: 50%; margin-top: 1px; filter: blur(1px);"></div>
 		</div>
@@ -156,8 +223,8 @@ const iconeCasa = new L.DivIcon({
 const iconePontoInteresse = new L.DivIcon({
 	html: `
 		<div style="position: relative; width: 32px; height: 42px; display: flex; flex-direction: column; align-items: center; cursor: pointer; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.35));">
-			<div style="width: 32px; height: 32px; background: linear-gradient(135deg, #3b82f6, #1d4ed8); border-radius: 50% 50% 50% 0; transform: rotate(-45deg); display: flex; align-items: center; justify-content: center; border: 2px solid white; box-shadow: inset 0 2px 4px rgba(255,255,255,0.4);">
-				<span style="transform: rotate(45deg); font-size: 15px; margin-top: -1px; margin-left: -1px;">📍</span>
+			<div style="width: 32px; height: 32px; background: #04303f; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); display: flex; align-items: center; justify-content: center; border: 2px solid white; box-shadow: inset 0 2px 4px rgba(255,255,255,0.4);">
+				<svg style="transform: rotate(45deg)" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d8f651" stroke-width="2.1" stroke-linecap="round"><path d="M6 8h7M6 12h10M6 16h7"/></svg>
 			</div>
 			<div style="width: 6px; height: 6px; background: rgba(0,0,0,0.2); border-radius: 50%; margin-top: 1px; filter: blur(1px);"></div>
 		</div>
@@ -169,24 +236,39 @@ const iconePontoInteresse = new L.DivIcon({
 });
 
 const iconeOrigem = new L.DivIcon({
-	html: '<div style="background-color: #16a34a; color: white; border-radius: 50%; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: bold; border: 3px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.5);">A</div>',
+	html: '<div style="background-color: #177245; color: white; border-radius: 50%; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: bold; border: 3px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.5);">A</div>',
 	className: "custom-pin-a",
 	iconSize: [34, 34],
 	iconAnchor: [17, 34],
 });
 
 const iconeDestino = new L.DivIcon({
-	html: '<div style="background-color: #dc2626; color: white; border-radius: 50%; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: bold; border: 3px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.5);">B</div>',
+	html: '<div style="background-color: #b42318; color: white; border-radius: 50%; width: 34px; height: 34px; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: bold; border: 3px solid white; box-shadow: 0 4px 10px rgba(0,0,0,0.5);">B</div>',
 	className: "custom-pin-b",
 	iconSize: [34, 34],
 	iconAnchor: [17, 34],
 });
 
+const iconeBusca = new L.DivIcon({
+	html: `
+		<div style="position: relative; width: 38px; height: 48px; display: flex; flex-direction: column; align-items: center; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.45));">
+			<div style="width: 38px; height: 38px; background: #d8f651; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); display: flex; align-items: center; justify-content: center; border: 2.5px solid #04303f;">
+				<svg style="transform: rotate(45deg)" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#04303f" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/></svg>
+			</div>
+			<div style="width: 8px; height: 8px; background: rgba(0,0,0,0.3); border-radius: 50%; margin-top: 1px; filter: blur(1px);"></div>
+		</div>
+	`,
+	className: "custom-busca-pin",
+	iconSize: [38, 48],
+	iconAnchor: [19, 46],
+	popupAnchor: [0, -44],
+});
+
 const iconeUsuarioGPS = new L.DivIcon({
 	html: `
 		<div style="position: relative; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center;">
-			<div style="position: absolute; width: 32px; height: 32px; border-radius: 50%; background-color: rgba(59, 130, 246, 0.4); animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;"></div>
-			<div style="position: relative; width: 18px; height: 18px; background-color: #2563eb; border: 3px solid #ffffff; border-radius: 50%; box-shadow: 0 2px 6px rgba(0,0,0,0.4); margin: auto;"></div>
+			<div style="position: absolute; width: 32px; height: 32px; border-radius: 50%; background-color: rgba(11, 122, 107, 0.35); animation: ping 2s cubic-bezier(0, 0, 0.2, 1) infinite;"></div>
+			<div style="position: relative; width: 18px; height: 18px; background-color: #d8f651; border: 3px solid #04303f; border-radius: 50%; box-shadow: 0 2px 6px rgba(0,0,0,0.4); margin: auto;"></div>
 		</div>
 	`,
 	className: "custom-user-gps-pulse",
@@ -236,6 +318,11 @@ const MapaInterativo = ({
 	setErroRota,
 	onGpsCapturado,
 	onGpsLoadingChange,
+	camadaBase = "ruas",
+	alturaTopo = 120,
+	pontoBusca = null,
+	localizacaoGPSProp = null,
+	centralizarGPS = 0,
 }) => {
 	const config = {
 		centro: [-29.4669, -51.9611],
@@ -355,6 +442,35 @@ const MapaInterativo = ({
 		}
 	}, []);
 
+	// GPS capturado pelo botão do topo (App): mostra o ponto e
+	// centraliza o mapa nele — é o que a mira promete.
+	useEffect(() => {
+		if (localizacaoGPSProp) setLocalizacaoGPS(localizacaoGPSProp);
+	}, [localizacaoGPSProp]);
+
+	// Centraliza na área visível: o centro geométrico fica atrás da
+	// faixa da cota, então o ponto alvo sobe na tela.
+	const voarPara = (coords, zoom, subirPx) => {
+		const mapa = mapRef.current;
+		if (!mapa || !coords) return;
+		const alvo = mapa.unproject(mapa.project(coords, zoom).add([0, subirPx]), zoom);
+		mapa.flyTo(alvo, zoom, { animate: true, duration: 1.1 });
+	};
+
+	useEffect(() => {
+		if (!centralizarGPS || !localizacaoGPSProp || !mapRef.current) return;
+		const zoomAtual = mapRef.current.getZoom() || 15;
+		voarPara(localizacaoGPSProp, Math.max(zoomAtual, 16), 120);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [centralizarGPS, localizacaoGPSProp]);
+
+	// Endereço buscado: voa até ele e deixa o pin no mapa.
+	useEffect(() => {
+		if (!pontoBusca?.coords || !mapRef.current) return;
+		voarPara(pontoBusca.coords, 17, 70);
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [pontoBusca]);
+
 	// Registro do Service Worker para Push
 	useEffect(() => {
 		if ("serviceWorker" in navigator) {
@@ -375,8 +491,8 @@ const MapaInterativo = ({
 
 		if (perm === "granted") {
 			dispararNotificacaoLocal(
-				"🔔 Alertas Ativados com Sucesso!",
-				"Você receberá avisos automáticos na tela do seu celular se o Rio Taquari subir em direção à sua casa ou locais salvos.",
+				"Notificação de teste enviada",
+				"Isto foi um teste neste aparelho. O alerta automático no celular ainda está em preparação.",
 			);
 		} else {
 			alert("Permissão de notificações não autorizada no navegador.");
@@ -422,7 +538,7 @@ const MapaInterativo = ({
 				? `Impacto estimado em ~${estimativaHorasCasa}h.`
 				: "Rio em monitoramento ativo.";
 		dispararNotificacaoLocal(
-			`🚨 ALERTA: RIO TAQUARI EM ${Number(nivelAtivo).toFixed(2)}m`,
+			`ALERTA: Rio Taquari em ${Number(nivelAtivo).toFixed(2).replace(".", ",")} m`,
 			`Margem para sua casa (${usuario?.residencia?.endereco || "Residência"}): +${margemCasa}m livres. ${horasTexto}`,
 		);
 	};
@@ -831,7 +947,7 @@ const MapaInterativo = ({
 			});
 
 			if (resp.ok) {
-				alert("✅ Rota salva com sucesso nos seus favoritos!");
+				alert("Rota salva nos seus favoritos.");
 				carregarRotasSalvas(usuario.email);
 			}
 		} catch (e) {
@@ -889,11 +1005,11 @@ const MapaInterativo = ({
 
 	const getStatusCor = (nivel) => {
 		// Limiares oficiais SGB (86879300): 15m Atenção, 17m Alerta, 19m Inundação
-		if (nivel >= 21.0) return { bg: "bg-red-700", text: "INUNDAÇÃO SEVERA" };
-		if (nivel >= LIMIARES_COTA.inundacao) return { bg: "bg-red-500", text: "COTA DE INUNDAÇÃO" };
-		if (nivel >= LIMIARES_COTA.alerta) return { bg: "bg-orange-500", text: "COTA DE ALERTA" };
-		if (nivel >= LIMIARES_COTA.atencao) return { bg: "bg-amber-500", text: "COTA DE ATENÇÃO" };
-		return { bg: "bg-green-600", text: "NORMAL" };
+		if (nivel >= 21.0) return { bg: "bg-[#b42318]", text: "INUNDAÇÃO SEVERA" };
+		if (nivel >= LIMIARES_COTA.inundacao) return { bg: "bg-[#b42318]", text: "COTA DE INUNDAÇÃO" };
+		if (nivel >= LIMIARES_COTA.alerta) return { bg: "bg-[#fdf0e6]0", text: "COTA DE ALERTA" };
+		if (nivel >= LIMIARES_COTA.atencao) return { bg: "bg-[#a85b06]", text: "COTA DE ATENÇÃO" };
+		return { bg: "bg-[#177245]", text: "NORMAL" };
 	};
 
 	const status = getStatusCor(nivelAtivo);
@@ -1101,7 +1217,7 @@ const MapaInterativo = ({
 					const avaliacao = avaliarRotaExterna(grafo, coords, nivelUsado);
 					const avisos = [
 						...avisosBase,
-						"Rota calculada fora da área monitorada (OSRM): trechos fora da malha calibrada não foram verificados contra enchente.",
+						"Rota calculada fora da malha calibrada: trechos fora da malha calibrada não foram verificados contra enchente.",
 					];
 					if (avaliacao.cruzaBloqueio) {
 						avisos.push("Atenção: esta rota cruza trecho estimado como bloqueado neste nível.");
@@ -1257,37 +1373,37 @@ const MapaInterativo = ({
 	}
 
 	return (
-		<div className="w-full h-screen flex flex-col font-sans select-none relative overflow-hidden bg-gray-100">
+		<div className="w-full flex flex-col font-sans select-none relative overflow-hidden bg-[#e9e4d2]" style={{ height: "100dvh" }}>
 			{/* MODAL: MINHAS ROTAS SALVAS */}
 			{modalRotasSalvasAberto && (
 				<div
 					style={{ zIndex: 3000 }}
-					className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-					<div className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-6 shadow-2xl transition-all max-h-[85vh] flex flex-col">
+					className="fixed inset-0 bg-[#04303f]/70 flex items-end sm:items-center justify-center p-0 sm:p-4">
+					<div className="nc-folha w-full sm:max-w-md p-6 transition-all max-h-[92dvh] flex flex-col">
 						<div className="flex justify-between items-center pb-3 border-b">
 							<div className="flex items-center gap-2">
-								<span className="text-2xl">⭐</span>
+								<span className="w-10 h-10 rounded-xl bg-[#d8f651] border-[1.5px] border-[#04303f] text-[#04303f] flex items-center justify-center"><IconeEstrela size={20} /></span>
 								<div>
-									<h3 className="font-black text-gray-900 text-base leading-tight">
+									<h3 className="font-black text-[#04303f] text-base leading-tight">
 										Minhas Rotas Salvas
 									</h3>
-									<p className="text-[11px] text-gray-500">{usuario?.email}</p>
+									<p className="text-[11px] text-[#5d6b60]">{usuario?.email}</p>
 								</div>
 							</div>
 							<button
 								onClick={() => setModalRotasSalvasAberto(false)}
-								className="text-gray-400 hover:text-gray-600 font-bold">
-								✕
+								className="text-[#8a958c] hover:text-[#5d6b60] font-bold">
+								<IconeFechar size={17} />
 							</button>
 						</div>
 
-						<div className="flex-1 overflow-y-auto divide-y divide-gray-100 my-3 space-y-2">
+						<div className="flex-1 overflow-y-auto divide-y divide-[#f6f1e3] my-3 space-y-2">
 							{minhasRotas.length === 0 ? (
-								<div className="text-center py-8 text-gray-500 text-xs">
-									<span className="text-3xl block mb-2">🚗</span>
+								<div className="text-center py-8 text-[#5d6b60] text-xs">
+									<span className="mx-auto mb-2 w-11 h-11 rounded-xl bg-[#f6f1e3] border-[1.5px] border-[#ddd3ba] text-[#0b7a6b] flex items-center justify-center"><IconeRotas size={22} /></span>
 									Você ainda não salvou nenhuma rota.
 									<br />
-									Trace uma rota e clique em <strong>"⭐ Salvar Rota"</strong>!
+									Trace uma rota e toque em <strong>Salvar rota</strong>.
 								</div>
 							) : (
 								minhasRotas.map((r) => {
@@ -1304,41 +1420,41 @@ const MapaInterativo = ({
 										<div
 											key={r.id}
 											onClick={() => handleCarregarRotaSalva(r)}
-											className="p-3 bg-gray-50 hover:bg-indigo-50 border border-gray-200 hover:border-indigo-300 rounded-xl cursor-pointer transition flex justify-between items-center">
+											className="p-3 bg-[#fffdf4] hover:bg-[#f6f1e3] border border-[#ddd3ba] hover:border-[#ddd3ba] rounded-xl cursor-pointer transition flex justify-between items-center">
 											<div className="min-w-0 flex-1 pr-2">
-												<h4 className="font-bold text-gray-900 text-xs flex items-center gap-1.5">
-													<span>🚗</span> {r.nome}
+												<h4 className="font-bold text-[#04303f] text-xs flex items-center gap-1.5">
+													<IconeRotas size={15} className="text-[#0b7a6b] shrink-0" /> {r.nome}
 												</h4>
-												<p className="text-[11px] text-gray-500 truncate mt-0.5">
+												<p className="text-[11px] text-[#5d6b60] truncate mt-0.5">
 													De: {r.origem_nome}
 												</p>
-												<p className="text-[11px] text-gray-500 truncate">
+												<p className="text-[11px] text-[#5d6b60] truncate">
 													Para: {r.destino_nome}
 												</p>
 												<div className="mt-1 flex items-center gap-2 text-[10px]">
 													<span
 														className={`px-2 py-0.5 rounded font-bold ${
 															bloqueada
-																? "bg-red-100 text-red-800"
+																? "bg-[#fbe9e6] text-[#b42318]"
 																: tempoCorte !== null && tempoCorte <= 24
-																	? "bg-orange-100 text-orange-900"
-																	: "bg-green-100 text-green-800"
+																	? "bg-[#fdeadd] text-[#bc4309]"
+																	: "bg-[#e0efe7] text-[#177245]"
 														}`}>
 														{bloqueada
-															? "⛔ INUNDADA"
+															? "INUNDADA"
 															: tempoCorte !== null
-																? `⚠️ Corte em ~${tempoCorte}h (+${margem}m)`
-																: `✅ LIVRE (+${margem}m)`}
+																? `Corte em ~${tempoCorte}h (+${margem} m)`
+																: `LIVRE (+${margem} m)`}
 													</span>
-													<span className="text-gray-400 font-mono">
+													<span className="text-[#8a958c] font-mono">
 														{r.distancia} km
 													</span>
 												</div>
 											</div>
 											<button
 												onClick={(e) => handleExcluirRota(r.id, e)}
-												className="text-gray-400 hover:text-red-600 p-2 text-sm">
-												🗑️
+												className="text-[#8a958c] hover:text-[#b42318] p-2 text-sm">
+												<IconeLixeira size={15} />
 											</button>
 										</div>
 									);
@@ -1348,7 +1464,7 @@ const MapaInterativo = ({
 
 						<button
 							onClick={() => setModalRotasSalvasAberto(false)}
-							className="w-full bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold py-2.5 rounded-xl text-xs">
+							className="w-full bg-[#f6f1e3] hover:bg-[#ddd3ba] text-[#17251f] font-bold py-2.5 rounded-xl text-xs">
 							Fechar
 						</button>
 					</div>
@@ -1359,24 +1475,24 @@ const MapaInterativo = ({
 			{modalPerfilAberto && usuario && (
 				<div
 					style={{ zIndex: 3000 }}
-					className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
-					<div className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-6 shadow-2xl transition-all">
-						<div className="flex justify-between items-center pb-3 border-b border-gray-100">
+					className="fixed inset-0 bg-[#04303f]/70 flex items-end sm:items-center justify-center p-0 sm:p-4">
+					<div className="nc-folha w-full sm:max-w-md p-6 transition-all max-h-[92dvh] overflow-y-auto overscroll-contain">
+						<div className="flex justify-between items-center pb-3 border-b border-[#f6f1e3]">
 							<div className="flex items-center gap-3">
-								<div className="w-11 h-11 rounded-full bg-blue-600 text-white flex items-center justify-center text-lg font-bold shadow-md">
+								<div className="w-11 h-11 rounded-full bg-[#0b7a6b] text-white flex items-center justify-center text-lg font-bold shadow-md">
 									{usuario.nome ? usuario.nome.charAt(0).toUpperCase() : "U"}
 								</div>
 								<div>
-									<h3 className="font-bold text-gray-900 text-base leading-tight">
+									<h3 className="font-bold text-[#04303f] text-base leading-tight">
 										{usuario.nome || "Minha Conta"}
 									</h3>
-									<p className="text-xs text-gray-500">{usuario.email}</p>
+									<p className="text-xs text-[#5d6b60]">{usuario.email}</p>
 								</div>
 							</div>
 							<button
 								onClick={() => setModalPerfilAberto(false)}
-								className="text-gray-400 hover:text-gray-600 text-lg font-bold p-1">
-								✕
+								className="text-[#8a958c] hover:text-[#5d6b60] text-lg font-bold p-1">
+								<IconeFechar size={17} />
 							</button>
 						</div>
 
@@ -1387,23 +1503,23 @@ const MapaInterativo = ({
 									setModalPerfilAberto(false);
 									setModalCasaAberto(true);
 								}}
-								className="p-3.5 bg-gray-50 hover:bg-blue-50 border border-gray-200 rounded-2xl flex items-center justify-between cursor-pointer transition">
+								className="p-3.5 bg-[#fffdf4] hover:bg-[#eef6f1] border border-[#ddd3ba] rounded-2xl flex items-center justify-between cursor-pointer transition">
 								<div className="flex items-center gap-3">
-									<span className="text-2xl">🏠</span>
+									<span className="w-10 h-10 rounded-xl bg-[#d8f651] border-[1.5px] border-[#04303f] text-[#04303f] flex items-center justify-center shrink-0"><IconeCasa size={20} /></span>
 									<div>
-										<p className="text-xs font-bold text-gray-900">
+										<p className="text-xs font-bold text-[#04303f]">
 											{usuario.residencia
 												? "Configuração da Minha Casa"
 												: "Cadastrar Minha Residência"}
 										</p>
-										<p className="text-[11px] text-gray-500">
+										<p className="text-[11px] text-[#5d6b60]">
 											{usuario.residencia
 												? `${usuario.residencia.endereco || "Casa"} • Cota: ${usuario.residencia.cota}m`
 												: "Monitore a altitude do seu terreno"}
 										</p>
 									</div>
 								</div>
-								<span className="text-gray-400 text-sm">➔</span>
+								<IconeChevronDireita size={16} className="text-[#5d6b60] shrink-0" />
 							</div>
 
 							{/* Minhas Rotas Salvas */}
@@ -1412,34 +1528,34 @@ const MapaInterativo = ({
 									setModalPerfilAberto(false);
 									setModalRotasSalvasAberto(true);
 								}}
-								className="p-3.5 bg-gray-50 hover:bg-amber-50 border border-gray-200 rounded-2xl flex items-center justify-between cursor-pointer transition">
+								className="p-3.5 bg-[#fffdf4] hover:bg-[#fff7e0] border border-[#ddd3ba] rounded-2xl flex items-center justify-between cursor-pointer transition">
 								<div className="flex items-center gap-3">
-									<span className="text-2xl">⭐</span>
+									<span className="w-10 h-10 rounded-xl bg-[#d8f651] border-[1.5px] border-[#04303f] text-[#04303f] flex items-center justify-center"><IconeEstrela size={20} /></span>
 									<div>
-										<p className="text-xs font-bold text-gray-900">
+										<p className="text-xs font-bold text-[#04303f]">
 											Minhas Rotas Salvas
 										</p>
-										<p className="text-[11px] text-gray-500">
+										<p className="text-[11px] text-[#5d6b60]">
 											{minhasRotas.length > 0
-												? `${minhasRotas.length} rotas monitoradas`
+												? `${minhasRotas.length} rotas salvas`
 												: "Nenhuma rota salva ainda"}
 										</p>
 									</div>
 								</div>
-								<span className="text-gray-400 text-sm">➔</span>
+								<IconeChevronDireita size={16} className="text-[#5d6b60] shrink-0" />
 							</div>
 
 							{/* Notificações Push */}
 							<div
 								onClick={ativarNotificacoesPush}
-								className="p-3.5 bg-gray-50 hover:bg-emerald-50 border border-gray-200 rounded-2xl flex items-center justify-between cursor-pointer transition">
+								className="p-3.5 bg-[#fffdf4] hover:bg-[#eef6f1] border border-[#ddd3ba] rounded-2xl flex items-center justify-between cursor-pointer transition">
 								<div className="flex items-center gap-3">
-									<span className="text-2xl">🔔</span>
+									<span className="w-10 h-10 rounded-xl bg-[#d8f651] border-[1.5px] border-[#04303f] text-[#04303f] flex items-center justify-center shrink-0"><IconeSino size={20} /></span>
 									<div>
-										<p className="text-xs font-bold text-gray-900">
+										<p className="text-xs font-bold text-[#04303f]">
 											Notificações Push no Celular
 										</p>
-										<p className="text-[11px] text-gray-500">
+										<p className="text-[11px] text-[#5d6b60]">
 											{permissaoPush === "granted"
 												? "Ativadas com sucesso"
 												: "Clique para permitir avisos"}
@@ -1449,8 +1565,8 @@ const MapaInterativo = ({
 								<span
 									className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
 										permissaoPush === "granted"
-											? "bg-emerald-100 text-emerald-800"
-											: "bg-amber-100 text-amber-800"
+											? "bg-[#e0efe7] text-[#177245]"
+											: "bg-[#fff3d6] text-[#a85b06]"
 									}`}>
 									{permissaoPush === "granted" ? "Ativo" : "Ativar"}
 								</span>
@@ -1463,7 +1579,7 @@ const MapaInterativo = ({
 								handleLogout();
 								setModalPerfilAberto(false);
 							}}
-							className="w-full bg-red-50 hover:bg-red-100 text-red-600 font-bold py-2.5 rounded-xl text-xs transition border border-red-200">
+							className="w-full bg-[#fdf0ee] hover:bg-[#fbe9e6] text-[#b42318] font-bold py-2.5 rounded-xl text-xs transition border border-[#f0c4bd]">
 							Desconectar da Conta
 						</button>
 					</div>
@@ -1484,37 +1600,37 @@ const MapaInterativo = ({
 			{modalCasaAberto && (
 				<div
 					style={{ zIndex: 3000 }}
-					className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
-					<div className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-6 shadow-2xl transition-all">
-						<div className="flex justify-between items-center pb-3 border-b border-slate-100">
+					className="fixed inset-0 bg-[#04303f]/70 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
+					<div className="nc-folha w-full sm:max-w-md p-6 transition-all max-h-[92dvh] overflow-y-auto overscroll-contain">
+						<div className="flex justify-between items-center pb-3 border-b border-[#f6f1e3]">
 							<div>
-								<h3 className="font-semibold text-slate-900 text-base leading-tight">
-									Residência Monitorada
+								<h3 className="font-semibold text-[#04303f] text-base leading-tight">
+									Minha casa
 								</h3>
-								<p className="text-xs text-slate-500 mt-0.5">{usuario?.email}</p>
+								<p className="text-xs text-[#5d6b60] mt-0.5">{usuario?.email}</p>
 							</div>
 							<button
 								onClick={() => setModalCasaAberto(false)}
-								className="w-8 h-8 rounded-full flex items-center justify-center text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
-								✕
+								className="w-8 h-8 rounded-full flex items-center justify-center text-[#8a958c] hover:text-[#5d6b60] hover:bg-[#f6f1e3] transition">
+								<IconeFechar size={17} />
 							</button>
 						</div>
 
 						{/* BOTÃO TESTAR NOTIFICAÇÃO NO CELULAR */}
 						{usuario?.residencia && (
-							<div className="my-3 p-3 bg-slate-50 border border-slate-200 rounded-xl flex items-center justify-between gap-2">
+							<div className="my-3 p-3 bg-[#fffdf4] border border-[#ddd3ba] rounded-xl flex items-center justify-between gap-2">
 								<div>
-									<p className="font-semibold text-slate-900 text-xs">
-										Alertas Hidrológicos Ativos
+									<p className="font-semibold text-[#04303f] text-xs">
+										Alerta no celular: em preparação
 									</p>
-									<p className="text-[11px] text-slate-500">
+									<p className="text-[11px] text-[#5d6b60]">
 										Teste o aviso sonoro e push no seu aparelho
 									</p>
 								</div>
 								<button
 									type="button"
 									onClick={testarNotificacaoEmergencia}
-									className="bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow-sm transition active:scale-95 whitespace-nowrap">
+									className="bg-[#04303f] hover:bg-[#17251f] text-white text-xs font-semibold px-3 py-1.5 rounded-lg shadow-sm transition active:scale-95 whitespace-nowrap">
 									Testar Alerta
 								</button>
 							</div>
@@ -1524,11 +1640,11 @@ const MapaInterativo = ({
 							{/* CAMPO CEP COM AUTO-PREENCHIMENTO */}
 							<div>
 								<div className="flex items-center justify-between mb-1">
-									<label className="text-xs font-medium text-slate-700 block">
+									<label className="text-xs font-medium text-[#17251f] block">
 										CEP (Opcional)
 									</label>
 									{buscandoCep && (
-										<span className="text-[11px] text-slate-500 animate-pulse">
+										<span className="text-[11px] text-[#5d6b60] animate-pulse">
 											Buscando logradouro...
 										</span>
 									)}
@@ -1540,14 +1656,14 @@ const MapaInterativo = ({
 										placeholder="95900-000"
 										value={casaCep}
 										onChange={(e) => handleBuscarCep(e.target.value)}
-										className="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-slate-900 outline-none transition"
+										className="w-full text-xs p-2.5 bg-[#fffdf4] border border-[#ddd3ba] rounded-xl focus:bg-white focus:border-[#04303f] outline-none transition"
 									/>
 								</div>
 							</div>
 
 							{/* CAMPO RUA / ENDEREÇO */}
 							<div className="relative">
-								<label className="text-xs font-medium text-slate-700 mb-1 block">
+								<label className="text-xs font-medium text-[#17251f] mb-1 block">
 									Logradouro / Rua
 								</label>
 								<div className="flex gap-2">
@@ -1559,7 +1675,7 @@ const MapaInterativo = ({
 											setCasaEndereco(e.target.value);
 											buscarDestinos(e.target.value, setSugestoesCasa);
 										}}
-										className="flex-1 text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-slate-900 outline-none transition"
+										className="flex-1 text-xs p-2.5 bg-[#fffdf4] border border-[#ddd3ba] rounded-xl focus:bg-white focus:border-[#04303f] outline-none transition"
 										required
 									/>
 									<button
@@ -1568,20 +1684,20 @@ const MapaInterativo = ({
 											setModoSelecao("casa");
 											setModalCasaAberto(false);
 										}}
-										className="bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-800 text-xs px-3 py-2 rounded-xl font-medium transition active:scale-95 shadow-sm whitespace-nowrap">
+										className="bg-[#f6f1e3] hover:bg-[#ddd3ba] border border-[#ddd3ba] text-[#17251f] text-xs px-3 py-2 rounded-xl font-medium transition active:scale-95 shadow-sm whitespace-nowrap">
 										No Mapa
 									</button>
 								</div>
 
 								{sugestoesCasa.length > 0 && (
-									<div className="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-50 overflow-hidden divide-y divide-slate-100 max-h-52 overflow-y-auto">
-										<div className="p-2 bg-slate-50 flex items-center justify-between text-xs text-slate-500 font-medium border-b border-slate-100">
+									<div className="absolute left-0 right-0 top-full mt-1 bg-white border border-[#ddd3ba] rounded-xl shadow-xl z-50 overflow-hidden divide-y divide-[#f6f1e3] max-h-52 overflow-y-auto">
+										<div className="p-2 bg-[#fffdf4] flex items-center justify-between text-xs text-[#5d6b60] font-medium border-b border-[#f6f1e3]">
 											<span>Endereços sugeridos</span>
 											<button
 												type="button"
 												onClick={() => setSugestoesCasa([])}
-												className="text-slate-400 hover:text-slate-700 px-1">
-												✕
+												className="text-[#8a958c] hover:text-[#17251f] px-1">
+												<IconeFechar size={17} />
 											</button>
 										</div>
 										{sugestoesCasa.map((s, idx) => (
@@ -1592,17 +1708,17 @@ const MapaInterativo = ({
 													setCasaCoords(s.coords);
 													setSugestoesCasa([]);
 												}}
-												className="text-xs p-2.5 hover:bg-slate-50 cursor-pointer flex items-center justify-between gap-2">
+												className="text-xs p-2.5 hover:bg-[#fffdf4] cursor-pointer flex items-center justify-between gap-2">
 												<div className="min-w-0 flex-1">
-													<p className="font-semibold text-slate-900 truncate">
+													<p className="font-semibold text-[#04303f] truncate">
 														{s.nome}
 													</p>
-													<p className="text-[10px] text-slate-500 truncate">
+													<p className="text-[10px] text-[#5d6b60] truncate">
 														{s.detalhe}
 													</p>
 												</div>
 												{s.cota && (
-													<span className="text-[11px] bg-slate-100 text-slate-800 font-bold px-2 py-0.5 rounded-lg border border-slate-200">
+													<span className="text-[11px] bg-[#f6f1e3] text-[#17251f] font-bold px-2 py-0.5 rounded-lg border border-[#ddd3ba]">
 														{s.cota.toFixed(1)} m
 													</span>
 												)}
@@ -1614,7 +1730,7 @@ const MapaInterativo = ({
 
 							<div className="flex gap-2">
 								<div className="w-1/3">
-									<label className="text-xs font-medium text-slate-700 mb-1 block">
+									<label className="text-xs font-medium text-[#17251f] mb-1 block">
 										Número
 									</label>
 									<input
@@ -1622,11 +1738,11 @@ const MapaInterativo = ({
 										placeholder="Ex: 145"
 										value={casaNumero}
 										onChange={(e) => setCasaNumero(e.target.value)}
-										className="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-slate-900 outline-none transition"
+										className="w-full text-xs p-2.5 bg-[#fffdf4] border border-[#ddd3ba] rounded-xl focus:bg-white focus:border-[#04303f] outline-none transition"
 									/>
 								</div>
 								<div className="flex-1">
-									<label className="text-xs font-medium text-slate-700 mb-1 block">
+									<label className="text-xs font-medium text-[#17251f] mb-1 block">
 										Bairro
 									</label>
 									<input
@@ -1634,7 +1750,7 @@ const MapaInterativo = ({
 										placeholder="Ex: Carneiros, Centro..."
 										value={casaBairro}
 										onChange={(e) => setCasaBairro(e.target.value)}
-										className="w-full text-xs p-2.5 bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-slate-900 outline-none transition"
+										className="w-full text-xs p-2.5 bg-[#fffdf4] border border-[#ddd3ba] rounded-xl focus:bg-white focus:border-[#04303f] outline-none transition"
 									/>
 								</div>
 							</div>
@@ -1642,7 +1758,7 @@ const MapaInterativo = ({
 							<button
 								type="submit"
 								disabled={salvandoCasa}
-								className="w-full bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2.5 rounded-xl text-xs shadow-sm transition active:scale-98">
+								className="w-full bg-[#04303f] hover:bg-[#17251f] text-white font-semibold py-2.5 rounded-xl text-xs shadow-sm transition active:scale-98">
 								{salvandoCasa
 									? "Calculando altitude do terreno..."
 									: "Salvar Residência"}
@@ -1652,247 +1768,28 @@ const MapaInterativo = ({
 				</div>
 			)}
 
-			{/* PAINEL DE ROTA MOBILE / DESKTOP (SUBSTITUÍDO PELA BOTTOM SHEET) */}
-			{false && painelRotaAberto && (
-				<div
-					style={{ zIndex: 2000 }}
-					className="fixed inset-x-0 bottom-0 sm:bottom-auto sm:right-auto sm:top-20 sm:left-4 sm:w-96 bg-white rounded-t-3xl sm:rounded-2xl shadow-2xl border border-gray-200 p-5 max-h-[85vh] overflow-y-auto transition-all">
-					<div className="flex justify-between items-center mb-3 border-b pb-2">
-						<h3 className="font-bold text-gray-900 flex items-center gap-1.5 text-sm">
-							🚗 Rota Anti-Enchente (Lajeado)
-						</h3>
-						<button
-							onClick={() => setPainelRotaAberto(false)}
-							className="text-gray-400 hover:text-gray-600 font-bold p-1">
-							✕
-						</button>
-					</div>
-
-					<div className="space-y-3">
-						{/* Atalhos Rápidos: GPS e Residência */}
-						<div className="flex gap-1.5 pb-0.5">
-							<button
-								onClick={() => capturarLocalizacaoAtual(true)}
-								disabled={obtendoGPS}
-								className="flex-1 bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-900 text-[11px] font-bold py-1.5 px-2 rounded-lg flex items-center justify-center gap-1.5 transition active:scale-95 shadow-xs cursor-pointer">
-								<span>{obtendoGPS ? "🛰️ Localizando..." : "📍 Minha Posição Atual (GPS)"}</span>
-							</button>
-
-							{usuario?.residencia?.coords && (
-								<button
-									onClick={() => {
-										setPontoDestino(usuario.residencia.coords);
-										setTextoDestino(
-											`Minha Casa (${usuario.residencia.endereco})`,
-										);
-									}}
-									className="bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-[11px] font-bold py-1.5 px-2.5 rounded-lg flex items-center justify-center gap-1 transition active:scale-95 shadow-xs cursor-pointer">
-									🏁 Ir p/ Casa
-								</button>
-							)}
-						</div>
-
-						{/* PONTO A */}
-						<div className="relative">
-							<label className="text-[11px] font-semibold text-gray-600 flex items-center gap-1 mb-1">
-								<span className="w-2 h-2 rounded-full bg-green-600 inline-block"></span>{" "}
-								Partida (A)
-							</label>
-							<div className="flex gap-1.5">
-								<input
-									type="text"
-									placeholder="Ex: Madre Bárbara, Bento Gonçalves, Univates..."
-									value={textoOrigem}
-									onChange={(e) => {
-										setTextoOrigem(e.target.value);
-										buscarDestinos(e.target.value, setSugestoesOrigem);
-									}}
-									className="flex-1 text-xs p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:outline-none"
-								/>
-								<button
-									onClick={() => setModoSelecao("origem")}
-									className={`text-[11px] px-2.5 py-1.5 rounded-lg border font-semibold ${modoSelecao === "origem" ? "bg-green-600 text-white" : "bg-gray-100 text-gray-700"}`}>
-									🎯 No Mapa
-								</button>
-							</div>
-
-							{sugestoesOrigem.length > 0 && (
-								<div className="absolute left-0 right-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-2xl z-50 divide-y divide-gray-100 max-h-52 overflow-y-auto">
-									{sugestoesOrigem.map((s, idx) => (
-										<div
-											key={idx}
-											onClick={() => {
-												setPontoOrigem(s.coords);
-												setTextoOrigem(s.nome);
-												setSugestoesOrigem([]);
-											}}
-											className="text-xs p-2.5 hover:bg-green-50 cursor-pointer flex items-center gap-2">
-											<span>
-												{s.tipo === "hospital"
-													? "🏥"
-													: s.tipo === "escola"
-														? "🎓"
-														: s.tipo === "rua"
-															? "📍"
-															: "🏢"}
-											</span>
-											<div className="min-w-0 flex-1">
-												<p className="font-bold text-gray-900 truncate">
-													{s.nome}
-												</p>
-												<p className="text-[10px] text-gray-500 truncate">
-													{s.detalhe}
-												</p>
-											</div>
-										</div>
-									))}
-								</div>
-							)}
-						</div>
-
-						{/* PONTO B */}
-						<div className="relative">
-							<label className="text-[11px] font-semibold text-gray-600 flex items-center gap-1 mb-1">
-								<span className="w-2 h-2 rounded-full bg-red-600 inline-block"></span>{" "}
-								Destino (B)
-							</label>
-							<div className="flex gap-1.5">
-								<input
-									type="text"
-									placeholder="Ex: Madre Bárbara, Alfonso Haas, HBB..."
-									value={textoDestino}
-									onChange={(e) => {
-										setTextoDestino(e.target.value);
-										buscarDestinos(e.target.value, setSugestoesDestino);
-									}}
-									className="flex-1 text-xs p-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:outline-none"
-								/>
-								<button
-									onClick={() => setModoSelecao("destino")}
-									className={`text-[11px] px-2.5 py-1.5 rounded-lg border font-semibold ${modoSelecao === "destino" ? "bg-red-600 text-white" : "bg-gray-100 text-gray-700"}`}>
-									🎯 No Mapa
-								</button>
-							</div>
-
-							{sugestoesDestino.length > 0 && (
-								<div className="absolute left-0 right-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-2xl z-50 divide-y divide-gray-100 max-h-52 overflow-y-auto">
-									{sugestoesDestino.map((s, idx) => (
-										<div
-											key={idx}
-											onClick={() => {
-												setPontoDestino(s.coords);
-												setTextoDestino(s.nome);
-												setSugestoesDestino([]);
-											}}
-											className="text-xs p-2.5 hover:bg-red-50 cursor-pointer flex items-center gap-2">
-											<span>
-												{s.tipo === "hospital"
-													? "🏥"
-													: s.tipo === "escola"
-														? "🎓"
-														: s.tipo === "rua"
-															? "📍"
-															: "🏢"}
-											</span>
-											<div className="min-w-0 flex-1">
-												<p className="font-bold text-gray-900 truncate">
-													{s.nome}
-												</p>
-												<p className="text-[10px] text-gray-500 truncate">
-													{s.detalhe}
-												</p>
-											</div>
-										</div>
-									))}
-								</div>
-							)}
-						</div>
-
-						<button
-							onClick={gerarRotaAntiEnchente}
-							disabled={calculandoRota || !pontoOrigem || !pontoDestino}
-							className={`w-full py-2.5 rounded-xl font-bold text-xs flex items-center justify-center gap-2 shadow-md transition ${
-								calculandoRota || !pontoOrigem || !pontoDestino
-									? "bg-gray-300 text-gray-500 cursor-not-allowed"
-									: "bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white"
-							}`}>
-							{calculandoRota
-								? "⏳ Calculando rota..."
-								: "🚀 Gerar Rota Anti-Enchente"}
-						</button>
-
-						{dadosRota && (
-							<div className="mt-2 p-2.5 bg-gray-50 rounded-xl border border-gray-200 space-y-2 text-xs">
-								<div className="flex justify-between">
-									<span className="text-gray-500">
-										Distância: <strong>{dadosRota.distancia} km</strong>
-									</span>
-									<span className="text-gray-500">
-										Tempo: <strong>{dadosRota.tempo} min</strong>
-									</span>
-								</div>
-
-								<div
-									className={`p-1.5 rounded-lg font-bold text-center text-[11px] ${
-										dadosRota.segura
-											? "bg-green-100 text-green-800"
-											: "bg-red-100 text-red-800"
-									}`}>
-									{rotuloRota(dadosRota)}
-								</div>
-								{(dadosRota.avisos || []).map((aviso, idx) => (
-									<p key={idx} className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1.5">{aviso}</p>
-								))}
-
-								<button
-									onClick={handleSalvarRotaAtual}
-									className="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-1.5 rounded-lg text-xs flex items-center justify-center gap-1.5 shadow-sm transition">
-									⭐ Salvar Rota nos Meus Alertas
-								</button>
-								<button
-									onClick={limparRotaAtual}
-									className="w-full bg-red-50 hover:bg-red-100 text-red-600 border border-red-200 font-bold py-1.5 rounded-lg text-xs flex items-center justify-center gap-1.5 shadow-sm transition active:scale-95">
-									🗑️ Apagar / Limpar Rota do Mapa
-								</button>
-
-								<div className="flex gap-2 pt-1">
-									<button
-										onClick={abrirGoogleMaps}
-										className="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 rounded-lg text-xs shadow">
-										🗺️ Google Maps
-									</button>
-									<button
-										onClick={abrirWaze}
-										className="flex-1 bg-purple-600 hover:bg-purple-700 text-white font-bold py-2 rounded-lg text-xs shadow">
-										🚗 Waze
-									</button>
-								</div>
-							</div>
-						)}
-					</div>
-				</div>
-			)}
-
 			{/* DICA DE CLIQUE NO MAPA */}
 			{modoSelecao && (
 				<div
-					style={{ zIndex: 3000 }}
-					className="absolute top-20 left-1/2 transform -translate-x-1/2 bg-gray-900 text-white px-4 py-2 rounded-full shadow-2xl text-xs font-bold flex items-center gap-2 animate-bounce">
-					<span>
-						🎯 Toque no mapa para marcar{" "}
+					style={{ zIndex: 1150, top: `${alturaTopo + 20}px` }}
+					className="absolute left-3 right-3 max-w-md mx-auto bg-[#04303f] text-white px-4 py-2.5 rounded-2xl border-[1.5px] border-[#04303f] shadow-[3px_3px_0_rgba(4,48,63,.5)] text-[13px] font-bold flex items-center justify-between gap-2">
+					<span className="flex items-center gap-2 min-w-0">
+						<IconePin size={17} className="text-[#d8f651] shrink-0" />
+						Toque no mapa para marcar{" "}
 						{modoSelecao === "casa"
-							? "o lote exato da sua Casa 🏠"
+							? "o lote exato da sua casa"
 							: modoSelecao === "origem"
-								? "o Ponto A"
-								: "o Ponto B"}
+								? "o ponto A"
+								: "o ponto B"}
 					</span>
 					<button
 						onClick={() => {
 							setModoSelecao(null);
 							if (modoSelecao === "casa") setModalCasaAberto(true);
 						}}
-						className="ml-1 bg-gray-700 px-1.5 py-0.5 rounded-full text-[10px]">
-						✕
+						aria-label="Cancelar marcação"
+						className="shrink-0 w-8 h-8 flex items-center justify-center rounded-lg bg-white/15">
+						<IconeFechar size={15} />
 					</button>
 				</div>
 			)}
@@ -1901,16 +1798,6 @@ const MapaInterativo = ({
 			<div className="flex-1 w-full relative z-0">
 				{/* COMPONENTES MODULARES MOBILE DA FOTO */}
 
-				{dadosRota && (
-					<div className="absolute top-4 right-14 z-[999]">
-						<button
-							onClick={limparRotaAtual}
-							title="Remover rota ativa do mapa"
-							className="bg-white/95 hover:bg-red-50 text-red-600 hover:text-red-700 font-bold px-3 py-1.5 rounded-xl shadow-lg border border-red-200 text-xs flex items-center gap-1.5 transition active:scale-95">
-							<span>🗑️</span><span>Limpar Rota</span>
-						</button>
-					</div>
-				)}
 
 				<MapContainer zoomControl={false}
 					ref={mapRef}
@@ -1925,27 +1812,29 @@ const MapaInterativo = ({
 						onPontoSelecionado={selecionarPontoNoMapa}
 					/>
 
-					<LayersControl position="topright">
-						<LayersControl.BaseLayer checked name="🗺️ Mapa de Ruas">
-							<TileLayer
-								url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-								attribution="&copy; OSM"
-								maxZoom={19}
-							/>
-						</LayersControl.BaseLayer>
-						<LayersControl.BaseLayer name="🏔️ Topografia">
-							<TileLayer
-								url="https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png"
-								attribution="&copy; OpenTopoMap"
-								maxZoom={17}
-							/>
-						</LayersControl.BaseLayer>
-					</LayersControl>
+					{/* Camada base escolhida na legenda (sem controle solto do Leaflet) */}
+					{camadaBase === "topografia" ? (
+						<TileLayer
+							key="topografia"
+							url="https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png"
+							attribution="&copy; OpenStreetMap, SRTM · OpenTopoMap (CC-BY-SA)"
+							maxZoom={17}
+						/>
+					) : (
+						<TileLayer
+							key="ruas"
+							url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+							attribution="&copy; OpenStreetMap"
+							maxZoom={19}
+						/>
+					)}
 
 					{/* Ruas (Camada Canvas Imperativa com Atualização Diferencial Zero-Lag) */}
 					<CamadaRuasOtimizada
 						segmentosBase={segmentosBase}
 						nivelAtivo={nivelAtivo}
+						toqueAtivo={!modoSelecao}
+						alturaTopo={alturaTopo}
 					/>
 
 					{/* ROTA NAVEGÁVEL DE CARRO (ROXO VIBRANTE DE ALTO CONTRASTE) */}
@@ -1956,12 +1845,12 @@ const MapaInterativo = ({
 								{/* Contorno escuro para destacar sobre qualquer fundo */}
 								<Polyline
 									positions={dadosRota.coordsCarro}
-									pathOptions={{ color: "#1e3a8a", weight: 8, opacity: 0.6 }}
+									pathOptions={{ color: "#04303f", weight: 9, opacity: 0.55 }}
 								/>
 								{/* Linha principal violeta */}
 								<Polyline
 									positions={dadosRota.coordsCarro}
-									pathOptions={{ color: "#2563eb", weight: 5, opacity: 1.0 }}
+									pathOptions={{ color: "#0b7a6b", weight: 5, opacity: 1.0 }}
 								/>
 							</>
 						)}
@@ -1973,7 +1862,7 @@ const MapaInterativo = ({
 							<Polyline
 								positions={dadosRota.coordsBloqueado}
 								pathOptions={{
-									color: "#dc2626",
+									color: "#b42318",
 									weight: 5,
 									opacity: 0.9,
 									dashArray: "8, 12",
@@ -1988,28 +1877,28 @@ const MapaInterativo = ({
 							icon={L.divIcon({
 								className: "custom-stop-marker",
 								html: `
-              <div style="background-color: #dc2626; color: white; border-radius: 9999px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; font-size: 16px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.4); border: 2px solid white; cursor: pointer;">
-                🛑
+              <div style="background-color: #b42318; color: white; border-radius: 9999px; width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; font-size: 17px; font-weight: 800; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.4); border: 2px solid white; cursor: pointer;">
+                ×
               </div>
             `,
 								iconSize: [32, 32],
 								iconAnchor: [16, 16],
 							})}>
-							<Popup>
+							<Popup autoPanPaddingTopLeft={[16, alturaTopo + 24]} autoPanPaddingBottomRight={[16, 230]}>
 								<div style={{ textAlign: "center", minWidth: "180px" }}>
 									<div
 										style={{
 											fontWeight: "bold",
-											color: "#dc2626",
+											color: "#b42318",
 											fontSize: "13px",
 										}}>
-										🛑 LIMITE DE ACESSO DE CARRO
+										LIMITE DE ACESSO DE CARRO
 									</div>
 									<p
 										style={{
 											margin: "6px 0 0",
 											fontSize: "12px",
-											color: "#4b5563",
+											color: "#5d6b60",
 										}}>
 										A partir deste ponto a via encontra-se{" "}
 										<strong>submersa ou intransponível</strong>.
@@ -2022,12 +1911,12 @@ const MapaInterativo = ({
 					{/* Marcador da Localização GPS Atual do Usuário */}
 					{localizacaoGPS && (
 						<Marker position={localizacaoGPS} icon={iconeUsuarioGPS}>
-							<Popup>
+							<Popup autoPanPaddingTopLeft={[16, alturaTopo + 24]} autoPanPaddingBottomRight={[16, 230]}>
 								<div className="text-xs p-1 font-sans">
-									<h4 className="font-bold text-blue-700 text-sm flex items-center gap-1">
-										📍 Você está aqui
+									<h4 className="font-bold text-[#0b7a6b] text-sm flex items-center gap-1">
+										Você está aqui
 									</h4>
-									<p className="text-gray-500 text-[11px] mt-0.5">
+									<p className="text-[#5d6b60] text-[11px] mt-0.5">
 										Posição obtida pelo GPS do seu dispositivo.
 									</p>
 									<button
@@ -2036,7 +1925,7 @@ const MapaInterativo = ({
 											setTextoOrigem("Minha Posição Atual (GPS)");
 											setPainelRotaAberto(true);
 										}}
-										className="mt-2 w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-1 px-2 rounded text-[11px] transition shadow-xs cursor-pointer">
+										className="mt-2 w-full bg-[#0b7a6b] hover:bg-[#0b7a6b] text-white font-bold py-1 px-2 rounded text-[11px] transition shadow-xs cursor-pointer">
 										Traçar Rota a Partir Daqui
 									</button>
 								</div>
@@ -2065,34 +1954,34 @@ const MapaInterativo = ({
 									}
 								},
 							}}>
-							<Popup>
+							<Popup autoPanPaddingTopLeft={[16, alturaTopo + 24]} autoPanPaddingBottomRight={[16, 230]}>
 								<div className="text-xs p-1 font-sans min-w-[200px]">
-									<h4 className="font-bold text-gray-900 text-sm">
-										🏠 {usuario.residencia.endereco || "Minha Residência"}
+									<h4 className="font-bold text-[#04303f] text-sm">
+										{usuario.residencia.endereco || "Minha residência"}
 									</h4>
 									{usuario.residencia.bairro && (
-										<p className="text-gray-500">{usuario.residencia.bairro}</p>
+										<p className="text-[#5d6b60]">{usuario.residencia.bairro}</p>
 									)}
-									<div className="mt-1.5 pt-1.5 border-t border-gray-100 flex flex-col gap-0.5">
-										<p className="text-gray-700">
+									<div className="mt-1.5 pt-1.5 border-t border-[#f6f1e3] flex flex-col gap-0.5">
+										<p className="text-[#17251f]">
 											Altitude do Solo:{" "}
-											<strong className="text-blue-700">
+											<strong className="text-[#0b7a6b]">
 												{usuario.residencia.cota}m
 											</strong>
 										</p>
-										<p className="text-gray-700">
+										<p className="text-[#17251f]">
 											Situação Atual:{" "}
 											<strong
 												className={
 													margemCasa > 1
-														? "text-emerald-600"
+														? "text-[#177245]"
 														: margemCasa > 0
-															? "text-amber-600"
-															: "text-red-600"
+															? "text-[#a85b06]"
+															: "text-[#b42318]"
 												}>
 												{margemCasa > 0
-													? `🟢 Margem estimada ${formatarMargemFaixa(usuario.residencia.cota, nivelAtivo)}`
-													: `🔴 Submerso por ${Math.abs(margemCasa)}m`}
+													? `Margem estimada ${formatarMargemFaixa(usuario.residencia.cota, nivelAtivo)}`
+													: `Submerso por ${Math.abs(margemCasa)}m`}
 											</strong>
 										</p>
 									</div>
@@ -2114,37 +2003,37 @@ const MapaInterativo = ({
 								key={`pt-interesse-${pt.id}`}
 								position={pt.coords}
 								icon={iconePontoInteresse}>
-								<Popup>
+								<Popup autoPanPaddingTopLeft={[16, alturaTopo + 24]} autoPanPaddingBottomRight={[16, 230]}>
 									<div className="text-xs p-1 font-sans min-w-[200px]">
 										<div className="flex items-center gap-1.5 mb-0.5">
-											<span className="text-base">📍</span>
-											<h4 className="font-bold text-gray-900 text-sm truncate">
+											<IconePin size={16} className="text-[#0b7a6b] shrink-0" />
+											<h4 className="font-bold text-[#04303f] text-sm truncate">
 												{pt.nome}
 											</h4>
 										</div>
-										<p className="text-gray-500 text-[11px] mb-1.5">
+										<p className="text-[#5d6b60] text-[11px] mb-1.5">
 											{pt.endereco}
 										</p>
-										<div className="pt-1.5 border-t border-gray-100 flex flex-col gap-0.5">
-											<p className="text-gray-700">
+										<div className="pt-1.5 border-t border-[#f6f1e3] flex flex-col gap-0.5">
+											<p className="text-[#17251f]">
 												Altitude:{" "}
-												<strong className="text-blue-700">
+												<strong className="text-[#0b7a6b]">
 													{cotaPt.toFixed(1)}m
 												</strong>
 											</p>
-											<p className="text-gray-700">
+											<p className="text-[#17251f]">
 												Situação:{" "}
 												<strong
 													className={
 														margemPt > 1
-															? "text-emerald-600"
+															? "text-[#177245]"
 															: margemPt > 0
-																? "text-amber-600"
-																: "text-red-600"
+																? "text-[#a85b06]"
+																: "text-[#b42318]"
 													}>
 													{margemPt > 0
-														? `🟢 Margem estimada ${formatarMargemFaixa(cotaPt, nivelAtivo)}`
-														: `🔴 Submerso por ${Math.abs(margemPt)}m`}
+														? `Margem estimada ${formatarMargemFaixa(cotaPt, nivelAtivo)}`
+														: `Submerso por ${Math.abs(margemPt)}m`}
 												</strong>
 											</p>
 										</div>
@@ -2153,6 +2042,28 @@ const MapaInterativo = ({
 							</Marker>
 						);
 					})}
+					{pontoBusca?.coords && (
+						<Marker position={pontoBusca.coords} icon={iconeBusca}>
+							<Popup autoPanPaddingTopLeft={[16, alturaTopo + 24]} autoPanPaddingBottomRight={[16, 240]}>
+								<div className="text-xs p-1 font-sans min-w-[200px]">
+									<h4 className="font-bold text-[#04303f] text-sm">{pontoBusca.nome}</h4>
+									{pontoBusca.detalhe && <p className="text-[#5d6b60] text-[11px] mt-0.5">{pontoBusca.detalhe}</p>}
+									{pontoBusca.cota !== null && pontoBusca.cota !== undefined ? (
+										<p className="text-[#17251f] mt-1.5">
+											Cota estimada (régua ANA):{" "}
+											<strong className="text-[#0b7a6b]">
+												{Number(pontoBusca.cota).toFixed(1).replace(".", ",")} m (±1,0 m)
+											</strong>
+										</p>
+									) : (
+										<p className="text-[#5d6b60] mt-1.5 font-semibold">
+											Sem dado de cota neste endereço — trate como incerto.
+										</p>
+									)}
+								</div>
+							</Popup>
+						</Marker>
+					)}
 					{pontoOrigem && <Marker position={pontoOrigem} icon={iconeOrigem} />}
 					{pontoDestino && (
 						<Marker position={pontoDestino} icon={iconeDestino} />

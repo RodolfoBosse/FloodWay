@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { User, Home, Shield, LogOut, Trash2, X, MapPin, Bell, Plus, Check, Search, Loader2 } from 'lucide-react';
+import { User, Home, Shield, LogOut, Trash2, X, MapPin, Bell, Plus, Check, Search, Loader2 } from '../icons';
 import { API_BASE } from '../../services/config';
 import { buscarDestinosCalibrados } from '../../services/locaisLajeado';
 import { trackDemografia } from '../../services/telemetryTracker';
@@ -222,33 +222,33 @@ export default function PerfilLGPDModal({
   };
 
   return (
-    <div style={{ zIndex: 3500 }} className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
-      <div className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-6 shadow-2xl transition-all max-h-[90vh] overflow-y-auto border border-slate-100">
+    <div style={{ zIndex: 3500 }} className="fixed inset-0 bg-nc-tinta/60 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
+      <div className="nc-folha w-full sm:max-w-md p-6 max-h-[90vh] overflow-y-auto">
         
         {/* Header */}
-        <div className="flex justify-between items-center pb-3 border-b border-slate-100">
+        <div className="flex justify-between items-center pb-3 border-b border-nc-papel">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-full bg-slate-100 text-slate-800 flex items-center justify-center font-bold text-sm border border-slate-200">
+            <div className="w-10 h-10 rounded-xl bg-nc-lima text-nc-tinta flex items-center justify-center font-extrabold text-sm border-[1.5px] border-nc-tinta shadow-[2px_2px_0_rgba(4,48,63,.9)]">
               {usuario.nome ? usuario.nome.charAt(0).toUpperCase() : 'U'}
             </div>
             <div>
-              <h3 className="font-bold text-slate-900 text-base leading-tight">
+              <h3 className="font-extrabold tracking-tight text-nc-tinta text-lg leading-tight">
                 {usuario.nome || 'Meu Perfil'}
               </h3>
-              <p className="text-[11px] text-slate-500 font-mono">{usuario.email}</p>
+              <p className="text-[11px] text-nc-sec font-mono">{usuario.email}</p>
             </div>
           </div>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-600 p-1.5 rounded-full hover:bg-slate-100 transition">
+          <button onClick={onClose} className="text-nc-sec hover:text-nc-texto p-1.5 rounded-full hover:bg-nc-papel transition">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Informações da Casa Monitorada */}
         <div className="mt-4 space-y-3">
-          <div className="p-3.5 bg-slate-50/70 border border-slate-200/80 rounded-2xl">
+          <div className="p-3.5 bg-nc-papel/70 border border-nc-filete/80 rounded-2xl">
             <div className="flex items-center justify-between mb-1.5">
-              <div className="flex items-center gap-2 text-slate-800 font-semibold text-xs">
-                <Home className="w-4 h-4 text-slate-600" />
+              <div className="flex items-center gap-2 text-nc-tinta font-semibold text-xs">
+                <Home className="w-4 h-4 text-nc-texto" />
                 <span>Residência Principal</span>
               </div>
               <button
@@ -259,51 +259,51 @@ export default function PerfilLGPDModal({
                     onClose();
                   }
                 }}
-                className="text-[11px] font-semibold text-slate-700 hover:text-slate-900 bg-white hover:bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-lg transition shadow-xs"
+                className="text-[11px] font-semibold text-nc-texto hover:text-nc-tinta bg-nc-branco hover:bg-nc-papel border border-nc-filete px-2.5 py-1 rounded-lg transition shadow-xs"
               >
                 {usuario.residencia || usuario.endereco ? "Alterar" : "+ Cadastrar"}
               </button>
             </div>
             {usuario.residencia || usuario.endereco ? (
-              <div className="text-[11px] text-slate-600 space-y-1.5">
-                <p className="font-semibold text-slate-900 text-xs">
+              <div className="text-[11px] text-nc-texto space-y-1.5">
+                <p className="font-semibold text-nc-tinta text-xs">
                   {usuario.residencia?.endereco || usuario.endereco}
                 </p>
                 <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                  <span className="bg-white text-slate-700 px-2.5 py-0.5 rounded-md font-medium border border-slate-200">
+                  <span className="bg-nc-branco text-nc-texto px-2.5 py-0.5 rounded-md font-medium border border-nc-filete">
                     Altitude: <strong>{(usuario.residencia?.cota || usuario.cota_terreno || 20.0).toFixed(1)}m</strong>
                   </span>
                   <span className={`px-2.5 py-0.5 rounded-md font-medium ${
                     ((usuario.residencia?.cota || 20.0) - cotaAtual) > 2.0
-                      ? 'bg-emerald-50 text-emerald-800 border border-emerald-200/80'
+                      ? 'bg-[#e6f2e4] text-nc-normal border border-[#a9d3ae]/80'
                       : ((usuario.residencia?.cota || 20.0) - cotaAtual) > 0
-                        ? 'bg-amber-50 text-amber-800 border border-amber-200/80'
-                        : 'bg-rose-50 text-rose-800 border border-rose-200/80'
+                        ? 'bg-[#f7ead2] text-nc-atencao border border-nc-latao/80'
+                        : 'bg-[#f9e2dc] text-nc-inundacao border border-[#e8a598]/80'
                   }`}>
                     {((usuario.residencia?.cota || 20.0) - cotaAtual) > 0
-                      ? `Seguro (+${((usuario.residencia?.cota || 20.0) - cotaAtual).toFixed(1)}m de margem)`
+                      ? `Folga estimada de +${((usuario.residencia?.cota || 20.0) - cotaAtual).toFixed(1).replace(".", ",")} m (±1,0 m)`
                       : `Atenção (${Math.abs((usuario.residencia?.cota || 20.0) - cotaAtual).toFixed(1)}m submerso)`}
                   </span>
                 </div>
               </div>
             ) : (
-              <p className="text-[11px] text-slate-500">
-                Nenhum endereço salvo. Clique em <strong>+ Cadastrar</strong> para vincular sua residência aos alertas em tempo real.
+              <p className="text-[11px] text-nc-sec">
+                Nenhum endereço salvo. Clique em <strong>+ Cadastrar</strong> para comparar sua residência com a cota do rio. Alertas push em preparação.
               </p>
             )}
           </div>
 
           {/* Outros Pontos de Interesse Monitorados */}
-          <div className="p-3.5 bg-slate-50/70 border border-slate-200/80 rounded-2xl space-y-2.5">
+          <div className="p-3.5 bg-nc-papel/70 border border-nc-filete/80 rounded-2xl space-y-2.5">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-slate-800 font-semibold text-xs">
-                <MapPin className="w-4 h-4 text-slate-600" />
-                <span>Outros Locais Monitorados ({pontos.length})</span>
+              <div className="flex items-center gap-2 text-nc-tinta font-semibold text-xs">
+                <MapPin className="w-4 h-4 text-nc-texto" />
+                <span>Outros lugares salvos ({pontos.length})</span>
               </div>
               <button
                 type="button"
                 onClick={() => setAdicionandoPonto(!adicionandoPonto)}
-                className="text-[11px] font-semibold text-slate-800 hover:text-slate-900 bg-white hover:bg-slate-100 border border-slate-200 px-2.5 py-1 rounded-lg transition shadow-xs flex items-center gap-1"
+                className="text-[11px] font-semibold text-nc-tinta hover:text-nc-tinta bg-nc-branco hover:bg-nc-papel border border-nc-filete px-2.5 py-1 rounded-lg transition shadow-xs flex items-center gap-1"
               >
                 <Plus size={12} />
                 <span>Adicionar</span>
@@ -311,13 +311,13 @@ export default function PerfilLGPDModal({
             </div>
 
             {adicionandoPonto && (
-              <div className="p-3 bg-white border border-slate-200 rounded-xl space-y-2.5 text-xs shadow-xs animate-in fade-in">
+              <div className="p-3 bg-nc-branco border border-nc-filete rounded-xl space-y-2.5 text-xs shadow-xs animate-in fade-in">
                 {/* Campo CEP opcional */}
                 <div>
                   <div className="flex justify-between items-center mb-1">
-                    <label className="text-[11px] font-medium text-slate-700">Buscar por CEP (Opcional)</label>
+                    <label className="text-[11px] font-medium text-nc-texto">Buscar por CEP (Opcional)</label>
                     {buscandoCepPonto && (
-                      <span className="text-[10px] text-slate-500 flex items-center gap-1">
+                      <span className="text-[10px] text-nc-sec flex items-center gap-1">
                         <Loader2 className="w-3 h-3 animate-spin" /> Buscando...
                       </span>
                     )}
@@ -328,29 +328,29 @@ export default function PerfilLGPDModal({
                     placeholder="Ex: 95913-518"
                     value={novoCep}
                     onChange={(e) => handleBuscarCepPonto(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-slate-400 focus:bg-white transition"
+                    className="w-full bg-nc-papel border border-nc-filete rounded-xl px-2.5 py-1.5 text-xs text-nc-tinta outline-none focus:border-nc-tinta focus:ring-2 focus:ring-nc-lima focus:bg-nc-branco transition"
                   />
                 </div>
 
                 <div className="relative">
-                  <label className="text-[11px] font-medium text-slate-700 block mb-1">Local / Rua / Referência</label>
+                  <label className="text-[11px] font-medium text-nc-texto block mb-1">Local / Rua / Referência</label>
                   <input
                     type="text"
                     placeholder="Digite ex: Univates, Bento Gonçalves, CEAT, HBB..."
                     value={novoEndereco}
                     onChange={(e) => handleBuscarSugestoesPonto(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-slate-400 focus:bg-white transition"
+                    className="w-full bg-nc-papel border border-nc-filete rounded-xl px-2.5 py-1.5 text-xs text-nc-tinta outline-none focus:border-nc-tinta focus:ring-2 focus:ring-nc-lima focus:bg-nc-branco transition"
                   />
 
                   {/* Sugestões Automáticas em Tempo Real */}
                   {sugestoesPonto.length > 0 && (
-                    <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-xl shadow-xl z-50 divide-y divide-slate-100 max-h-48 overflow-y-auto">
-                      <div className="p-2 bg-slate-50 flex items-center justify-between text-[10px] text-slate-500 font-medium border-b border-slate-100">
+                    <div className="absolute left-0 right-0 top-full mt-1 bg-nc-branco border border-nc-filete rounded-xl shadow-[4px_4px_0_rgba(4,48,63,.45)] z-50 divide-y divide-nc-papel max-h-48 overflow-y-auto">
+                      <div className="p-2 bg-nc-papel flex items-center justify-between text-[10px] text-nc-sec font-medium border-b border-nc-papel">
                         <span>Locais calibrados encontrados</span>
                         <button
                           type="button"
                           onClick={() => setSugestoesPonto([])}
-                          className="text-slate-400 hover:text-slate-700 px-1 font-semibold"
+                          className="text-nc-sec hover:text-nc-texto px-1 font-semibold"
                         >
                           Fechar
                         </button>
@@ -359,14 +359,14 @@ export default function PerfilLGPDModal({
                         <div
                           key={idx}
                           onClick={() => handleSelecionarSugestaoPonto(s)}
-                          className="text-xs p-2.5 hover:bg-slate-50 cursor-pointer flex items-center justify-between gap-2"
+                          className="text-xs p-2.5 hover:bg-nc-papel cursor-pointer flex items-center justify-between gap-2"
                         >
                           <div className="min-w-0 flex-1">
-                            <p className="font-semibold text-slate-900 truncate">{s.nome}</p>
-                            <p className="text-[10px] text-slate-500 truncate">{s.detalhe}</p>
+                            <p className="font-semibold text-nc-tinta truncate">{s.nome}</p>
+                            <p className="text-[10px] text-nc-sec truncate">{s.detalhe}</p>
                           </div>
                           {s.cota && (
-                            <span className="text-[10px] bg-slate-100 text-slate-700 font-medium px-2 py-0.5 rounded border border-slate-200">
+                            <span className="text-[10px] bg-nc-papel text-nc-texto font-medium px-2 py-0.5 rounded border border-nc-filete">
                               {s.cota.toFixed(1)}m
                             </span>
                           )}
@@ -377,30 +377,30 @@ export default function PerfilLGPDModal({
                 </div>
 
                 <div>
-                  <label className="text-[11px] font-medium text-slate-700 block mb-1">Nome / Identificador</label>
+                  <label className="text-[11px] font-medium text-nc-texto block mb-1">Nome / Identificador</label>
                   <input
                     type="text"
                     placeholder="Ex: Trabalho, Escola, Comércio..."
                     value={novoNome}
                     onChange={(e) => setNovoNome(e.target.value)}
-                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-slate-900 outline-none focus:border-slate-400 focus:bg-white transition"
+                    className="w-full bg-nc-papel border border-nc-filete rounded-xl px-2.5 py-1.5 text-xs text-nc-tinta outline-none focus:border-nc-tinta focus:ring-2 focus:ring-nc-lima focus:bg-nc-branco transition"
                   />
                 </div>
 
                 <div className="flex gap-2 items-center">
                   <div className="flex-1">
-                    <label className="text-[11px] font-medium text-slate-700 block mb-1">Cota Altimétrica (metros)</label>
+                    <label className="text-[11px] font-medium text-nc-texto block mb-1">Cota Altimétrica (metros)</label>
                     <input
                       type="number"
                       step="0.1"
                       value={novaCota}
                       onChange={(e) => setNovaCota(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-900 outline-none focus:border-slate-400 focus:bg-white transition"
+                      className="w-full bg-nc-papel border border-nc-filete rounded-xl px-2.5 py-1.5 text-xs font-semibold text-nc-tinta outline-none focus:border-nc-tinta focus:ring-2 focus:ring-nc-lima focus:bg-nc-branco transition"
                     />
                   </div>
                   {novasCoords && (
-                    <div className="flex items-center gap-1 text-[11px] text-emerald-700 font-medium pt-5">
-                      <Check size={13} className="text-emerald-600" />
+                    <div className="flex items-center gap-1 text-[11px] text-nc-normal font-medium pt-5">
+                      <Check size={13} className="text-nc-normal" />
                       <span>Posicionado</span>
                     </div>
                   )}
@@ -412,13 +412,13 @@ export default function PerfilLGPDModal({
                       setAdicionandoPonto(false);
                       setSugestoesPonto([]);
                     }}
-                    className="flex-1 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 font-medium py-2 rounded-xl text-xs transition"
+                    className="flex-1 bg-nc-branco hover:bg-nc-papel border border-nc-filete text-nc-texto font-medium py-2 rounded-xl text-xs transition"
                   >
                     Cancelar
                   </button>
                   <button
                     onClick={handleSalvarPonto}
-                    className="flex-1 bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2 rounded-xl text-xs active:scale-95 transition shadow-sm"
+                    className="flex-1 bg-nc-tinta hover:bg-nc-tinta text-nc-branco font-semibold py-2 rounded-xl text-xs active:scale-95 transition shadow-sm"
                   >
                     Salvar Local
                   </button>
@@ -427,7 +427,7 @@ export default function PerfilLGPDModal({
             )}
 
             {pontos.length === 0 && !adicionandoPonto && (
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-nc-sec">
                 Nenhum ponto adicional cadastrado. Adicione seu trabalho ou escola para acompanhar cotas e rotas de segurança.
               </p>
             )}
@@ -436,19 +436,19 @@ export default function PerfilLGPDModal({
               const margem = p.cota - cotaAtual;
               const isLivre = margem > 0;
               return (
-                <div key={p.id} className="p-2.5 bg-white border border-slate-200/90 rounded-xl flex items-center justify-between text-xs shadow-xs">
+                <div key={p.id} className="p-2.5 bg-nc-branco border border-nc-filete/90 rounded-xl flex items-center justify-between text-xs shadow-xs">
                   <div className="min-w-0 pr-2">
-                    <p className="font-semibold text-slate-900 truncate">{p.nome}</p>
-                    <p className="text-[11px] text-slate-500 truncate">{p.endereco} • Cota: {p.cota}m</p>
+                    <p className="font-semibold text-nc-tinta truncate">{p.nome}</p>
+                    <p className="text-[11px] text-nc-sec truncate">{p.endereco} • Cota: {p.cota}m</p>
                     <p className="text-[11px] font-medium mt-0.5">
-                      <span className={isLivre ? "text-emerald-700" : "text-rose-700"}>
+                      <span className={isLivre ? "text-nc-normal" : "text-nc-inundacao"}>
                         {isLivre ? `+${margem.toFixed(1)}m livres` : `Submerso por ${Math.abs(margem).toFixed(1)}m`}
                       </span>
                     </p>
                   </div>
                   <button
                     onClick={() => handleRemoverPonto(p.id)}
-                    className="text-slate-400 hover:text-rose-600 p-1.5 rounded-lg hover:bg-rose-50 transition"
+                    className="text-nc-sec hover:text-nc-inundacao p-1.5 rounded-lg hover:bg-[#f9e2dc] transition"
                     title="Remover ponto"
                   >
                     <Trash2 size={14} />
@@ -459,19 +459,19 @@ export default function PerfilLGPDModal({
           </div>
 
           {/* Seção Opcional de Perfil Demográfico para Prevenção */}
-          <div className="p-3.5 bg-slate-50/70 border border-slate-200/80 rounded-2xl space-y-2.5">
+          <div className="p-3.5 bg-nc-papel/70 border border-nc-filete/80 rounded-2xl space-y-2.5">
             <div className="flex items-center justify-between">
               <div>
-                <h4 className="text-xs font-semibold text-slate-800 flex items-center gap-1.5">
-                  <User size={13} className="text-slate-500" />
+                <h4 className="text-xs font-semibold text-nc-tinta flex items-center gap-1.5">
+                  <User size={13} className="text-nc-sec" />
                   <span>Perfil Demográfico (Opcional)</span>
                 </h4>
-                <p className="text-[11px] text-slate-500">
+                <p className="text-[11px] text-nc-sec">
                   Estatísticas anônimas para planejamento de evacuação e defesa civil no Vale do Taquari.
                 </p>
               </div>
               {demoSalvaMsg && (
-                <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg border border-emerald-200">
+                <span className="text-[10px] font-semibold text-nc-normal bg-[#e6f2e4] px-2 py-0.5 rounded-lg border border-[#a9d3ae]">
                   Salvo
                 </span>
               )}
@@ -479,11 +479,11 @@ export default function PerfilLGPDModal({
 
             <div className="grid grid-cols-2 gap-2 text-xs">
               <div>
-                <label className="text-[11px] font-medium text-slate-600 block mb-1">Faixa Etária</label>
+                <label className="text-[11px] font-medium text-nc-texto block mb-1">Faixa Etária</label>
                 <select
                   value={faixaEtaria}
                   onChange={(e) => setFaixaEtaria(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-slate-700 outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-300"
+                  className="w-full bg-nc-branco border border-nc-filete rounded-xl px-2.5 py-1.5 text-xs text-nc-texto outline-none focus:border-nc-sec focus:ring-1 focus:ring-nc-filete"
                 >
                   <option value="">Prefiro não informar</option>
                   <option value="18-24">18 a 24 anos</option>
@@ -495,11 +495,11 @@ export default function PerfilLGPDModal({
               </div>
 
               <div>
-                <label className="text-[11px] font-medium text-slate-600 block mb-1">Gênero</label>
+                <label className="text-[11px] font-medium text-nc-texto block mb-1">Gênero</label>
                 <select
                   value={genero}
                   onChange={(e) => setGenero(e.target.value)}
-                  className="w-full bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs text-slate-700 outline-none focus:border-slate-400 focus:ring-1 focus:ring-slate-300"
+                  className="w-full bg-nc-branco border border-nc-filete rounded-xl px-2.5 py-1.5 text-xs text-nc-texto outline-none focus:border-nc-sec focus:ring-1 focus:ring-nc-filete"
                 >
                   <option value="">Prefiro não informar</option>
                   <option value="Feminino">Feminino</option>
@@ -514,7 +514,7 @@ export default function PerfilLGPDModal({
                 type="button"
                 onClick={handleSalvarDemografia}
                 disabled={salvandoDemo}
-                className="w-full mt-1 bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-semibold py-1.5 rounded-xl text-xs transition flex items-center justify-center gap-1 shadow-sm"
+                className="w-full mt-1 bg-nc-tinta hover:bg-nc-tinta active:scale-95 text-nc-branco font-semibold py-1.5 rounded-xl text-xs transition flex items-center justify-center gap-1 shadow-sm"
               >
                 {salvandoDemo ? 'Salvando...' : 'Salvar Informações'}
               </button>
@@ -522,30 +522,30 @@ export default function PerfilLGPDModal({
           </div>
 
           {/* Dados LGPD */}
-          <div className="p-3 bg-slate-50 border border-slate-200/80 rounded-2xl text-[11px] text-slate-700">
-            <div className="flex items-center gap-1.5 font-semibold text-slate-900 mb-1">
-              <Shield className="w-3.5 h-3.5 text-slate-700" />
+          <div className="p-3 bg-nc-papel border border-nc-filete/80 rounded-2xl text-[11px] text-nc-texto">
+            <div className="flex items-center gap-1.5 font-semibold text-nc-tinta mb-1">
+              <Shield className="w-3.5 h-3.5 text-nc-texto" />
               <span>Conformidade LGPD Ativa</span>
             </div>
-            <p className="text-[11px] text-slate-500 leading-relaxed">
+            <p className="text-[11px] text-nc-sec leading-relaxed">
               Seus dados de geolocalização e contato são utilizados unicamente para os alertas hidrológicos do Rio Taquari.
             </p>
           </div>
 
           {erro && (
-            <div className="p-2.5 bg-rose-50 border border-rose-200 text-rose-700 rounded-xl text-xs font-medium">
+            <div className="p-2.5 bg-[#f9e2dc] border border-[#e8a598] text-nc-inundacao rounded-xl text-xs font-medium">
               {erro}
             </div>
           )}
 
           {/* Links Institucionais e LGPD */}
-          <div className="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-slate-500">
+          <div className="pt-2 border-t border-nc-papel flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-nc-sec">
             <button
               onClick={() => {
                 onClose();
                 if (onAbrirSobre) onAbrirSobre();
               }}
-              className="hover:text-slate-900 transition"
+              className="hover:text-nc-tinta transition"
             >
               Sobre o Na Cota
             </button>
@@ -555,7 +555,7 @@ export default function PerfilLGPDModal({
                 onClose();
                 if (onAbrirPolitica) onAbrirPolitica();
               }}
-              className="hover:text-slate-900 transition"
+              className="hover:text-nc-tinta transition"
             >
               Política de Privacidade
             </button>
@@ -565,7 +565,7 @@ export default function PerfilLGPDModal({
                 onClose();
                 if (onAbrirTermos) onAbrirTermos();
               }}
-              className="hover:text-slate-900 transition"
+              className="hover:text-nc-tinta transition"
             >
               Termos de Uso
             </button>
@@ -577,7 +577,7 @@ export default function PerfilLGPDModal({
                     onClose();
                     onAtivarModoTeste();
                   }}
-                  className="hover:text-slate-900 font-semibold text-slate-700 transition"
+                  className="hover:text-nc-tinta font-semibold text-nc-texto transition"
                 >
                   Modo Teste / Simulação
                 </button>
@@ -594,36 +594,36 @@ export default function PerfilLGPDModal({
                 if (onLogout) onLogout();
                 onClose();
               }}
-              className="w-full bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold py-2.5 rounded-xl text-xs transition flex items-center justify-center gap-2"
+              className="w-full bg-nc-papel hover:bg-nc-filete text-nc-tinta font-semibold py-2.5 rounded-xl text-xs transition flex items-center justify-center gap-2"
             >
-              <LogOut className="w-4 h-4 text-slate-600" />
+              <LogOut className="w-4 h-4 text-nc-texto" />
               <span>Sair da Conta</span>
             </button>
 
             {!confirmandoExclusao ? (
               <button
                 onClick={() => setConfirmandoExclusao(true)}
-                className="w-full text-slate-400 hover:text-rose-600 hover:bg-rose-50 font-medium py-2 rounded-xl text-xs transition flex items-center justify-center gap-1.5"
+                className="w-full text-nc-sec hover:text-nc-inundacao hover:bg-[#f9e2dc] font-medium py-2 rounded-xl text-xs transition flex items-center justify-center gap-1.5"
               >
                 <Trash2 className="w-3.5 h-3.5" />
                 <span>Excluir Meus Dados (Direito LGPD Art. 18)</span>
               </button>
             ) : (
-              <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl space-y-2 animate-in fade-in">
-                <p className="text-[11px] text-rose-800 font-medium text-center">
-                  Tem certeza? Todos os seus dados e locais monitorados serão apagados permanentemente.
+              <div className="p-3 bg-[#f9e2dc] border border-[#e8a598] rounded-xl space-y-2 animate-in fade-in">
+                <p className="text-[11px] text-nc-inundacao font-medium text-center">
+                  Tem certeza? Todos os seus dados e lugares salvos serão apagados permanentemente.
                 </p>
                 <div className="flex gap-2">
                   <button
                     onClick={() => setConfirmandoExclusao(false)}
-                    className="flex-1 bg-white border border-slate-200 text-slate-700 py-1.5 rounded-lg text-xs font-semibold"
+                    className="flex-1 bg-nc-branco border border-nc-filete text-nc-texto py-1.5 rounded-lg text-xs font-semibold"
                   >
                     Cancelar
                   </button>
                   <button
                     onClick={handleExcluirConta}
                     disabled={excluindo}
-                    className="flex-1 bg-rose-600 hover:bg-rose-700 text-white py-1.5 rounded-lg text-xs font-semibold"
+                    className="flex-1 bg-nc-inundacao hover:bg-nc-inundacao text-nc-branco py-1.5 rounded-lg text-xs font-semibold"
                   >
                     {excluindo ? 'Excluindo...' : 'Sim, Excluir Tudo'}
                   </button>

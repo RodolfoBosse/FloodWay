@@ -4,7 +4,7 @@
 
 /* Leaflet customization */
 .leaflet-container {
-  background-color: #f3f4f6;
+  background-color: #f6f1e3;
   border-radius: 0.5rem;
 }
 
@@ -17,7 +17,7 @@
 }
 
 .leaflet-popup-content {
-  font-family: Nunito, ui-rounded, system-ui, sans-serif;
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
 }
 
 .leaflet-popup-content p {
@@ -70,8 +70,8 @@
 }
 
 .status-badge.alerta {
-  background-color: #fef3c7;
-  color: #b45309;
+  background-color: #fff3d6;
+  color: #a85b06;
 }
 
 .status-badge.critica {
@@ -139,20 +139,20 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: #f6f1e3;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #ddd3ba;
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #94a3b8;
+  background: #8a958c;
 }
 
 /* Na Cota — sistema visual */
-:root{--nacota-navy:#06406e;--nacota-teal:#0f766e;--nacota-ink:#102a3a}
-body{font-family:Nunito,ui-rounded,system-ui,sans-serif;color:var(--nacota-ink);background:#f4f8f7}
+:root{--nacota-navy:#04303f;--nacota-teal:#0b7a6b;--nacota-ink:#17251f}
+body{font-family:"Plus Jakarta Sans",system-ui,sans-serif;color:var(--nacota-ink);background:#f6f1e3}
 button,a{min-height:44px}
 .tabular-nums{font-variant-numeric:tabular-nums}
