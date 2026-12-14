@@ -57,12 +57,29 @@ const fmtBR = (valor, casas = 1) => {
 		: n.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
 };
 
-function CartaoDado({ titulo, valor, detalhe }) {
+function SecaoDetalhe({ titulo, children }) {
 	return (
-		<div className="nc-linha-dado">
-			<span className="text-[11px] font-bold text-[#5d6b60] block">{titulo}</span>
-			<span className="text-lg font-extrabold text-[#04303f] block leading-tight mt-0.5 tabular-nums">{valor}</span>
-			{detalhe && <span className="text-[11px] text-[#5d6b60] font-medium block mt-0.5">{detalhe}</span>}
+		<section className="mt-4">
+			<span className="block w-6 h-[3px] bg-[#b98a2f] rounded-full" aria-hidden="true" />
+			<h3 className="text-[14px] font-extrabold text-[#04303f] mt-1.5">{titulo}</h3>
+			<div>{children}</div>
+		</section>
+	);
+}
+
+function LinhaDado({ rotulo, detalhe, valor, destaque = false, alerta = false }) {
+	return (
+		<div className="grid grid-cols-[1fr_auto] items-baseline gap-x-3 border-t border-[#ddd3ba]/70 py-2 first:border-t-0">
+			<div className="min-w-0">
+				<span className={`text-[13px] block ${destaque ? "font-extrabold text-[#04303f]" : "font-semibold text-[#17251f]"}`}>
+					{destaque && <span className="inline-block w-2 h-2 rounded-full bg-[#d8f651] border border-[#04303f] mr-1.5" aria-hidden="true" />}
+					{rotulo}
+				</span>
+				{detalhe && <span className="text-[11.5px] leading-snug text-[#5d6b60] font-medium block mt-0.5">{detalhe}</span>}
+			</div>
+			<span className={`text-[15px] font-extrabold tabular-nums whitespace-nowrap shrink-0 ${alerta ? "text-[#b42318]" : "text-[#04303f]"}`}>
+				{valor}
+			</span>
 		</div>
 	);
 }
@@ -145,137 +162,113 @@ function DadosExpandidosEstrela({ cotaAtual, cotaReal, ruas, emergencia }) {
 		.sort((a, b) => String(a.ano_mes).localeCompare(String(b.ano_mes)));
 	const mesRecente = mesesHistorico[mesesHistorico.length - 1];
 
-	return (
-		<div className="flex flex-col gap-y-3 pt-1 animate-in fade-in duration-300">
-			<span className="text-[12px] font-extrabold text-[#04303f]">
-				Estação Porto de Estrela (86879300)
-			</span>
+	const proximoLimiar = nivel === null ? null : limiares.find((l) => nivel < l.valor) || null;
+	const tecnicos = [
+		["Código da estação", "86879300"],
+		chuva48h ? ["Chuva nas últimas 48h", `${chuva48h} mm`] : null,
+		chuvaIntervalo ? ["Chuva no último intervalo medido", `${chuvaIntervalo} mm`] : null,
+		vazaoEstimada !== null
+			? ["Quanta água passa por segundo (estimativa)", `${fmtBR(vazaoEstimada, vazaoEstimada >= 100 ? 0 : 1)} m³/s`]
+			: ["Quanta água passa por segundo", nivel !== null && nivel > 34 ? "sem estimativa acima de 34 m" : "sem estimativa abaixo de 14 m"],
+		maiorVazaoMontante ? ["Maior vazão rio acima", `${maiorVazaoMontante.nome} (${maiorVazaoMontante.rio}) — ${fmtBR(maiorVazaoMontante.vazao_m3s, 0)} m³/s`] : null,
+		estacoesMontante.length > 0 ? ["Estações rio acima respondendo", `${estacoesMontante.length}`] : null,
+		bateria ? ["Bateria da estação", `${bateria} V`] : null,
+		tempAgua ? ["Temperatura da água", `${tempAgua} °C`] : null,
+		atrasoMin !== null ? ["Demora da leitura pra chegar aqui", `uns ${fmtBR(atrasoMin, 0)} min`] : null,
+		mesRecente ? ["Maior nível do último mês fechado pela ANA", `${fmtBR(mesRecente.maxima_m, 2)} m`] : null,
+	].filter(Boolean);
 
-			{/* DISTÂNCIA AOS LIMIARES + TRECHOS BLOQUEADOS (FICAM NA EMERGÊNCIA) */}
-			<div className="grid grid-cols-2 gap-2.5">
-				<div className="nc-linha-dado">
-					<span className="text-[11px] font-bold text-[#5d6b60] block">
-						Distância aos limiares
-					</span>
-					<ul className="mt-1 space-y-0.5">
-						{limiares.map((l) => (
-							<li key={l.rotulo} className="text-[12px] font-semibold text-[#17251f] flex justify-between gap-2 whitespace-nowrap">
-								<span className={l.cor}>{fmtBR(l.valor, 0)} m {l.rotulo}</span>
-								<span className="tabular-nums">
-									{nivel === null
-										? "—"
-										: nivel >= l.valor
-											? "atingido"
-											: `faltam ${fmtBR(l.valor - nivel, 2)} m`}
-								</span>
-							</li>
-						))}
-					</ul>
-				</div>
-				<CartaoDado
-					titulo="Trechos bloqueados"
-					valor={trechosBloqueados === null ? "sem dado" : `${trechosBloqueados}`}
-					detalhe="no nível atual, estimativa ±1,0 m por trecho"
+	return (
+		<div className="flex flex-col pt-1 animate-in fade-in duration-300">
+			{/* Decisão primeiro, contexto depois, bastidor recolhido:
+			    dado ausente some em vez de virar cartão vazio. */}
+			<p className="text-[13px] font-extrabold text-[#04303f]">
+				Medido em Porto de Estrela{" "}
+				<span className="font-semibold text-[#5d6b60]">· estação oficial da ANA</span>
+			</p>
+			{qualidadeOk === false && (
+				<p className="mt-2 text-[12px] font-bold text-[#a85b06] bg-[#fff7e0] border-[1.5px] border-[#a85b06] rounded-md px-2.5 py-1.5">
+					A ANA marcou essa leitura pra conferir — trata com cautela.
+				</p>
+			)}
+
+			<SecaoDetalhe titulo={emergencia ? "Quanto falta pra próxima cota" : "Quanto falta pra piorar"}>
+				{nivel === null ? (
+					<p className="text-[13px] font-semibold text-[#5d6b60] py-2">
+						Sem leitura agora pra calcular — nenhum número inventado.
+					</p>
+				) : proximoLimiar ? (
+					<p className="text-[17px] font-extrabold text-[#04303f] leading-snug py-1.5">
+						Faltam {fmtBR(proximoLimiar.valor - nivel, 2)} m para a cota de {proximoLimiar.rotulo} ({fmtBR(proximoLimiar.valor, 0)} m)
+					</p>
+				) : (
+					<p className="text-[17px] font-extrabold text-[#b42318] leading-snug py-1.5">
+						Já passou da cota de Inundação (19 m).
+					</p>
+				)}
+				{limiares.map((l) => (
+					<LinhaDado
+						key={l.rotulo}
+						rotulo={`${l.rotulo} (${fmtBR(l.valor, 0)} m)`}
+						valor={
+							nivel === null ? "—"
+							: nivel >= l.valor ? "já passou"
+							: `faltam ${fmtBR(l.valor - nivel, 2)} m`
+						}
+						destaque={proximoLimiar?.rotulo === l.rotulo}
+					/>
+				))}
+				<LinhaDado
+					rotulo="Trechos de rua já na água"
+					detalhe="Estimativa pelo mapa de altura; cada trecho pode errar até 1 m pra mais ou pra menos. Isso não garante a tua rua — busca teu endereço no mapa."
+					valor={
+						trechosBloqueados === null ? "sem leitura"
+						: trechosBloqueados === 0 ? "nenhum"
+						: `${trechosBloqueados}`
+					}
+					alerta={trechosBloqueados > 0}
 				/>
-			</div>
+			</SecaoDetalhe>
+
+			{!emergencia && (chuva24h || maiorChuvaMontante) && (
+				<SecaoDetalhe titulo="Chuva">
+					{chuva24h && (
+						<LinhaDado
+							rotulo="Em Estrela, nas últimas 24h"
+							detalhe="Medida na estação, não na tua rua."
+							valor={`${chuva24h} mm`}
+						/>
+					)}
+					{maiorChuvaMontante && (
+						<LinhaDado
+							rotulo="Rio acima, nas últimas 24h"
+							detalhe={`A maior foi em ${maiorChuvaMontante.nome}, no rio ${maiorChuvaMontante.rio}. É o que já choveu lá em cima, não é previsão de quanto vai subir aqui.`}
+							valor={`${fmtBR(maiorChuvaMontante.chuva_24h_mm, 1)} mm`}
+						/>
+					)}
+				</SecaoDetalhe>
+			)}
 
 			{!emergencia && (
-				<>
-					{/* CHUVA E VAZÃO NA ESTAÇÃO */}
-					<div className="grid grid-cols-2 gap-2.5">
-						<CartaoDado
-							titulo="Chuva 24h na estação"
-							valor={chuva24h ? `${chuva24h} mm` : "sem dado"}
-							detalhe={[
-								chuva48h ? `48h: ${chuva48h} mm` : null,
-								chuvaIntervalo ? `último intervalo: ${chuvaIntervalo} mm` : null,
-							].filter(Boolean).join(" • ") || null}
-						/>
-						{vazaoEstimada !== null ? (
-							<CartaoDado
-								titulo="Vazão estimada"
-								valor={`${fmtBR(vazaoEstimada, vazaoEstimada >= 100 ? 0 : 1)} m³/s`}
-								detalhe="estimativa pela curva de descarga da estação"
-							/>
-						) : (
-							<CartaoDado
-								titulo="Vazão estimada"
-								valor="—"
-								detalhe={
-									nivel !== null && nivel > 34
-										? "fora da faixa da curva de descarga (14–34 m); sem extrapolar"
-										: "disponível a partir de 14 m pela curva de descarga"
-								}
-							/>
-						)}
-					</div>
-
-					{/* QUALIDADE, ATUALIZAÇÃO E SAÚDE DA ESTAÇÃO */}
-					<div className="grid grid-cols-2 gap-2.5">
-						<CartaoDado
-							titulo="Qualidade da leitura"
-							valor={
-								qualidadeOk === true ? "OK"
-								: qualidadeOk === false ? "Sinalizada pela ANA"
-								: "sem dado"
-							}
-							detalhe={[
-								horaAtualizacao ? `atualizado às ${horaAtualizacao}` : null,
-								atrasoMin !== null ? `atraso da telemetria: ${fmtBR(atrasoMin, 0)} min` : null,
-							].filter(Boolean).join(" • ") || null}
-						/>
-						<CartaoDado
-							titulo="Saúde da estação"
-							valor={bateria ? `Bateria ${bateria} V` : "sem dado"}
-							detalhe={tempAgua ? `temperatura da água: ${tempAgua} °C` : null}
-						/>
-					</div>
-
-					{/* RESUMO A MONTANTE */}
-					{estacoesMontante.length > 0 && (
-						<div className="nc-linha-dado">
-							<span className="text-[11px] font-extrabold text-[#0b7a6b] block">
-								O que vem descendo
-							</span>
-							<ul className="mt-1 space-y-0.5 text-[12px] font-semibold text-[#17251f]">
-								{maiorChuvaMontante && (
-									<li>
-										Maior chuva 24h: {maiorChuvaMontante.nome} ({maiorChuvaMontante.rio}) — {fmtBR(maiorChuvaMontante.chuva_24h_mm, 1)} mm
-									</li>
-								)}
-								{maiorVazaoMontante && (
-									<li>
-										Maior vazão: {maiorVazaoMontante.nome} ({maiorVazaoMontante.rio}) — {fmtBR(maiorVazaoMontante.vazao_m3s, 0)} m³/s
-									</li>
-								)}
-								<li className="text-[#5d6b60] font-medium">
-									{estacoesMontante.length} estações a montante respondendo; painel completo na página inicial. Não é previsão.
-								</li>
-							</ul>
-						</div>
-					)}
-
-					{/* REFERÊNCIA HISTÓRICA */}
-					<div className="grid grid-cols-2 gap-2.5">
-						<CartaoDado
-							titulo="Referência maio/2024"
-							valor={`${fmtBR(referenciaMaio24, 2)} m`}
-							detalhe={
-								nivel !== null
-									? `${fmtBR(referenciaMaio24 - nivel, 2)} m acima do nível atual`
-									: "pico histórico da régua"
-							}
-						/>
-						{mesRecente && (
-							<CartaoDado
-								titulo="Máxima do mês consolidado"
-								valor={`${fmtBR(mesRecente.maxima_m, 2)} m`}
-								detalhe={`${mesRecente.ano_mes} (histórico fecha com atraso)`}
-							/>
-						)}
-					</div>
-				</>
+				<SecaoDetalhe titulo="Pra comparar">
+					<LinhaDado
+						rotulo="Maio de 2024 chegou a"
+						detalhe={nivel !== null ? `${fmtBR(referenciaMaio24 - nivel, 1)} m acima do nível de agora.` : "Pico histórico da régua."}
+						valor={`${fmtBR(referenciaMaio24, 2)} m`}
+					/>
+				</SecaoDetalhe>
 			)}
+
+			<details className="mt-4 border-t-[1.5px] border-[#ddd3ba] pt-2.5">
+				<summary className="text-[13px] font-bold text-[#04303f] cursor-pointer py-1">
+					Detalhes técnicos da estação
+				</summary>
+				<div className="pb-1">
+					{tecnicos.map(([rotulo, valor]) => (
+						<LinhaDado key={rotulo} rotulo={rotulo} valor={valor} />
+					))}
+				</div>
+			</details>
 		</div>
 	);
 }
