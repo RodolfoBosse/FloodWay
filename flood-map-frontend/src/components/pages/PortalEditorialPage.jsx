@@ -116,23 +116,23 @@ function SecaoMontante() {
         <span>O que vem descendo</span>
       </div>
       <p className="text-xs sm:text-sm text-[#5d6b60] leading-relaxed">
-        Nível e chuva nas estações rio acima ajudam a entender o que pode
-        chegar a Lajeado e Estrela. Não é previsão: se os números a montante
-        subirem, prepare-se e acompanhe o nível principal.
+        É o que vem de rio acima. Se esses números subirem, pode chegar
+        mais água aqui — mas não é previsão. Fica de olho no nível em
+        Porto de Estrela, aqui em cima.
       </p>
 
       {carregando && (
-        <p className="text-xs text-[#8a958c] font-medium">Buscando estações a montante…</p>
+        <p className="text-xs text-[#8a958c] font-medium">Buscando as estações rio acima…</p>
       )}
       {!carregando && erro && (
         <p className="text-xs text-[#5d6b60] font-medium">
-          Não foi possível carregar as estações a montante agora. O nível
-          principal acima segue valendo.
+          Não carregou agora. O nível de Porto de Estrela, aqui em cima,
+          continua valendo.
         </p>
       )}
       {!carregando && !erro && estacoes.length === 0 && (
         <p className="text-xs text-[#5d6b60] font-medium">
-          Nenhuma estação a montante disponível agora.
+          Nenhuma estação rio acima com dado agora.
         </p>
       )}
 
@@ -153,7 +153,7 @@ function SecaoMontante() {
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
                     <span className="text-sm font-bold text-[#04303f] block truncate">
-                      {estacao?.nome || estacao?.codigo || "Estação a montante"}
+                      {estacao?.nome || estacao?.codigo || "Estação rio acima"}
                     </span>
                     {estacao?.rio && (
                       <span className="text-[11px] text-[#bfe3da] font-medium">{estacao.rio}</span>
@@ -185,7 +185,7 @@ function SecaoMontante() {
                 )}
                 {!semDado && estacao?.qualidade_ok === false && (
                   <p className="text-[11px] font-semibold text-[#a85b06] mt-1.5">
-                    Leitura com qualidade sinalizada pela ANA.
+                    A ANA sinalizou problema na qualidade desta leitura.
                   </p>
                 )}
               </li>
@@ -386,25 +386,25 @@ function SecaoHistorico() {
       </div>
 
       {carregando && (
-        <p className="text-xs text-[#8a958c] font-medium">Buscando histórico consolidado…</p>
+        <p className="text-xs text-[#8a958c] font-medium">Buscando o histórico…</p>
       )}
       {!carregando && erro && (
         <p className="text-xs text-[#5d6b60] font-medium">
-          Não foi possível carregar o histórico agora.
+          Não carregou o histórico agora.
         </p>
       )}
       {!carregando && !erro && !mesRecente && (
         <p className="text-xs text-[#5d6b60] font-medium">
-          Histórico consolidado ainda indisponível.
+          Histórico ainda indisponível.
         </p>
       )}
 
       {!carregando && !erro && mesRecente && (
         <>
           <p className="text-xs sm:text-sm text-[#5d6b60] leading-relaxed">
-            Nível diário consolidado de{" "}
+            Como o rio se comportou dia a dia em{" "}
             <strong>{rotuloMes?.longo ?? mesRecente.anoMes}</strong>, o mês
-            fechado mais recente na fonte oficial.
+            fechado mais recente na fonte oficial. Não é o nível de hoje.
           </p>
           <GraficoHistorico
             dias={mesRecente.dias}
@@ -435,9 +435,9 @@ function SecaoHistorico() {
               <span className="text-[11px] text-[#b42318] block">
                 {dataReferencia
                   ? `pico em ${dataReferencia[3]}/${dataReferencia[2]}/${dataReferencia[1]}`
-                  : "pico histórico da régua"}
+                  : "pico registrado nesta régua"}
                 {referenciaMaio24 > Math.max(LIMIARES_COTA.inundacao + 1, maxima * 1.1)
-                  ? " — fora da escala do gráfico"
+                  ? " — acima da escala deste gráfico"
                   : ""}
               </span>
             </div>
@@ -447,9 +447,9 @@ function SecaoHistorico() {
 
       {!carregando && !erro && semDado.length > 0 && (
         <p className="text-[11px] text-[#8a958c] font-medium">
-          Sem dado consolidado de {semDado[0]} a {semDado[semDado.length - 1]}{" "}
-          — a fonte oficial fecha o histórico com atraso; o nível de hoje
-          continua na leitura ao vivo acima.
+          De {semDado[0]} a {semDado[semDado.length - 1]} ainda não tem
+          histórico fechado — a fonte oficial demora para consolidar. O
+          nível de hoje está aqui em cima, na leitura mais recente.
         </p>
       )}
     </section>
@@ -560,14 +560,14 @@ export default function PortalEditorialPage({
               }`}
             >
               {statusRio === "Inundação"
-                ? "Evite áreas alagadas e busque locais altos. Em emergência, ligue 199 ou 193."
-                : "Prepare-se: quem mora em área ribeirinha deve deixar rotas e pertences prontos e acompanhar o nível."}
+                ? "Não atravesse área alagada. Vá para um lugar alto. Em emergência, ligue 199 ou 193."
+                : "Quem mora perto do rio: deixa rota e pertences prontos e acompanha o nível de perto."}
             </p>
           )}
 
           {!emergencia && nivelRio !== null && (
             <p className="text-base font-extrabold text-[#d8f651]">
-              {statusRio === "Atenção" ? "Rio na cota de atenção: acompanhe de perto." : "Rio abaixo da cota de atenção."}
+              {statusRio === "Atenção" ? "Chegou na cota de atenção. Fica de olho." : "Tá abaixo da cota de atenção."}
             </p>
           )}
           {/* CHUVA E VAZÃO JUNTO DO NÍVEL (RECUAM NA EMERGÊNCIA) */}
@@ -599,7 +599,7 @@ export default function PortalEditorialPage({
                     {vazaoEstimada} m³/s
                   </span>
                   <span className="text-[11px] text-[#bfe3da] font-medium">
-                    estimativa pela curva de descarga
+                    estimativa, não é medição direta
                   </span>
                 </div>
               )}
@@ -628,7 +628,7 @@ export default function PortalEditorialPage({
               <span className="absolute right-0">{REGUA_NIVEL.max} m</span>
             </div>
             <p className="text-[11px] font-bold mt-0.5"><span className="text-[#f0c46b]">15 Atenção</span><span className="text-[#bfe3da]"> · </span><span className="text-[#f5a26b]">17 Alerta</span><span className="text-[#bfe3da]"> · </span><span className="text-[#f0937f]">19 Inundação</span></p>
-            <p className="text-xs text-[#bfe3da] font-semibold mt-1">Referência histórica: pico de maio/2024 em {fmt(LIMIARES_COTA.maio24, 2)} m.</p>
+            <p className="text-xs text-[#bfe3da] font-semibold mt-1">Para comparar: em maio/2024 o pico foi de {fmt(LIMIARES_COTA.maio24, 2)} m.</p>
             <p className="text-[11px] text-[#bfe3da] font-medium mt-2">
               {textoFonteHorario(cotaAtual)}
             </p>
@@ -644,8 +644,8 @@ export default function PortalEditorialPage({
                 >
                   <AlertTriangle size={15} className="shrink-0 mt-px" />
                   <span>
-                    Leitura com qualidade sinalizada pela ANA — trate o nível
-                    acima com cautela.
+                    A ANA sinalizou problema na qualidade desta leitura.
+                    Trata o nível aqui de cima com cautela.
                   </span>
                 </p>
               )}
@@ -656,8 +656,8 @@ export default function PortalEditorialPage({
                 >
                   <AlertTriangle size={15} className="shrink-0 mt-px" />
                   <span>
-                    Estação sem leitura recente: confira o horário acima antes
-                    de decidir — o rio pode ter mudado desde então.
+                    Sem leitura recente da estação. Confere o horário aqui
+                    de cima antes de decidir: o rio pode ter mudado.
                   </span>
                 </p>
               )}
@@ -670,7 +670,7 @@ export default function PortalEditorialPage({
               onClick={onIniciarNavegacao}
               className="nc-btn-primario w-full active:scale-[0.98] text-sm py-3.5 px-4 flex items-center justify-center gap-2 cursor-pointer"
             >
-              <span>{emergencia ? "Ver rota segura" : "Abrir o mapa de ruas"}</span>
+              <span>{emergencia ? "Ver o mapa e as rotas" : "Abrir o mapa de ruas"}</span>
               <ArrowRight size={16} />
             </button>
           </div>
@@ -704,7 +704,7 @@ export default function PortalEditorialPage({
                 onClick={onAbrirAlertas}
                 className="w-full bg-[#fff7e0] hover:bg-[#fff3d6] active:scale-[0.98] border border-[#ecd9ae] text-[#a85b06] font-bold text-sm py-3 px-4 rounded-2xl shadow-sm transition flex items-center justify-center gap-2 cursor-pointer"
               >
-                <span>Alertas no celular: em preparação</span>
+                <span>Alertas no celular: em preparação, ainda não avisa</span>
                 <ArrowRight size={16} />
               </button>
             )}
@@ -719,26 +719,26 @@ export default function PortalEditorialPage({
             <section className="nc-secao p-6 shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-[#f6f1e3] space-y-3">
               <div className="flex items-center gap-2 text-[#0b7a6b] font-extrabold text-sm">
                 <Compass size={18} />
-                <span>Sobre a Plataforma</span>
+                <span>O que é o Na Cota</span>
               </div>
               <h2 className="text-lg font-black text-[#04303f] leading-snug">
-                Nível do rio e rotas em Lajeado e Estrela
+                Tá quanto o rio? E a tua rua?
               </h2>
               <p className="text-xs sm:text-sm text-[#5d6b60] leading-relaxed">
-                O <strong>Na Cota</strong> é um serviço de utilidade pública criado para transformar números brutos de réguas fluviométricas em decisões práticas para os moradores de Lajeado e Estrela. Ao cruzar a medição oficial do Rio Taquari (ANA/SGB) com a cota estimada de cada trecho de rua — estimativa com margem de cerca de ±1,0 m —, o sistema indica quais vias tendem a bloquear e sugere caminhos por vias mais altas.
+                O <strong>Na Cota</strong> junta duas coisas: o nível oficial do Rio Taquari, medido pela ANA/SGB em Porto de Estrela, e a cota estimada de cada trecho de rua em Lajeado e Estrela. Assim dá para ver onde a água tende a fechar a rua e por onde ainda dá para passar. A cota da rua é estimativa, com margem de cerca de ±1,0 m — não é garantia. Consulta e rota são livres, sem cadastro.
               </p>
 
               <div className="grid grid-cols-2 gap-2.5 pt-2">
                 <div className="bg-[#fffdf4] p-3 rounded-2xl border border-[#f6f1e3]">
-                  <span className="text-xs font-bold text-[#04303f] block mb-1">Rotas Seguras</span>
+                  <span className="text-xs font-bold text-[#04303f] block mb-1">Rota sem bloqueio conhecido</span>
                   <p className="text-[11px] text-[#5d6b60]">
-                    Desvios que evitam trechos estimados como bloqueados no nível atual do rio.
+                    Desvio pelos trechos mais altos, fora do que está estimado como bloqueado neste nível.
                   </p>
                 </div>
                 <div className="bg-[#fffdf4] p-3 rounded-2xl border border-[#f6f1e3]">
-                  <span className="text-xs font-bold text-[#04303f] block mb-1">Cota por Residência</span>
+                  <span className="text-xs font-bold text-[#04303f] block mb-1">Cota do teu endereço</span>
                   <p className="text-[11px] text-[#5d6b60]">
-                    Cota estimada do endereço, com margem de cerca de ±1,0 m, comparada ao nível do rio.
+                    A que altura a tua casa ou rua está na régua do rio, com margem de cerca de ±1,0 m.
                   </p>
                 </div>
               </div>
@@ -753,25 +753,25 @@ export default function PortalEditorialPage({
             <section className="nc-secao p-6 shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-[#f6f1e3] space-y-3">
               <div className="flex items-center gap-2 text-[#a85b06] font-extrabold text-sm">
                 <AlertTriangle size={18} />
-                <span>Entenda as Cotas Oficiais do SGB</span>
+                <span>As cotas oficiais, sem mistério</span>
               </div>
               <h2 className="text-lg font-black text-[#04303f] leading-snug">
-                Níveis de referência da régua em Lajeado
+                O que cada marca da régua quer dizer
               </h2>
 
               <div className="space-y-2.5 pt-1 text-xs">
                 <div className="p-3 bg-[#eef6f1]/60 border border-[#e0efe7] rounded-2xl flex items-center justify-between">
                   <div>
                     <span className="font-bold text-[#04303f] block">Abaixo de 15 m • Normal</span>
-                    <span className="text-[11px] text-[#0b7a6b]">Fluxo habitual dentro da calha do rio.</span>
+                    <span className="text-[11px] text-[#0b7a6b]">Rio dentro da calha, vida normal.</span>
                   </div>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#e0efe7] text-[#04303f]">Seguro</span>
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#e0efe7] text-[#04303f]">Normal</span>
                 </div>
 
                 <div className="p-3 bg-[#fff7e0]/60 border border-[#fff3d6] rounded-2xl flex items-center justify-between">
                   <div>
                     <span className="font-bold text-[#a85b06] block">15,00 m • Cota de Atenção</span>
-                    <span className="text-[11px] text-[#a85b06]">Equipes de socorro monitoram as cabeceiras.</span>
+                    <span className="text-[11px] text-[#a85b06]">Hora de acompanhar de perto o que vem descendo.</span>
                   </div>
                   <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#fff3d6] text-[#a85b06]">Atenção</span>
                 </div>
@@ -779,7 +779,7 @@ export default function PortalEditorialPage({
                 <div className="p-3 bg-[#fdf0e6]/60 border border-[#fdeadd] rounded-2xl flex items-center justify-between">
                   <div>
                     <span className="font-bold text-[#bc4309] block">17,00 m • Cota de Alerta</span>
-                    <span className="text-[11px] text-[#bc4309]">Moradores de áreas ribeirinhas iniciam preparativos.</span>
+                    <span className="text-[11px] text-[#bc4309]">Quem mora perto do rio deixa tudo pronto para sair.</span>
                   </div>
                   <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#fdeadd] text-[#bc4309]">Alerta</span>
                 </div>
@@ -787,7 +787,7 @@ export default function PortalEditorialPage({
                 <div className="p-3 bg-[#fdf0ee]/60 border border-[#fbe9e6] rounded-2xl flex items-center justify-between">
                   <div>
                     <span className="font-bold text-[#b42318] block">19,00 m+ • Cota de Inundação</span>
-                    <span className="text-[11px] text-[#b42318]">Limiar oficial de inundação do SGB (estação 86879300).</span>
+                    <span className="text-[11px] text-[#b42318]">A partir daqui a água sai da calha. Marca oficial do SGB na estação 86879300.</span>
                   </div>
                   <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-[#fbe9e6] text-[#b42318]">Inundação</span>
                 </div>
@@ -801,7 +801,7 @@ export default function PortalEditorialPage({
                 className="w-full bg-[#04303f] hover:bg-black active:scale-[0.98] text-white font-bold text-sm py-3.5 px-4 rounded-2xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer"
               >
                 <MapIcon size={18} />
-                <span>Acessar Mapa & Rotas</span>
+                <span>Abrir mapa e rotas</span>
               </button>
             </div>
           </>
@@ -826,7 +826,7 @@ export default function PortalEditorialPage({
             </button>
           </div>
           <span className="text-[11px] text-[#8a958c]">
-            © 2026 Na Cota • Plataforma de Prevenção e Rotas no Vale do Taquari
+            © 2026 Na Cota • sempre de olho na cota — Lajeado e Estrela
           </span>
         </div>
       </footer>
