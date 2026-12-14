@@ -5,10 +5,14 @@
  * ANA/SGB (CPRM). Vias oficiais da própria ANA, nesta ordem:
  *   1. HidroWebService (autenticado, via _ana-hidro.js) — primária quando
  *      ANA_HIDRO_IDENTIFICADOR/ANA_HIDRO_SENHA estão configuradas: série
- *      telemétrica DETALHADA (cota + chuva acumulada + status + saúde da
- *      estação) e, se ela falhar, a série ADOTADA.
- *   2. ServiceANA legado (público, sem credencial) — fallback enquanto a
- *      ANA o mantiver (prorrogado até 30/06/2026 segundo aviso oficial):
+ *      DETALHADA v2 multi-estação (8 estações numa chamada) em intervalo
+ *      curto HORA_3 para frescura; DIAS_2 só para chuva 24/48h, com cache
+ *      próprio de 30 min; se a detalhada falhar, a ADOTADA v2.
+ *   2. ServiceANA legado (público, sem credencial) — conferência e
+ *      fallback por ERRO e por VELHICE: se a nova responder um ciclo
+ *      atrás da legada, serve a leitura mais fresca e declara a origem
+ *      (caso real 2026-12-14: nova 09:45, legada 10:00). Prorrogado até
+ *      30/06/2026 segundo aviso oficial:
  *        https://telemetriaws1.ana.gov.br/ServiceANA.asmx/DadosHidrometeorologicos
  *
  * A credencial NUNCA fica no código: só nas variáveis de ambiente da
@@ -21,16 +25,18 @@
 
 import {
   anaHidroGet,
-  buscarSerieTelemetrica,
+  buscarSeriesMultiEstacao,
   campoAna,
   dataISOAna,
   deltaChuvaAcumulada,
+  ESTACOES_ANA,
   fetchComTimeout,
   hidroConfigurado,
   numeroAna,
   parseDataHoraAna,
   parseLeiturasTelemetria,
   qualidadeOk,
+  registrarMetricaAna,
   tendenciaCmH
 } from './_ana-hidro.js';
 
@@ -137,7 +143,10 @@ async function buscarLeiturasLegado(tentativas) {
       const resp = await fetchComTimeout(url, timeoutMs, { headers: { Accept: 'text/xml, application/xml, */*' } });
       if (!resp.ok) throw new Error(`ANA (legado) respondeu HTTP ${resp.status}`);
       const leituras = parseLeiturasAna(await resp.text());
-      if (leituras.length > 0) return leituras;
+      if (leituras.length > 0) {
+        registrarMetricaAna({ fonte: 'serviceana_legado', etapa: 'serie', sucesso: true, idade_leitura_min: Math.max(0, Math.round((Date.now() - leituras[0].epoch) / 60000)) });
+        return leituras;
+      }
       ultimoErro = new Error('ANA (legado) não retornou leituras para a estação 86879300');
     } catch (err) {
       ultimoErro = err;
@@ -147,37 +156,74 @@ async function buscarLeiturasLegado(tentativas) {
 }
 
 /**
- * Via HidroWebService (autenticado, _ana-hidro.js): série DETALHADA
- * primária; se ela falhar, série ADOTADA; o legado é o fallback seguinte
- * (em buscarCotaOficial). Retorna null quando não configurado (legado
- * continua sendo a via). DIAS_2 cobre leitura recente, tendência e chuva
- * 24/48h; vazio (estação dias sem transmitir) tenta DIAS_7 para garantir
- * a última leitura disponível, como antes.
+ * Via HidroWebService: detalhada v2 multi-estação em HORA_3 (frescura +
+ * tendência) e DIAS_2 com cache de 30 min só para chuva 24/48h. Se a
+ * detalhada falhar, adotada v2 HORA_3. Vazio no curto (estação dias sem
+ * transmitir) usa o DIAS_2/DIAS_7 para garantir a última leitura.
+ * Retorna null sem credenciais (legado continua sendo a via).
  */
-async function buscarLeiturasHidroWebService() {
+async function buscarLeiturasHidroWebService({ timeoutCurtaMs = 6000, timeoutLongaMs = 6000 } = {}) {
   if (!hidroConfigurado()) return null;
+  const codigos = ESTACOES_ANA.map((e) => e.codigo);
   let erroDetalhada = null;
   try {
-    for (const intervalo of ['DIAS_2', 'DIAS_7']) {
-      const leituras = await buscarSerieTelemetrica(CODIGO_ESTACAO, {
-        detalhada: true, intervalo, timeoutMs: 5000
+    const mapaCurto = await buscarSeriesMultiEstacao(codigos, {
+      detalhada: true, intervalo: 'HORA_3', timeoutMs: timeoutCurtaMs, cacheTtlMs: 3 * 60 * 1000
+    });
+    const curtas = mapaCurto.get(CODIGO_ESTACAO) || [];
+    // Chuva 24/48h: janela longa com cache próprio; falha aqui não
+    // derruba a frescura — chuva vira null, nível segue.
+    let longas = [];
+    try {
+      const mapaLongo = await buscarSeriesMultiEstacao(codigos, {
+        detalhada: true, intervalo: 'DIAS_2', timeoutMs: timeoutLongaMs, cacheTtlMs: 30 * 60 * 1000
       });
-      if (leituras.length > 0) return { leituras, serie: 'detalhada' };
+      longas = mapaLongo.get(CODIGO_ESTACAO) || [];
+    } catch (errLonga) {
+      console.warn(`[cota] DIAS_2 (chuva) indisponível, seguindo com HORA_3: ${errLonga.message}`);
     }
-    throw new Error('HidroWebService (detalhada) não retornou leituras para a estação 86879300');
+    if (curtas.length > 0) return { leituras: curtas, leiturasChuva: longas, serie: 'detalhada_v2' };
+    if (longas.length > 0) return { leituras: longas, leiturasChuva: longas, serie: 'detalhada_v2_dias2' };
+    const mapa7 = await buscarSeriesMultiEstacao([CODIGO_ESTACAO], {
+      detalhada: true, intervalo: 'DIAS_7', timeoutMs: timeoutLongaMs, cacheTtlMs: 30 * 60 * 1000
+    });
+    const semana = mapa7.get(CODIGO_ESTACAO) || [];
+    if (semana.length > 0) return { leituras: semana, leiturasChuva: semana, serie: 'detalhada_v2_dias7' };
+    throw new Error('HidroWebService (detalhada v2) não retornou leituras para a estação 86879300');
   } catch (err) {
     erroDetalhada = err;
-    console.warn(`[cota] série detalhada falhou, tentando adotada: ${err.message}`);
+    console.warn(`[cota] série detalhada v2 falhou, tentando adotada v2: ${err.message}`);
   }
   try {
-    const leituras = await buscarSerieTelemetrica(CODIGO_ESTACAO, {
-      detalhada: false, intervalo: 'DIAS_2', timeoutMs: 4000
+    const mapa = await buscarSeriesMultiEstacao(codigos, {
+      detalhada: false, intervalo: 'HORA_3', timeoutMs: Math.min(timeoutCurtaMs, 4000), cacheTtlMs: 3 * 60 * 1000
     });
-    if (leituras.length > 0) return { leituras, serie: 'adotada' };
-    throw new Error('HidroWebService (adotada) não retornou leituras para a estação 86879300');
+    const leituras = mapa.get(CODIGO_ESTACAO) || [];
+    if (leituras.length > 0) return { leituras, leiturasChuva: [], serie: 'adotada_v2' };
+    throw new Error('HidroWebService (adotada v2) não retornou leituras para a estação 86879300');
   } catch (errAdotada) {
     throw new Error(`detalhada: ${erroDetalhada.message}; adotada: ${errAdotada.message}`);
   }
+}
+
+/**
+ * Escolha entre fontes por frescura: vence a leitura de epoch maior;
+ * empate (mesmo ciclo) prefere o HidroWebService, que traz chuva/QC/
+ * saúde. Divergência fica registrada, nunca escondida.
+ */
+export function escolherFonteMaisFresca(hidro, legado) {
+  const epochHidro = hidro?.leituras?.[0]?.epoch ?? null;
+  const epochLegado = legado?.[0]?.epoch ?? null;
+  if (epochHidro === null && epochLegado === null) return null;
+  if (epochLegado !== null && (epochHidro === null || epochLegado > epochHidro)) {
+    return { origem: 'serviceana_legado', divergencia_min: epochHidro === null ? null : Math.round((epochLegado - epochHidro) / 60000) };
+  }
+  return { origem: 'hidrowebservice', divergencia_min: epochLegado === null ? null : Math.round((epochHidro - epochLegado) / 60000) };
+}
+
+/** Orçamento de tempo: cada etapa recebe o menor entre seu teto e o resto do prazo menos a reserva do fallback. */
+export function timeoutEtapaMs({ prazoRestanteMs, tetoMs, reservaMs = 0 }) {
+  return Math.max(500, Math.min(tetoMs, prazoRestanteMs - reservaMs));
 }
 
 /**
@@ -276,7 +322,7 @@ async function buscarCurvasDescarga() {
 }
 
 /** Monta a cota (nível, tendência, idade) a partir das leituras oficiais. */
-function montarCota(leituras, origemLeitura) {
+function montarCota(leituras, origemLeitura, leiturasChuva = leituras) {
   const atual = leituras[0];
   const nivel = Math.round((atual.nivelCm / 100) * 100) / 100;
   const minutosAtras = Math.max(0, Math.round((Date.now() - atual.epoch) / 60000));
@@ -319,8 +365,8 @@ function montarCota(leituras, origemLeitura) {
     fonte: FONTE_OFICIAL_LABEL,
     origem_leitura: origemLeitura,
     chuva_intervalo_mm: atual.chuva_intervalo_mm ?? null,
-    chuva_24h_mm: deltaChuvaAcumulada(leituras, 24),
-    chuva_48h_mm: deltaChuvaAcumulada(leituras, 48),
+    chuva_24h_mm: deltaChuvaAcumulada(leiturasChuva, 24),
+    chuva_48h_mm: deltaChuvaAcumulada(leiturasChuva, 48),
     qualidade_ok: qualidadeOk(atual.cota_status ?? null, atual.chuva_status ?? null),
     cota_status: atual.cota_status ?? null,
     data_atualizacao: atual.data_atualizacao ?? null,
@@ -335,49 +381,98 @@ function montarCota(leituras, origemLeitura) {
 }
 
 /**
- * Busca a leitura oficial mais recente. Com credenciais configuradas, o
- * HidroWebService é primário e o legado é fallback (orçamento total
- * dentro do maxDuration de 30s); sem credenciais, só o legado, como
- * hoje. Se tudo falhar, lança erro — nenhum número inventado.
+ * Busca a leitura oficial mais recente dentro de um orçamento total
+ * (padrão 17s, cabendo no maxDuration de 30s e na espera de 20s da
+ * revalidação, com o fallback legado RESERVADO no orçamento — antes a
+ * soma das etapas podia passar do teto e a corrida abandonava antes de
+ * a legada responder). Hidro primeiro; legada entra em erro OU velhice
+ * (>= 30 min) e vence se estiver um ciclo à frente, com origem
+ * declarada e métrica registrada. Chuva/QC da nova acompanham mesmo
+ * quando o nível servido é o da legada mais fresca (chuva é janela de
+ * 24/48h, não o ciclo atual); qualidade do ciclo servido só é afirmada
+ * quando a leitura é da própria nova.
  */
-export async function buscarCotaOficial() {
+export const ORCAMENTO_BUSCA_MS = 17 * 1000;
+const RESERVA_LEGADO_MS = 5500;
+
+export async function buscarCotaOficial({ orcamentoMs = ORCAMENTO_BUSCA_MS } = {}) {
+  const inicio = Date.now();
+  const restante = () => orcamentoMs - (Date.now() - inicio);
+  let hidro = null;
   let erroHidro = null;
   try {
-    const resultado = await buscarLeiturasHidroWebService();
-    if (resultado) {
-      const cota = montarCota(resultado.leituras, 'hidrowebservice');
-      console.info(`[cota] serie=${resultado.serie}`);
-      // Vazão estimada é contexto: falha/fora da faixa vira null e nunca
-      // derruba nem atrasa além do timeout curto a leitura do nível.
-      const curvas = await buscarCurvasDescarga().catch(() => null);
-      if (curvas) {
-        Object.assign(cota, estimarVazaoComCurvas(curvas, cota.nivel, resultado.leituras[0].epoch));
-      }
-      return cota;
-    }
+    hidro = await buscarLeiturasHidroWebService({
+      timeoutCurtaMs: timeoutEtapaMs({ prazoRestanteMs: restante(), tetoMs: 6000, reservaMs: RESERVA_LEGADO_MS }),
+      timeoutLongaMs: timeoutEtapaMs({ prazoRestanteMs: restante(), tetoMs: 6000, reservaMs: RESERVA_LEGADO_MS })
+    });
   } catch (err) {
     erroHidro = err;
     console.warn(`[cota] hidrowebservice falhou, tentando legado: ${err.message}`);
   }
-  const tentativas = erroHidro
-    ? [
-        { janelaDias: 2, timeoutMs: 5000, esperaAntesMs: 0 },
-        { janelaDias: 7, timeoutMs: 7000, esperaAntesMs: 800 }
-      ]
-    : [
-        { janelaDias: 2, timeoutMs: 5000, esperaAntesMs: 0 },
-        { janelaDias: 2, timeoutMs: 5000, esperaAntesMs: 800 },
-        { janelaDias: 7, timeoutMs: 7000, esperaAntesMs: 1600 }
-      ];
-  try {
-    const leituras = await buscarLeiturasLegado(tentativas);
-    return montarCota(leituras, 'serviceana_legado');
-  } catch (errLegado) {
-    if (erroHidro) {
-      throw new Error(`Fontes oficiais indisponíveis (HidroWebService: ${erroHidro.message}; legado: ${errLegado.message})`);
+
+  const idadeHidroMin = hidro?.leituras?.[0]
+    ? Math.max(0, Math.round((Date.now() - hidro.leituras[0].epoch) / 60000))
+    : null;
+  const precisaLegado = !hidro || idadeHidroMin >= DESATUALIZADA_APOS_MIN;
+
+  let leiturasLegado = null;
+  let erroLegado = null;
+  if (precisaLegado && restante() > 1000) {
+    const tentativas = [
+      { janelaDias: 2, timeoutMs: timeoutEtapaMs({ prazoRestanteMs: restante(), tetoMs: 5000 }), esperaAntesMs: 0 }
+    ];
+    if (restante() > 9000) {
+      tentativas.push({ janelaDias: 7, timeoutMs: timeoutEtapaMs({ prazoRestanteMs: restante(), tetoMs: 7000 }), esperaAntesMs: 600 });
     }
-    throw errLegado;
+    try {
+      leiturasLegado = await buscarLeiturasLegado(tentativas);
+    } catch (err) {
+      erroLegado = err;
+    }
   }
+
+  const escolha = escolherFonteMaisFresca(hidro, leiturasLegado);
+  if (!escolha) {
+    if (erroHidro && erroLegado) {
+      throw new Error(`Fontes oficiais indisponíveis (HidroWebService: ${erroHidro.message}; legado: ${erroLegado.message})`);
+    }
+    throw erroLegado || erroHidro || new Error('Fontes oficiais indisponíveis');
+  }
+
+  let cota;
+  if (escolha.origem === 'hidrowebservice') {
+    cota = montarCota(hidro.leituras, 'hidrowebservice', hidro.leiturasChuva?.length ? hidro.leiturasChuva : hidro.leituras);
+    console.info(`[cota] serie=${hidro.serie}`);
+  } else {
+    cota = montarCota(leiturasLegado, 'serviceana_legado', hidro?.leiturasChuva?.length ? hidro.leiturasChuva : []);
+    if (hidro?.leituras?.[0]) {
+      // Nível da legada (mais fresca); chuva da janela longa da nova.
+      cota.chuva_intervalo_mm = hidro.leituras[0].chuva_intervalo_mm ?? null;
+      cota.data_atualizacao = hidro.leituras[0].data_atualizacao ?? null;
+      cota.atraso_telemetria_min = null; // atraso é da leitura da nova, não da servida
+      cota.qualidade_ok = null;
+      cota.cota_status = null;
+    }
+  }
+  cota.consulta = {
+    origem_servida: escolha.origem,
+    divergencia_fontes_min: escolha.divergencia_min,
+    idade_hidro_min: idadeHidroMin,
+    idade_legado_min: leiturasLegado?.[0] ? Math.max(0, Math.round((Date.now() - leiturasLegado[0].epoch) / 60000)) : null,
+    legado_consultado: precisaLegado,
+    latencia_total_ms: Date.now() - inicio
+  };
+  registrarMetricaAna({ fonte: 'cota', etapa: 'escolha_fonte', sucesso: true, ...cota.consulta });
+
+  // Vazão estimada é contexto: só com tempo sobrando, nunca atrasa o nível.
+  if (restante() > 3000) {
+    const curvas = await buscarCurvasDescarga().catch(() => null);
+    if (curvas) {
+      const epochServida = parseDataHoraAna(cota.data_leitura);
+      Object.assign(cota, estimarVazaoComCurvas(curvas, cota.nivel, epochServida));
+    }
+  }
+  return cota;
 }
 
 let cacheCota = null; // { cota, buscadoEm }

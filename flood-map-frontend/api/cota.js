@@ -64,6 +64,7 @@ export default async function handler(req, res) {
       temperatura_agua_c: cota.temperatura_agua_c ?? null,
       vazao_estimada_m3s: cota.vazao_estimada_m3s ?? null,
       vazao_estimada_faixa_m: cota.vazao_estimada_faixa_m ?? null,
+      consulta: cota.consulta ?? null,
       cache: cota.cache
     });
   } catch (err) {
