@@ -131,7 +131,54 @@ export function mensagemPermissao(perm) {
   if (perm === "granted") return null;
   if (perm === "denied") return "As notificações estão bloqueadas para este site. Libere em Configurações do navegador > Permissões do site > Notificações e tente de novo.";
   if (perm === "unsupported") return "Este navegador não suporta notificações. Tente pelo Chrome atualizado ou instale o Na Cota na tela inicial.";
-  return "A permissão não foi concedida. Toque no botão de novo e escolha Permitir; se o navegador não perguntar, libere em Configurações do navegador > Permissões do site > Notificações.";
+  // Chrome Android atual: o pedido é um aviso leve, não-bloqueante, que
+  // expira sem decisão e devolve "default" — não é bloqueio nem erro nosso.
+  // A concessão continua disponível nos controles do site ("Inscreva-se");
+  // ao conceder por lá, observarConcessaoNotificacao conclui a inscrição.
+  return "O Chrome não mostrou o pedido de permissão agora. Toque no cadeado ao lado do endereço > Permissões > Notificações > Inscreva-se. Assim que você permitir, o Na Cota conclui a ativação sozinho neste aparelho.";
+}
+
+/**
+ * O que fazer com cada estado de permissão:
+ * granted -> registrar; default -> observar concessão posterior e orientar;
+ * denied -> orientar desbloqueio; unsupported -> orientar outro navegador.
+ */
+export function decidirAcaoPermissao(perm) {
+  if (perm === "granted") return "registrar";
+  if (perm === "denied") return "orientar-desbloqueio";
+  if (perm === "unsupported") return "orientar-navegador";
+  return "observar-e-orientar";
+}
+
+/**
+ * Escuta a concessão feita fora do prompt (controles do site do Chrome,
+ * botão "Inscreva-se") e chama aoConceder uma única vez quando virar
+ * "granted". Sem Permissions API, devolve função vazia sem quebrar.
+ * Retorna função de limpeza.
+ */
+export async function observarConcessaoNotificacao(aoConceder, permissionsApi) {
+  const api = permissionsApi ??
+    (typeof navigator !== "undefined" ? navigator.permissions : undefined);
+  if (!api?.query || typeof aoConceder !== "function") return () => {};
+  let status;
+  try {
+    status = await api.query({ name: "notifications" });
+  } catch (_) {
+    return () => {};
+  }
+  let chamou = false;
+  const tratar = () => {
+    if (!chamou && status.state === "granted") {
+      chamou = true;
+      aoConceder();
+    }
+  };
+  status.addEventListener?.("change", tratar);
+  if (!status.addEventListener) status.onchange = tratar;
+  return () => {
+    status.removeEventListener?.("change", tratar);
+    if (status.onchange === tratar) status.onchange = null;
+  };
 }
 
 export async function solicitarPermissaoNotificacao() {

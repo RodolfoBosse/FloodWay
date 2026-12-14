@@ -20,6 +20,7 @@ import { estimarCotaTerreno, carregarRuasCalibradasLajeado } from "./services/lo
 import { trackPageView, trackSimulacao } from "./services/telemetryTracker";
 import { IconeGPS, IconeLegenda } from './components/icons';
 import { normalizarTendencia, comIdadeRecalculada, parseDataLeitura, LIMIARES_COTA, statusCota, formatarMargemFaixa } from "./services/cotas";
+import { registrarWebPushServerSide, observarConcessaoNotificacao, dispararAlertaLocal } from "./services/notificationService";
 
 function App() {
 	const [cotaAtual, setCotaAtual] = useState(null);
@@ -54,6 +55,35 @@ function App() {
 			return null;
 		}
 	});
+	// Push: se a permissão for concedida fora do prompt (controles do site
+	// do Chrome, "Inscreva-se") ou já estiver concedida ao abrir logado,
+	// conclui a inscrição sozinho — o prompt leve do Chrome expira sem
+	// decisão e devolve "default", então o clique no botão nem sempre basta.
+	const pushConcluidoParaRef = useRef(null);
+	useEffect(() => {
+		if (!usuario || typeof window === "undefined" || !("Notification" in window)) return;
+		if (!localStorage.getItem("sentinela_token")) return;
+		const chave = usuario.email || usuario.id || "logado";
+		const concluir = async (avisar = false) => {
+			if (pushConcluidoParaRef.current === chave) return;
+			pushConcluidoParaRef.current = chave;
+			const registro = await registrarWebPushServerSide(usuario);
+			if (registro.ok && avisar) {
+				dispararAlertaLocal(
+					"Alertas ativados neste aparelho",
+					"Você permitiu as notificações e o Na Cota concluiu a ativação. O alerta automático ainda está em preparação.",
+					"push-ativado"
+				);
+			} else {
+				pushConcluidoParaRef.current = null;
+			}
+		};
+		if (Notification.permission === "granted") concluir(false);
+		let limpar = () => {};
+		observarConcessaoNotificacao(() => concluir(true)).then((fn) => { limpar = fn; });
+		return () => limpar();
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [usuario?.email, usuario?.id]);
 	const [modalAuthAberto, setModalAuthAberto] = useState(false);
 	const [motivoAuth, setMotivoAuth] = useState(null); // "alertas" quando o cadastro é ofertado pelo alerta push
 	const [modalPerfilAberto, setModalPerfilAberto] = useState(false);
