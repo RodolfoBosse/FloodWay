@@ -137,12 +137,19 @@ export function parseDataLeitura(valor) {
 	return Number.isNaN(data.getTime()) ? null : data;
 }
 
+/** A partir daqui (duas transmissões de 15 min perdidas) a leitura não
+ * é mais "atual": marcada desatualizada e sem tendência, mesmo vindo de
+ * qualquer cache. Estação offline continua sendo > 2h. */
+export const DESATUALIZADA_APOS_MIN = 30;
+
 /**
  * Recalcula a idade da leitura no momento de exibir. A resposta pode vir
  * de cache (CDN, memória do servidor ou última leitura guardada no
  * aparelho): minutos_atras/estacao_offline do corpo envelhecem junto, mas
- * data_leitura é o horário original e manda. Leitura com mais de 2h é
- * estação offline e não afirma tendência.
+ * data_leitura é o horário original e manda. Leitura com >= 30 min é
+ * desatualizada e não afirma tendência; com mais de 2h, estação offline.
+ * (Antes o corte era 2h e leitura de 78 min saía como atual, com
+ * tendência — caso real 2026-12-14 09:03, leitura das 07:45.)
  */
 export function comIdadeRecalculada(dados, agora = Date.now()) {
 	if (!dados) return dados;
@@ -150,13 +157,14 @@ export function comIdadeRecalculada(dados, agora = Date.now()) {
 	if (!data) return dados;
 	const minutosAtras = Math.max(0, Math.round((agora - data.getTime()) / 60000));
 	const estacaoOffline = minutosAtras > 120;
+	const leituraDesatualizada = minutosAtras >= DESATUALIZADA_APOS_MIN;
 	return {
 		...dados,
 		minutos_atras: minutosAtras,
 		estacao_offline: estacaoOffline,
-		leitura_desatualizada: estacaoOffline,
-		...(estacaoOffline
-			? { tendencia: "Estável", velocidade_cm_h: 0, velocidade_formatada: "Sem leitura recente" }
+		leitura_desatualizada: leituraDesatualizada,
+		...(leituraDesatualizada
+			? { tendencia: null, velocidade_cm_h: null, velocidade_formatada: "Sem leitura recente" }
 			: {}),
 	};
 }
@@ -181,7 +189,7 @@ export function textoFonteHorario(cotaAtual) {
 		const minutos = Math.max(0, Math.round((Date.now() - data.getTime()) / 60000));
 		// Leitura velha é a última adquirida: diz isso, com a idade, em
 		// vez de fingir atualidade ou esconder o nível.
-		if (minutos > 120) {
+		if (minutos >= DESATUALIZADA_APOS_MIN) {
 			const idade = minutos >= 48 * 60
 				? `há ${Math.round(minutos / (24 * 60))} dias`
 				: `há ${Math.round(minutos / 60)}h`;
@@ -359,7 +367,7 @@ export function textoFaixaCota({ cotaReal = null, cotaAtual = null, simulacaoAti
 	const idadeMin = dataLeitura ? Math.max(0, Math.round((agora - dataLeitura.getTime()) / 60000)) : null;
 	const velha = Boolean(
 		realValido !== null &&
-		(cotaAtual?.estacao_offline || cotaAtual?.leitura_desatualizada || (idadeMin !== null && idadeMin > 120)),
+		(cotaAtual?.estacao_offline || cotaAtual?.leitura_desatualizada || (idadeMin !== null && idadeMin >= DESATUALIZADA_APOS_MIN)),
 	);
 
 	// Simulação ativa: número rotulado como simulação, situação e

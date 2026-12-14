@@ -35,9 +35,10 @@ export default async function handler(req, res) {
     } else {
       try {
         const cota = await buscarCotaOficial();
-        // Leitura velha (estação sem transmitir há >2h) não dispara
-        // alerta: a exibição pode mostrar a última leitura, o alerta não.
-        if (cota.estacao_offline) {
+        // Leitura velha (>= 30 min, duas transmissões perdidas) não
+        // dispara alerta: a exibição pode mostrar a última leitura
+        // marcada desatualizada, o alerta não age sobre número velho.
+        if (cota.estacao_offline || cota.leitura_desatualizada) {
           return res.status(502).json({
             status: 'erro',
             erro: 'leitura_desatualizada',

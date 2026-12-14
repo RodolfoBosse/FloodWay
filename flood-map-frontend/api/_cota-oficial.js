@@ -44,12 +44,17 @@ export const FONTE_OFICIAL_LABEL = 'ANA/SGB — estação Porto de Estrela (8687
  * A estação transmite a cada 15 min e o frontend consulta a cada 3 min,
  * mas o webservice da ANA é lento: sem cache, cada abertura do app espera
  * a fonte. Dentro do TTL fresco a leitura em memória é servida na hora;
- * vencido o TTL, a leitura em cache é servida imediatamente e a
- * revalidação roda em segundo plano (stale-while-revalidate), reforçada
- * pelo cache HTTP/CDN configurado em api/cota.js. Se a fonte falhar, a
- * última leitura válida continua sendo servida — com o horário original
- * e, se velha, marcada estação offline e sem tendência — até o limite
- * máximo de idade; além dele (ou sem cache), o erro é explícito.
+ * vencido o TTL com leitura ainda recente (< 30 min), ela é servida
+ * imediatamente e a revalidação roda em segundo plano. A partir de
+ * 30 min de idade da LEITURA (duas transmissões perdidas), a requisição
+ * AGUARDA a fonte antes de responder: revalidar "em segundo plano" após
+ * responder não anda em serverless (a instância congela), e era assim
+ * que o primeiro visitante após horas sem acesso recebia leitura de
+ * 30-120 min como se fosse atual (caso real 2026-12-14 09:03, leitura
+ * das 07:45). Se a fonte falhar ou estourar o timeout de espera, a
+ * última leitura válida continua sendo servida — com horário original,
+ * marcada desatualizada e sem tendência — até o limite máximo de
+ * idade; além dele (ou sem cache), o erro é explícito.
  */
 export const CACHE_COTA_TTL_MS = 3 * 60 * 1000;
 // Última leitura adquirida continua exibível por até 7 dias (marcada
@@ -57,6 +62,16 @@ export const CACHE_COTA_TTL_MS = 3 * 60 * 1000;
 // dado oficial conhecido, com horário e idade, é melhor que "— m".
 export const CACHE_COTA_MAX_IDADE_MS = 7 * 24 * 60 * 60 * 1000;
 const OFFLINE_APOS_MIN = 120;
+// A partir daqui a leitura não é mais "atual": exige revalidação
+// aguardada e, se não atualizar, sai marcada desatualizada e sem
+// tendência. OFFLINE_APOS_MIN continua sendo a semântica de estação
+// offline (> 2h sem transmitir).
+export const DESATUALIZADA_APOS_MIN = 30;
+// Teto da espera pela fonte quando a leitura guardada já está
+// desatualizada: cabe no maxDuration de 30s de /api/cota com folga
+// para responder o fallback marcado. A busca continua em segundo
+// plano e atualiza o cache para a próxima requisição.
+export const REVALIDACAO_AGUARDADA_TIMEOUT_MS = 20 * 1000;
 
 const URL_ANA = 'https://telemetriaws1.ana.gov.br/ServiceANA.asmx/DadosHidrometeorologicos';
 
@@ -266,15 +281,18 @@ function montarCota(leituras, origemLeitura) {
   const nivel = Math.round((atual.nivelCm / 100) * 100) / 100;
   const minutosAtras = Math.max(0, Math.round((Date.now() - atual.epoch) / 60000));
   const estacaoOffline = minutosAtras > OFFLINE_APOS_MIN;
+  const leituraDesatualizada = minutosAtras >= DESATUALIZADA_APOS_MIN;
 
   // Sem leituras suficientes para calcular a tendência, ela fica
   // aguardando (null) — nunca "Estável" com 0 inventado.
   let velocidadeCmH = null;
   let tendencia = null;
-  let velocidadeFormatada = estacaoOffline
+  let velocidadeFormatada = leituraDesatualizada
     ? 'Sem leitura recente'
     : 'Tendência aguardando próxima leitura';
-  const velocidade = estacaoOffline ? null : tendenciaCmH(leituras);
+  // Tendência calculada sobre série que terminou há >= 30 min não é
+  // movimento de agora: suspensa, nunca extrapolada.
+  const velocidade = leituraDesatualizada ? null : tendenciaCmH(leituras);
   if (velocidade !== null) {
     velocidadeCmH = velocidade;
     ({ tendencia, velocidade_formatada: velocidadeFormatada } = formatarTendencia(velocidadeCmH));
@@ -297,6 +315,7 @@ function montarCota(leituras, origemLeitura) {
     data_leitura: atual.dataHora,
     minutos_atras: minutosAtras,
     estacao_offline: estacaoOffline,
+    leitura_desatualizada: leituraDesatualizada,
     fonte: FONTE_OFICIAL_LABEL,
     origem_leitura: origemLeitura,
     chuva_intervalo_mm: atual.chuva_intervalo_mm ?? null,
@@ -425,13 +444,16 @@ function comIdadeRecalculada(cota, origemCache) {
     ? cota.minutos_atras
     : Math.max(0, Math.round((Date.now() - epoch) / 60000));
   const estacaoOffline = minutosAtras !== null && minutosAtras > OFFLINE_APOS_MIN;
+  const leituraDesatualizada = minutosAtras !== null && minutosAtras >= DESATUALIZADA_APOS_MIN;
   return {
     ...cota,
     minutos_atras: minutosAtras,
     estacao_offline: estacaoOffline,
-    leitura_desatualizada: estacaoOffline,
-    ...(estacaoOffline
-      ? { tendencia: 'Estável', velocidade_cm_h: 0, velocidade_formatada: 'Sem leitura recente' }
+    leitura_desatualizada: leituraDesatualizada,
+    // Sem tendência inventada: null + "Sem leitura recente", nunca
+    // "Estável"/0 para leitura que não é de agora.
+    ...(leituraDesatualizada
+      ? { tendencia: null, velocidade_cm_h: null, velocidade_formatada: 'Sem leitura recente' }
       : {}),
     cache: {
       origem: origemCache,
@@ -440,9 +462,9 @@ function comIdadeRecalculada(cota, origemCache) {
   };
 }
 
-function revalidarCache() {
+function revalidarCache(buscarFonte = buscarCotaOficial) {
   if (!revalidacaoEmAndamento) {
-    revalidacaoEmAndamento = buscarCotaOficial()
+    revalidacaoEmAndamento = buscarFonte()
       .then(async (cota) => {
         cacheCota = { cota, buscadoEm: Date.now() };
         await salvarUltimaLeituraPersistente(cota);
@@ -463,9 +485,15 @@ function leituraOffline(cota) {
   return epoch !== null && Date.now() - epoch > OFFLINE_APOS_MIN * 60 * 1000;
 }
 
+/** Leitura guardada velha demais para servir como atual sem aguardar a fonte. */
+function leituraPrecisaRevalidacaoAguardada(cota) {
+  const epoch = parseDataHoraAna(cota?.data_leitura);
+  return epoch !== null && Date.now() - epoch >= DESATUALIZADA_APOS_MIN * 60 * 1000;
+}
+
 /**
  * Aguarda a revalidação e, se a fonte falhar, serve a leitura guardada
- * (com horário/idade originais). Usado quando a leitura já está offline:
+ * (com horário/idade originais). Usado quando a leitura guardada tem >= 30 min:
  * revalidar "em segundo plano" após responder não funciona em serverless
  * — a instância congela ao fim da requisição e a promessa só anda quando
  * outra requisição a descongela, então o cache nunca atualizava mesmo
@@ -473,9 +501,18 @@ function leituraOffline(cota) {
  * 2026-12-12: leitura travada por ~22h). Aguardar cabe no maxDuration
  * de 30s de /api/cota (orçamento das tentativas ~22s no pior caso).
  */
-async function aguardarRevalidacaoOuGuardada(origemGuardada) {
+async function aguardarRevalidacaoOuGuardada(origemGuardada, { buscarFonte, timeoutMs = REVALIDACAO_AGUARDADA_TIMEOUT_MS } = {}) {
   try {
-    const cota = await revalidarCache();
+    const cota = await Promise.race([
+      revalidarCache(buscarFonte),
+      new Promise((_, reject) => {
+        const id = setTimeout(
+          () => reject(new Error(`fonte não respondeu em ${Math.round(timeoutMs / 1000)}s aguardando revalidação`)),
+          timeoutMs
+        );
+        id.unref?.(); // não segura o processo se a fonte responder antes
+      })
+    ]);
     return comIdadeRecalculada(cota, 'fonte');
   } catch (err) {
     const epochGuardada = cacheCota ? parseDataHoraAna(cacheCota.cota.data_leitura) : null;
@@ -490,25 +527,27 @@ async function aguardarRevalidacaoOuGuardada(origemGuardada) {
 /**
  * Leitura oficial com cache stale-while-revalidate para /api/cota.
  * - Cache fresco (< TTL): serve na hora, sem tocar a ANA.
- * - Cache vencido mas leitura recente: serve na hora e revalida em
- *   segundo plano.
- * - Leitura guardada offline (> 2h): AGUARDA a revalidação (ver
- *   aguardarRevalidacaoOuGuardada); se a fonte falhar, serve a guardada.
+ * - Cache vencido mas leitura recente (< 30 min): serve na hora e
+ *   revalida em segundo plano.
+ * - Leitura guardada com >= 30 min: AGUARDA a revalidação (ver
+ *   aguardarRevalidacaoOuGuardada); se a fonte falhar/estourar o
+ *   timeout, serve a guardada marcada desatualizada e sem tendência.
  * - Sem cache utilizável: aguarda a fonte (requisições simultâneas
  *   compartilham a mesma busca); se ela falhar, lança o erro para o
  *   chamador responder a indisponibilidade explicitamente.
  */
-export async function buscarCotaOficialComCache() {
+export async function buscarCotaOficialComCache(opcoes = {}) {
+  const { buscarFonte } = opcoes;
   if (cacheCota) {
     const idade = Date.now() - cacheCota.buscadoEm;
     if (idade < CACHE_COTA_TTL_MS) {
       return comIdadeRecalculada(cacheCota.cota, 'memoria');
     }
     if (idade < CACHE_COTA_MAX_IDADE_MS) {
-      if (leituraOffline(cacheCota.cota)) {
-        return aguardarRevalidacaoOuGuardada('memoria_fonte_indisponivel');
+      if (leituraPrecisaRevalidacaoAguardada(cacheCota.cota)) {
+        return aguardarRevalidacaoOuGuardada('memoria_fonte_indisponivel', opcoes);
       }
-      revalidarCache();
+      revalidarCache(buscarFonte);
       return comIdadeRecalculada(cacheCota.cota, 'memoria_revalidando');
     }
   }
@@ -520,12 +559,22 @@ export async function buscarCotaOficialComCache() {
     const epoch = parseDataHoraAna(persistida.data_leitura);
     if (epoch !== null && Date.now() - epoch < CACHE_COTA_MAX_IDADE_MS) {
       cacheCota = { cota: persistida, buscadoEm: epoch };
-      if (leituraOffline(persistida)) {
-        return aguardarRevalidacaoOuGuardada('persistente_fonte_indisponivel');
+      if (leituraPrecisaRevalidacaoAguardada(persistida)) {
+        return aguardarRevalidacaoOuGuardada('persistente_fonte_indisponivel', opcoes);
       }
-      revalidarCache();
+      revalidarCache(buscarFonte);
       return comIdadeRecalculada(persistida, 'persistente_revalidando');
     }
   }
-  return aguardarRevalidacaoOuGuardada('memoria_fonte_indisponivel');
+  return aguardarRevalidacaoOuGuardada('memoria_fonte_indisponivel', opcoes);
 }
+
+// Ganchos só para os testes automatizados (tests/frescura-cota.test.mjs):
+// semear/limpar o cache em memória e inspecionar as regras puras.
+export const __internosParaTeste = {
+  definirCache(cota, buscadoEm) { cacheCota = cota ? { cota, buscadoEm } : null; },
+  limpar() { cacheCota = null; revalidacaoEmAndamento = null; },
+  comIdadeRecalculada,
+  leituraPrecisaRevalidacaoAguardada,
+  leituraOffline
+};
