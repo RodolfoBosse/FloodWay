@@ -502,20 +502,20 @@ export default function PortalEditorialPage({
     <div className="nc-portal w-full min-h-screen text-[#17251f] flex flex-col items-center" style={{ touchAction: 'auto' }}>
 
       {/* BARRA SUPERIOR CLEAN NO PADRÃO DO APP */}
-      <header className="nc-portal-topo w-full sticky top-0 z-30 px-4 py-3 flex items-center justify-between">
+      <header className="nc-portal-topo w-full sticky top-0 z-30 px-3 min-[360px]:px-4 py-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <LogoNaCota size={44} />
           <div>
             <h1 className="font-extrabold text-xl text-white tracking-tight leading-none">
               Na Cota
             </h1>
-            <span className="text-xs text-[#d8f651] font-bold">{emergencia ? "nível do rio e rotas" : "sempre de olho na cota"}</span>
+            <span className="text-[11px] min-[360px]:text-xs text-[#d8f651] font-bold whitespace-nowrap">{emergencia ? "nível do rio e rotas" : "sempre de olho na cota"}</span>
           </div>
         </div>
 
         <button
           onClick={onIniciarNavegacao}
-          className="nc-btn-primario active:scale-95 text-xs px-3.5 py-2 flex items-center gap-1.5 cursor-pointer"
+          className="nc-btn-primario active:scale-95 text-xs px-2.5 min-[360px]:px-3.5 py-2 flex items-center gap-1.5 cursor-pointer whitespace-nowrap shrink-0"
         >
           <MapIcon size={14} />
           <span>Ver no mapa</span>
@@ -526,24 +526,24 @@ export default function PortalEditorialPage({
       <main className="w-full max-w-2xl px-4 py-5 space-y-4">
 
         {/* CARD PRINCIPAL DE STATUS DO RIO (MESMO ESTILO DO METRICS BOTTOM SHEET) */}
-        <section className="nc-hero p-6 space-y-4">
+        <section className="nc-hero p-4 min-[360px]:p-6 space-y-4">
           <div className="flex justify-between items-start">
             <div>
               <span className="text-[12px] font-bold text-[#bfe3da] block mb-1">
                 Nível do Rio Taquari
               </span>
               <div className="flex items-baseline gap-2">
-                <span className="text-[64px] sm:text-7xl font-extrabold text-white tabular-nums tracking-[-0.03em] whitespace-nowrap leading-none">
+                <span className="text-[50px] min-[360px]:text-[64px] sm:text-7xl font-extrabold text-white tabular-nums tracking-[-0.03em] whitespace-nowrap leading-none">
                   {nivelRio === null ? "—" : <>{fmt(nivelRio, 2)}<span className="text-3xl text-[#d8f651]"> m</span></>}
                 </span>
               </div>
             </div>
 
-            <div className="flex flex-col items-end gap-1.5">
+            <div className="flex flex-col items-end gap-1.5 shrink-0">
               <span className={`nc-situacao ${statusRio === "Inundação" ? "inundacao" : statusRio === "Alerta" ? "alerta" : statusRio === "Atenção" ? "atencao" : statusRio === "Normal" ? "normal" : "sem-leitura"}`}>
                 {statusRio}
               </span>
-              <span className="text-[11px] text-[#bfe3da] font-medium">
+              <span className="text-[11px] text-[#bfe3da] font-medium text-right max-w-[104px]">
                 {tendenciStatus}
               </span>
             </div>
@@ -687,10 +687,10 @@ export default function PortalEditorialPage({
             <a
               key={tel.numero}
               href={`tel:${tel.numero}`}
-              className="nc-secao p-2.5 active:scale-95 transition"
+              className="nc-secao px-1 py-2.5 active:scale-95 transition"
             >
               <span className={`text-base font-black block ${tel.cor}`}>{tel.numero}</span>
-              <span className="text-[10px] text-[#5d6b60] font-semibold">{tel.rotulo}</span>
+              <span className="text-[10px] leading-tight text-[#5d6b60] font-semibold block">{tel.rotulo}</span>
             </a>
           ))}
         </section>

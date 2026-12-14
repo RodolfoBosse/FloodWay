@@ -1173,8 +1173,8 @@ const MetricsBottomSheet = ({
 										</div>
 									</div>
 
-									<div className="text-right">
-										<span className={`text-lg font-black px-3 py-1 rounded-xl border shadow-xs tabular-nums transition-colors ${
+									<div className="text-right shrink-0">
+										<span className={`text-base min-[360px]:text-lg font-black px-2.5 min-[360px]:px-3 py-1 rounded-xl border shadow-xs tabular-nums whitespace-nowrap transition-colors ${
 											cotaLocalSlider >= LIMIARES_COTA.maio24
 												? "bg-[#f3e8e4] text-[#7c2d12] border-[#7c2d12]"
 												: cotaLocalSlider >= 24.0
@@ -1287,7 +1287,7 @@ const MetricsBottomSheet = ({
 									</div>
 
 									{/* Botões de Precisão +/- 0.2m e Presets Rápidos */}
-									<div className="flex items-stretch justify-between gap-1.5 pt-0.5">
+									<div className="grid grid-cols-3 gap-1.5 pt-0.5">
 										<button
 											type="button"
 											onClick={() => {
@@ -1296,14 +1296,14 @@ const MetricsBottomSheet = ({
 												const novo = Math.max(13.0, Math.round(((cotaLocalSlider !== undefined ? cotaLocalSlider : cotaSimulada) - 0.2) * 10) / 10);
 												handleSliderChange(novo, true);
 											}}
-											className="h-8 px-2.5 rounded-xl bg-[#f6f1e3] hover:bg-[#ddd3ba] active:scale-95 text-[#17251f] font-bold flex items-center gap-1 border border-[#ddd3ba] transition shrink-0 shadow-xs text-xs"
+											className="order-1 min-h-[44px] px-2 rounded-xl bg-[#f6f1e3] hover:bg-[#ddd3ba] active:scale-95 text-[#17251f] font-bold flex items-center justify-center gap-1 border border-[#ddd3ba] transition shadow-xs text-xs"
 											title="Diminuir 0,2 metros"
 										>
 											<Minus size={14} strokeWidth={2.5} />
 											<span className="text-[11px] font-semibold">0,2 m</span>
 										</button>
 
-										<div className="grid grid-cols-2 min-[420px]:grid-cols-4 gap-1 flex-1 min-w-0">
+										<div className="contents">
 											<button
 												onClick={() => {
 													triggerHaptic();
@@ -1314,12 +1314,12 @@ const MetricsBottomSheet = ({
 													animacaoCotaRef.current = cotaReal;
 													if (onVoltarAoNivelReal) onVoltarAoNivelReal();
 												}}
-												className={`px-1 py-1.5 rounded-lg text-[11px] font-bold border transition active:scale-95 whitespace-nowrap ${
+												className={`order-2 px-1 py-1.5 min-h-[44px] rounded-lg text-[11px] font-bold border transition active:scale-95 flex flex-col items-center justify-center leading-tight text-center ${
 													Math.abs((cotaLocalSlider || cotaSimulada) - cotaReal) < 0.2
 														? "bg-[#04303f] text-white border-[#04303f] shadow-xs"
 														: "bg-white text-[#17251f] border-[#ddd3ba] hover:bg-[#fffdf4]"
 												}`}>
-												Nível real ({cotaReal !== null && cotaReal !== undefined ? `${Number(cotaReal).toFixed(1).replace(".", ",")} m` : "—"})
+												<span>Nível real</span><span>{cotaReal !== null && cotaReal !== undefined ? `${Number(cotaReal).toFixed(1).replace(".", ",")} m` : "—"}</span>
 											</button>
 											<button
 												onClick={() => {
@@ -1327,12 +1327,12 @@ const MetricsBottomSheet = ({
 													if (isTocandoAnimacao) setIsTocandoAnimacao(false);
 													handleSliderChange(LIMIARES_COTA.atencao, true);
 												}}
-												className={`px-1 py-1.5 rounded-lg text-[11px] font-bold border transition active:scale-95 whitespace-nowrap ${
+												className={`order-4 px-1 py-1.5 min-h-[44px] rounded-lg text-[11px] font-bold border transition active:scale-95 flex flex-col items-center justify-center leading-tight text-center ${
 													Math.abs((cotaLocalSlider || cotaSimulada) - LIMIARES_COTA.atencao) < 0.2
 														? "bg-[#a85b06] text-white border-[#a85b06] shadow-xs"
 														: "bg-white text-[#a85b06] border-[#ddd3ba] hover:bg-[#f6f1e3]"
 												}`}>
-												Atenção · 15 m
+												<span>Atenção</span><span>15 m</span>
 											</button>
 											<button
 												onClick={() => {
@@ -1340,12 +1340,12 @@ const MetricsBottomSheet = ({
 													if (isTocandoAnimacao) setIsTocandoAnimacao(false);
 													handleSliderChange(LIMIARES_COTA.alerta, true);
 												}}
-												className={`px-1 py-1.5 rounded-lg text-[11px] font-bold border transition active:scale-95 whitespace-nowrap ${
+												className={`order-5 px-1 py-1.5 min-h-[44px] rounded-lg text-[11px] font-bold border transition active:scale-95 flex flex-col items-center justify-center leading-tight text-center ${
 													Math.abs((cotaLocalSlider || cotaSimulada) - LIMIARES_COTA.alerta) < 0.2
 														? "bg-[#a85b06] text-white border-[#a85b06] shadow-xs"
 														: "bg-white text-[#a85b06] border-[#ddd3ba] hover:bg-[#f6f1e3]"
 												}`}>
-												Alerta · 17 m
+												<span>Alerta</span><span>17 m</span>
 											</button>
 											<button
 												onClick={() => {
@@ -1353,12 +1353,12 @@ const MetricsBottomSheet = ({
 													if (isTocandoAnimacao) setIsTocandoAnimacao(false);
 													handleSliderChange(LIMIARES_COTA.maio24, true);
 												}}
-												className={`px-1 py-1.5 rounded-lg text-[11px] font-bold border transition active:scale-95 whitespace-nowrap ${
+												className={`order-6 px-1 py-1.5 min-h-[44px] rounded-lg text-[11px] font-bold border transition active:scale-95 flex flex-col items-center justify-center leading-tight text-center ${
 													Math.abs((cotaLocalSlider || cotaSimulada) - LIMIARES_COTA.maio24) < 0.2
 														? "bg-[#b42318] text-white border-[#b42318] shadow-xs"
 														: "bg-white text-[#b42318] border-[#ddd3ba] hover:bg-[#f6f1e3]"
 												}`}>
-												Mai/24 · 33,67
+												<span>Mai/24</span><span>33,67 m</span>
 											</button>
 										</div>
 
@@ -1370,7 +1370,7 @@ const MetricsBottomSheet = ({
 												const novo = Math.min(40.0, Math.round(((cotaLocalSlider !== undefined ? cotaLocalSlider : cotaSimulada) + 0.2) * 10) / 10);
 												handleSliderChange(novo, true);
 											}}
-											className="h-8 px-2.5 rounded-xl bg-[#f6f1e3] hover:bg-[#ddd3ba] active:scale-95 text-[#17251f] font-bold flex items-center gap-1 border border-[#ddd3ba] transition shrink-0 shadow-xs text-xs"
+											className="order-3 min-h-[44px] px-2 rounded-xl bg-[#f6f1e3] hover:bg-[#ddd3ba] active:scale-95 text-[#17251f] font-bold flex items-center justify-center gap-1 border border-[#ddd3ba] transition shadow-xs text-xs"
 											title="Aumentar 0,2 metros"
 										>
 											<Plus size={14} strokeWidth={2.5} />

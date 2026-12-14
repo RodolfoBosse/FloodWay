@@ -196,7 +196,7 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
           <button
             type="button"
             onClick={() => setAbaAtiva('geral')}
-            className={`py-1.5 px-1 rounded-lg text-[12px] font-bold whitespace-nowrap transition flex items-center justify-center gap-1.5 ${
+            className={`py-1.5 px-0.5 rounded-lg text-[11px] min-[360px]:text-[12px] font-bold whitespace-nowrap transition flex items-center justify-center gap-1 min-[360px]:gap-1.5 ${
               abaAtiva === 'geral' ? 'bg-nc-lima text-nc-tinta border border-nc-tinta' : 'text-nc-texto hover:text-nc-tinta'
             }`}
           >
@@ -206,7 +206,7 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
           <button
             type="button"
             onClick={() => setAbaAtiva('cabeceiras')}
-            className={`py-1.5 px-1 rounded-lg text-[12px] font-bold whitespace-nowrap transition flex items-center justify-center gap-1.5 ${
+            className={`py-1.5 px-0.5 rounded-lg text-[11px] min-[360px]:text-[12px] font-bold whitespace-nowrap transition flex items-center justify-center gap-1 min-[360px]:gap-1.5 ${
               abaAtiva === 'cabeceiras' ? 'bg-nc-lima text-nc-tinta border border-nc-tinta' : 'text-nc-texto hover:text-nc-tinta'
             }`}
           >
@@ -216,7 +216,7 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
           <button
             type="button"
             onClick={() => setAbaAtiva('satelite')}
-            className={`py-1.5 px-1 rounded-lg text-[12px] font-bold whitespace-nowrap transition flex items-center justify-center gap-1.5 ${
+            className={`py-1.5 px-0.5 rounded-lg text-[11px] min-[360px]:text-[12px] font-bold whitespace-nowrap transition flex items-center justify-center gap-1 min-[360px]:gap-1.5 ${
               abaAtiva === 'satelite' ? 'bg-nc-lima text-nc-tinta border border-nc-tinta' : 'text-nc-texto hover:text-nc-tinta'
             }`}
           >
