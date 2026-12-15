@@ -86,11 +86,13 @@ export default async function handler(req, res) {
       const { subscription, locais, email } = item;
       if (!subscription) continue;
 
-      // Alerta de limiar do rio (15/17/19m): todo assinante, com ou
-      // sem local salvo. Deduplicação própria, separada da de local.
+      // Alerta de estado do rio (Normal/Atenção 15/Alerta 17/
+      // Inundação 19m): todo assinante, com ou sem local salvo.
+      // Notifica em toda troca de estado, subida e descida, com
+      // histerese de 10cm na descida (ver _alerta-limiar.js).
       const avaliacaoLimiar = avaliarAlertaLimiar(cotaRio, item.ultimoAlertaLimiar);
       if (avaliacaoLimiar.disparar) {
-        const { titulo, corpo } = textoAlertaLimiar(cotaRio, avaliacaoLimiar.limiar);
+        const { titulo, corpo } = textoAlertaLimiar(cotaRio, avaliacaoLimiar);
         try {
           await webpush.sendNotification(subscription, JSON.stringify({
             title: titulo, body: corpo + sufixoHorario, url: '/?alerta=1',
