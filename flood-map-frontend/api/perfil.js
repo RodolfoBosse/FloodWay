@@ -3,7 +3,7 @@
  * no KV. Cota ausente = null (sem dado), nunca valor inventado.
  */
 import { setSecureCorsHeaders, checkRateLimit } from './_security.js';
-import { configKv, kv, chavePerfil, validarSessao, lerJson } from './_conta.js';
+import { configKv, kv, chavePerfil, validarSessao, lerJson, usuarioPorId, recuperarPerfilCompleto } from './_conta.js';
 
 function cotaOuNull(v) {
   const n = parseFloat(v);
@@ -40,7 +40,8 @@ export default async function handler(req, res) {
     if (!usuarioId) return res.status(401).json({ erro: 'Entre na sua conta para salvar seu perfil.' });
 
     if (req.method === 'GET') {
-      const perfil = (await lerJson(cfg, chavePerfil(usuarioId))) || {};
+      const registro = await usuarioPorId(cfg, usuarioId);
+      const perfil = (registro && await recuperarPerfilCompleto(cfg, registro)) || {};
       return res.status(200).json({ status: 'sucesso', perfil: { usuarioId, ...perfil } });
     }
 

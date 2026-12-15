@@ -3,7 +3,7 @@
  * cache, servidor 401 ao ativar alertas).
  * Rodar: node tests/sessao.test.mjs
  */
-const { decidirSincronizacaoSessao, usuarioCacheValido, limparSessaoLocal, motivoAuthAposFalhaPush } =
+const { decidirSincronizacaoSessao, usuarioCacheValido, limparSessaoLocal, motivoAuthAposFalhaPush, mesclarResiduoLocal } =
   await import('../src/services/sessao.js');
 
 let passou = 0, falhou = 0;
@@ -22,9 +22,8 @@ ok('token sem cache: não exibe usuário', usuarioCacheValido(null, 'tok') === f
 ok('nada: não exibe usuário', usuarioCacheValido(null, '') === false);
 
 {
-  // Logout limpa o resíduo local: servidor manda, aparelho exibe.
-  // dados_perfil_*/rotas_* de qualquer conta somem; o que não é da
-  // sessão (ex.: consentimento de cookies) fica.
+  // Logout/401 NÃO apaga resíduo: pontos antigos só existiam ali
+  // (perda real 2026-12-15). Resgate acontece no relogin da conta.
   const dados = new Map([
     ['sentinela_token', 'token-velho'],
     ['usuario_sentinela', '{"email":"a@b.c"}'],
@@ -41,9 +40,11 @@ ok('nada: não exibe usuário', usuarioCacheValido(null, '') === false);
   limparSessaoLocal(storage);
   ok('limpeza remove token velho', !dados.has('sentinela_token'));
   ok('limpeza remove cache de usuário', !dados.has('usuario_sentinela'));
-  ok('limpeza remove resíduo dados_perfil_* (casa/pontos voltam do servidor)',
-    !dados.has('dados_perfil_a@b.c') && !dados.has('dados_perfil_outra@b.c'));
-  ok('limpeza remove resíduo rotas_*', !dados.has('rotas_a@b.c'));
+  ok('logout preserva resíduo dados_perfil_* p/ resgate',
+    dados.has('dados_perfil_a@b.c') && dados.has('dados_perfil_outra@b.c'));
+  ok('logout preserva resíduo rotas_*', dados.has('rotas_a@b.c'));
+  limparSessaoLocal(storage, { apagarResiduo: true });
+  ok('exclusão de conta apaga resíduo', !dados.has('dados_perfil_a@b.c') && !dados.has('rotas_a@b.c'));
   ok('limpeza preserva chave que não é da sessão', dados.has('cookie_consent'));
 }
 
@@ -86,3 +87,16 @@ ok('sem hostname: mesma origem',
 
 console.log(`\n${passou} passaram, ${falhou} falharam`);
 process.exit(falhou ? 1 : 0);
+
+// Resgate: união servidor+aparelho, sem duplicar, sinaliza salvar
+{
+  const servidor = { email:'a@b.c', residencia:{endereco:'Casa'}, pontosInteresse:[{nome:'Escola',endereco:'Rua 1'}] };
+  const local = { residencia:{endereco:'Outra'}, pontosInteresse:[{nome:'Escola',endereco:'Rua 1'},{nome:'Trabalho',endereco:'Rua 2'}] };
+  const r = mesclarResiduoLocal(servidor, local);
+  ok('resgate une pontos sem duplicar', r.usuario.pontosInteresse.length===2);
+  ok('resgate: residência do servidor vence', r.usuario.residencia.endereco==='Casa');
+  ok('resgate sinaliza precisaSalvar', r.precisaSalvar===true);
+  const r2 = mesclarResiduoLocal({email:'a@b.c',pontosInteresse:[]},{residencia:{endereco:'Casa'},pontosInteresse:[]});
+  ok('resgate traz residência só do aparelho', r2.usuario.residencia.endereco==='Casa' && r2.precisaSalvar);
+  ok('sem resíduo não quebra', mesclarResiduoLocal(servidor,null).precisaSalvar===false);
+}

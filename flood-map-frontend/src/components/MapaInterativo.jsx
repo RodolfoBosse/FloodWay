@@ -974,7 +974,7 @@ const MapaInterativo = ({
 
 	const handleLogout = () => {
 		setUsuario(null);
-		limparSessaoLocal(); // token, cache e resíduo dados_perfil_*/rotas_*
+		limparSessaoLocal(); // token+cache; resíduo preservado p/ resgate
 		setPainelRotaAberto(false);
 	};
 

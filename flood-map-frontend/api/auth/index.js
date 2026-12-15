@@ -11,7 +11,7 @@ import {
   configKv, kv, chavePerfil, criarSessao, validarSessao, revogarSessao,
   rateLimitKv, ipDaRequisicao, lerJson, apagarConta, novoIdUsuario,
   gravarUsuario, usuarioPorId, usuarioPorEmail, usuarioPorGoogleSub,
-  chaveIndiceEmail,
+  chaveIndiceEmail, recuperarPerfilCompleto,
 } from '../_conta.js';
 
 // Client ID público do Na Cota (o mesmo do cliente). aud precisa bater.
@@ -43,7 +43,7 @@ function usuarioPublico(registro, perfil) {
 
 async function responderComSessao(cfg, res, status, registro) {
   const token = await criarSessao(cfg, registro.id);
-  const perfil = await lerJson(cfg, chavePerfil(registro.id));
+  const perfil = await recuperarPerfilCompleto(cfg, registro);
   return res.status(status).json({ status: 'sucesso', token, usuario: usuarioPublico(registro, perfil) });
 }
 
@@ -186,7 +186,7 @@ export default async function handler(req, res) {
       if (!usuarioId) return res.status(401).json({ erro: 'Sessão inválida ou expirada. Entre de novo.' });
       const registro = await usuarioPorId(cfg, usuarioId);
       if (!registro) return res.status(401).json({ erro: 'Sessão inválida ou expirada. Entre de novo.' });
-      const perfil = await lerJson(cfg, chavePerfil(usuarioId));
+      const perfil = await recuperarPerfilCompleto(cfg, registro);
       return res.status(200).json({ status: 'sucesso', usuario: usuarioPublico(registro, perfil) });
     }
     if (action === 'logout' || req.url.includes('/auth/logout')) {
