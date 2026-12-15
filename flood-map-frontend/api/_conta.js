@@ -106,6 +106,7 @@ export async function salvarAssinaturaPush(cfg, { subscription, email, locais })
     email,
     locais: Array.isArray(locais) ? locais : [],
     ultimoAlertaEnviado: existente?.ultimoAlertaEnviado ?? null,
+    ultimoAlertaLimiar: existente?.ultimoAlertaLimiar ?? null,
     criadoEm: existente?.criadoEm || new Date().toISOString(),
     atualizadoEm: new Date().toISOString(),
   };
@@ -134,6 +135,14 @@ export async function atualizarEstadoAlerta(cfg, endpoint, chaveAlerta) {
   const r = await lerJson(cfg, chavePush(hash));
   if (!r) return;
   r.ultimoAlertaEnviado = chaveAlerta;
+  await kv(cfg, ['SET', chavePush(hash), JSON.stringify(r)]);
+}
+
+export async function atualizarEstadoAlertaLimiar(cfg, endpoint, chaveLimiar) {
+  const hash = hashEndpoint(endpoint);
+  const r = await lerJson(cfg, chavePush(hash));
+  if (!r) return;
+  r.ultimoAlertaLimiar = chaveLimiar;
   await kv(cfg, ['SET', chavePush(hash), JSON.stringify(r)]);
 }
 

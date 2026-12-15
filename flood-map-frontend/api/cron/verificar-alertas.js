@@ -9,7 +9,8 @@ import { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, getVapidDetails } f
 import { buscarCotaOficial, registrarLeituraMotor, FONTE_OFICIAL_LABEL } from '../_cota-oficial.js';
 import { avaliarLeituraParaAlerta, sufixoHorarioLeitura } from '../_alerta-leitura.js';
 import { segredoConfere } from '../_security.js';
-import { configKv, listarAssinaturasPush, atualizarEstadoAlerta, removerAssinaturaPush } from '../_conta.js';
+import { configKv, listarAssinaturasPush, atualizarEstadoAlerta, atualizarEstadoAlertaLimiar, removerAssinaturaPush } from '../_conta.js';
+import { avaliarAlertaLimiar, textoAlertaLimiar } from '../_alerta-limiar.js';
 
 // Configura Web Push se as credenciais estiverem disponíveis nas variáveis de ambiente
 if (VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY) {
@@ -83,7 +84,31 @@ export default async function handler(req, res) {
     // 2. Avalia cada usuário cadastrado e suas cotas
     for (const item of assinantes) {
       const { subscription, locais, email } = item;
-      if (!subscription || !Array.isArray(locais) || locais.length === 0) continue;
+      if (!subscription) continue;
+
+      // Alerta de limiar do rio (15/17/19m): todo assinante, com ou
+      // sem local salvo. Deduplicação própria, separada da de local.
+      const avaliacaoLimiar = avaliarAlertaLimiar(cotaRio, item.ultimoAlertaLimiar);
+      if (avaliacaoLimiar.disparar) {
+        const { titulo, corpo } = textoAlertaLimiar(cotaRio, avaliacaoLimiar.limiar);
+        try {
+          await webpush.sendNotification(subscription, JSON.stringify({
+            title: titulo, body: corpo + sufixoHorario, url: '/?alerta=1',
+          }));
+          item.ultimoAlertaLimiar = avaliacaoLimiar.novoEstado;
+          await atualizarEstadoAlertaLimiar(cfg, subscription.endpoint, avaliacaoLimiar.novoEstado);
+          alertasDisparados++;
+        } catch (err) {
+          console.warn('[alerta-limiar] erro ao enviar push:', err?.statusCode || err?.message);
+          if (err?.statusCode === 410 || err?.statusCode === 404) {
+            assinaturasInvalidas.push(subscription.endpoint);
+          }
+        }
+      } else if (avaliacaoLimiar.novoEstado !== (item.ultimoAlertaLimiar ?? null)) {
+        item.ultimoAlertaLimiar = avaliacaoLimiar.novoEstado;
+        await atualizarEstadoAlertaLimiar(cfg, subscription.endpoint, avaliacaoLimiar.novoEstado);
+      }
+      if (!Array.isArray(locais) || locais.length === 0) continue;
 
       for (const loc of locais) {
         const cotaLocal = Number(loc.cota);
@@ -154,6 +179,7 @@ export default async function handler(req, res) {
       await removerAssinaturaPush(cfg, endpoint);
     }
 
+    console.log(`[verificar-alertas] nivel=${cotaRio} assinantes=${assinantes.length} disparados=${alertasDisparados}`);
     return res.status(200).json({
       status: 'sucesso',
       cotaRio,
