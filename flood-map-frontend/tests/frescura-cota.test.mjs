@@ -21,6 +21,7 @@ import { CACHE_CONTROL_COTA } from "../api/cota.js";
 import {
   comIdadeRecalculada as comIdadeFrontend,
   textoFaixaCota,
+  decidirLeituraGuardada,
   DESATUALIZADA_APOS_MIN as DESATUALIZADA_FRONTEND,
 } from "../src/services/cotas.js";
 
@@ -238,6 +239,64 @@ await teste("frontend: incerteza velocidade x idade avisa na faixa", () => {
   const dados = { nivel: 18.5, velocidade_cm_h: 40, velocidade_formatada: "Subindo a 40,0 cm/hora", data_leitura: "2026-12-14 08:33:00" };
   const faixa = textoFaixaCota({ cotaReal: 18.5, cotaAtual: dados, agora });
   assert.match(faixa.tendencia, /pode já estar mais alto/);
+});
+
+/* Abertura com leitura guardada no aparelho (localStorage).
+ * Caso real 2026-12-15 09:23: abriu com 14,74 m das 07:00 (há 2h23,
+ * "atualizando") enquanto produção já servia 14,89 m das 09:00.
+ * Guardada com mais de 45 min não vira número principal na abertura;
+ * recente continua instantânea; se o fetch falhar, a antiga aparece
+ * rotulada. */
+const guardada = (dataLeitura, extra = {}) => ({
+  nivel: 14.74,
+  tendencia: "Subindo",
+  velocidade_cm_h: 6.0,
+  velocidade_formatada: "Subindo a 6,0 cm/hora",
+  data_leitura: dataLeitura,
+  fonte: "ANA/SGB — estação Porto de Estrela (86879300)",
+  ...extra,
+});
+const ABERTURA = new Date("2026-12-15T09:23:00-03:00").getTime();
+
+await teste("abertura: guardada de 2h23 (caso do print) aguarda, não vira número principal", () => {
+  const d = decidirLeituraGuardada(guardada("2026-12-15 07:00:00"), ABERTURA);
+  assert.equal(d.acao, "aguardar");
+  assert.equal(d.idadeMin, 143);
+  // Estado exibido enquanto aguarda: sem número, atualizando declarado.
+  const faixa = textoFaixaCota({ cotaReal: null, cotaAtual: { atualizando: true }, agora: ABERTURA });
+  assert.equal(faixa.estado, "sem-leitura");
+  assert.equal(faixa.numero, "—");
+  assert.match(faixa.fonte, /atualizando…/);
+  assert.doesNotMatch(faixa.ariaLabel, /14,74/);
+});
+
+await teste("abertura: guardada recente continua instantânea (44 e 45 min exibem, 46 aguarda)", () => {
+  assert.equal(decidirLeituraGuardada(guardada("2026-12-15 08:39:00"), ABERTURA).acao, "exibir");
+  assert.equal(decidirLeituraGuardada(guardada("2026-12-15 08:38:00"), ABERTURA).acao, "exibir");
+  assert.equal(decidirLeituraGuardada(guardada("2026-12-15 08:37:00"), ABERTURA).acao, "aguardar");
+});
+
+await teste("abertura: fetch falhou, guardada antiga aparece rotulada antiga, sem tendência", () => {
+  // É o que aplicarCota faz no fallback: idade recalculada sobre a guardada.
+  const exibida = comIdadeFrontend({ ...guardada("2026-12-15 07:00:00"), atualizando: false }, ABERTURA);
+  assert.equal(exibida.minutos_atras, 143);
+  assert.equal(exibida.leitura_desatualizada, true);
+  assert.equal(exibida.velocidade_cm_h, null); // > 120 min: sem tendência
+  const faixa = textoFaixaCota({ cotaReal: exibida.nivel, cotaAtual: exibida, agora: ABERTURA });
+  assert.equal(faixa.estado, "velha");
+  assert.equal(faixa.numero, "14,74");
+  assert.match(faixa.fonte, /Última leitura · ANA\/SGB · Porto de Estrela · às 07:00 \(há 2h23\)/);
+  assert.doesNotMatch(faixa.fonte, /atualizando/);
+  assert.equal(faixa.tendencia, "Sem tendência — leitura antiga");
+});
+
+await teste("abertura: guardada acima de 7 dias descarta; sem nível ou sem horário, nenhuma", () => {
+  assert.equal(decidirLeituraGuardada(guardada("2026-12-07 09:22:00"), ABERTURA).acao, "descartar");
+  assert.equal(decidirLeituraGuardada(guardada("2026-12-08 09:24:00"), ABERTURA).acao, "aguardar");
+  assert.equal(decidirLeituraGuardada(null, ABERTURA).acao, "nenhuma");
+  assert.equal(decidirLeituraGuardada({ data_leitura: "2026-12-15 09:00:00" }, ABERTURA).acao, "nenhuma");
+  assert.equal(decidirLeituraGuardada(guardada(null), ABERTURA).acao, "nenhuma");
+  assert.equal(decidirLeituraGuardada(guardada("não é data"), ABERTURA).acao, "nenhuma");
 });
 
 console.log(`\n${passaram} testes de frescura passaram`);

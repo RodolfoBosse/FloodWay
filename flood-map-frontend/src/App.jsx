@@ -19,7 +19,7 @@ import PortalEditorialPage from "./components/pages/PortalEditorialPage";
 import { estimarCotaTerreno, carregarRuasCalibradasLajeado } from "./services/locaisLajeado";
 import { trackPageView, trackSimulacao } from "./services/telemetryTracker";
 import { IconeGPS, IconeLegenda } from './components/icons';
-import { normalizarTendencia, comIdadeRecalculada, parseDataLeitura, LIMIARES_COTA, statusCota, formatarMargemFaixa } from "./services/cotas";
+import { normalizarTendencia, comIdadeRecalculada, decidirLeituraGuardada, LIMIARES_COTA, statusCota, formatarMargemFaixa } from "./services/cotas";
 import { registrarWebPushServerSide, observarConcessaoNotificacao, dispararAlertaLocal } from "./services/notificationService";
 
 function App() {
@@ -212,18 +212,21 @@ function App() {
 	// Última leitura aceita, para a guarda de coerência nível x tendência
 	const ultimaLeituraRef = useRef(null);
 
-	// Última leitura oficial guardada no aparelho: exibida na abertura,
-	// sem travar em "Carregando" enquanto a fonte lenta responde. O
-	// horário original continua visível e a idade é recalculada (leitura
-	// velha = desatualizada/offline, sem tendência). Acima de 7 dias,
-	// descarta — mostrar a última leitura adquirida é melhor que "— m".
+	// Última leitura oficial guardada no aparelho. Recente (<= 45 min),
+	// é exibida na abertura, sem travar em "Carregando" enquanto a fonte
+	// lenta responde. Com mais de 45 min ela NÃO vira o número principal
+	// (caso 2026-12-15: abriu com 14,74 m das 07:00, há 2h23, enquanto
+	// produção já servia 14,89 m das 09:00): a tela fica sem número,
+	// "atualizando…", e a guardada só aparece rotulada antiga se o fetch
+	// falhar. Acima de 7 dias, descarta. Ver decidirLeituraGuardada.
 	const CHAVE_ULTIMA_LEITURA = "floodway_ultima_leitura_oficial";
-	const IDADE_MAX_LEITURA_GUARDADA_MS = 7 * 24 * 60 * 60 * 1000;
+	// Guardada antiga aguardando o fetch: fallback se a fonte falhar.
+	const leituraGuardadaAntigaRef = useRef(null);
 
-	const aplicarCota = (data, { doCacheLocal = false } = {}) => {
+	const aplicarCota = (data, { doCacheLocal = false, atualizando = doCacheLocal } = {}) => {
 		if (!data || !data.nivel) return false;
 		const normalizada = normalizarTendencia(
-			comIdadeRecalculada({ ...data, _recebidoEm: Date.now(), atualizando: doCacheLocal }),
+			comIdadeRecalculada({ ...data, _recebidoEm: Date.now(), atualizando }),
 			ultimaLeituraRef.current
 		);
 		ultimaLeituraRef.current = normalizada;
@@ -252,14 +255,35 @@ function App() {
 	const exibirUltimaLeituraGuardada = () => {
 		try {
 			const guardada = JSON.parse(localStorage.getItem(CHAVE_ULTIMA_LEITURA) || "null");
-			const data = parseDataLeitura(guardada?.data_leitura);
-			if (!guardada?.nivel || !data) return;
-			if (Date.now() - data.getTime() > IDADE_MAX_LEITURA_GUARDADA_MS) {
+			const decisao = decidirLeituraGuardada(guardada);
+			if (decisao.acao === "descartar") {
 				localStorage.removeItem(CHAVE_ULTIMA_LEITURA);
 				return;
 			}
-			aplicarCota(guardada, { doCacheLocal: true });
+			if (decisao.acao === "exibir") {
+				aplicarCota(guardada, { doCacheLocal: true });
+				return;
+			}
+			if (decisao.acao === "aguardar") {
+				// Antiga demais para protagonizar: sem número principal,
+				// só o estado honesto de atualização, até a fonte responder.
+				// Se o fetch falhar, carregarCota exibe esta guardada
+				// rotulada antiga — melhor que "— m" sem explicação.
+				leituraGuardadaAntigaRef.current = guardada;
+				setCotaAtual({ atualizando: true });
+			}
 		} catch (e) { /* sem leitura guardada: aguarda a fonte como antes */ }
+	};
+
+	// Fetch falhou e nada está exibido: aí sim a guardada antiga aparece,
+	// rotulada com horário e idade (comIdadeRecalculada marca
+	// desatualizada e corta a tendência acima de 120 min), já sem o
+	// "atualizando…" porque a tentativa terminou.
+	const exibirGuardadaAntigaAposFalha = () => {
+		const guardada = leituraGuardadaAntigaRef.current;
+		if (!guardada || ultimaLeituraRef.current) return false;
+		leituraGuardadaAntigaRef.current = null;
+		return aplicarCota(guardada, { doCacheLocal: true, atualizando: false });
 	};
 
 	const carregarCota = async () => {
@@ -271,9 +295,13 @@ function App() {
 			const resp = await fetch('/api/cota');
 			const data = await resp.json().catch(() => null);
 			if (resp.ok && aplicarCota(data)) {
+				leituraGuardadaAntigaRef.current = null;
 				return;
 			}
 			console.warn("Leitura oficial indisponível no momento:", data?.mensagem || resp.status);
+			if (exibirGuardadaAntigaAposFalha()) {
+				return;
+			}
 			if (data && !ultimaLeituraRef.current) {
 				setCotaAtual(data);
 			} else if (ultimaLeituraRef.current) {
@@ -284,6 +312,9 @@ function App() {
 			}
 		} catch (e) {
 			console.warn("Erro ao sincronizar cota via /api/cota:", e);
+			if (exibirGuardadaAntigaAposFalha()) {
+				return;
+			}
 			if (ultimaLeituraRef.current?.atualizando) {
 				const mantida = comIdadeRecalculada({ ...ultimaLeituraRef.current, atualizando: false });
 				ultimaLeituraRef.current = mantida;
@@ -385,8 +416,9 @@ function App() {
 	};
 
 	useEffect(() => {
-		// Carga inicial: última leitura guardada aparece na hora e a
-		// atualização da fonte oficial substitui quando chegar.
+		// Carga inicial: leitura guardada recente aparece na hora; antiga
+		// (> 45 min) não vira número principal — aguarda a fonte oficial
+		// e só aparece rotulada antiga se o fetch falhar.
 		exibirUltimaLeituraGuardada();
 		carregarCota();
 		carregarRuas();
