@@ -181,6 +181,37 @@ export function comIdadeRecalculada(dados, agora = Date.now()) {
 	};
 }
 
+/** Acima disso a leitura guardada no aparelho é descartada de vez. */
+export const IDADE_MAX_LEITURA_GUARDADA_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * O que fazer com a última leitura guardada no aparelho na abertura.
+ *
+ * Caso real 2026-12-15 09:23: o app abriu exibindo 14,74 m das 07:00
+ * (há 2h23, "atualizando") enquanto produção já servia 14,89 m das
+ * 09:00 — a guardada de qualquer idade até 7 dias virava o número
+ * principal antes do fetch, e /api/cota fria demora ~9 s. Número
+ * velho como protagonista, mesmo rotulado, é o que a pessoa lê.
+ *
+ * Regra: guardada recente (<= 45 min) continua instantânea; com mais
+ * de 45 min ela NÃO vira número principal na abertura — a tela fica
+ * no estado honesto sem número ("atualizando…") até a fonte
+ * responder, e a guardada só aparece, rotulada antiga, se o fetch
+ * falhar. Acima de 7 dias, descarta.
+ *
+ * Retorna { acao: "exibir" | "aguardar" | "descartar" | "nenhuma", idadeMin }.
+ */
+export function decidirLeituraGuardada(guardada, agora = Date.now()) {
+	if (!guardada?.nivel) return { acao: "nenhuma", idadeMin: null };
+	const data = parseDataLeitura(guardada.data_leitura);
+	if (!data) return { acao: "nenhuma", idadeMin: null };
+	const idadeMs = agora - data.getTime();
+	const idadeMin = Math.max(0, Math.round(idadeMs / 60000));
+	if (idadeMs > IDADE_MAX_LEITURA_GUARDADA_MS) return { acao: "descartar", idadeMin };
+	if (idadeMs > DESATUALIZADA_APOS_MIN * 60000) return { acao: "aguardar", idadeMin };
+	return { acao: "exibir", idadeMin };
+}
+
 /**
  * Linha de confiança exibida junto ao nível: fonte + horário da leitura.
  * Ex.: "Fonte: ANA/SGB — estação Porto de Estrela (86879300) • leitura às 13:42"
