@@ -21,6 +21,7 @@ import { trackPageView, trackSimulacao } from "./services/telemetryTracker";
 import { IconeGPS, IconeLegenda } from './components/icons';
 import { normalizarTendencia, comIdadeRecalculada, deveRecarregarAoRetomar, atrasoNovaTentativaCotaMs, FETCH_COTA_TIMEOUT_MS, parseDataLeitura, LIMIARES_COTA, statusCota, formatarMargemFaixa } from "./services/cotas";
 import { registrarWebPushServerSide, observarConcessaoNotificacao, dispararAlertaLocal } from "./services/notificationService";
+import { decidirSincronizacaoSessao, usuarioCacheValido, limparSessaoLocal } from "./services/sessao";
 
 function App() {
 	const [cotaAtual, setCotaAtual] = useState(null);
@@ -49,8 +50,11 @@ function App() {
 	// Autenticação Real com LGPD
 	const [usuario, setUsuario] = useState(() => {
 		try {
+			// Cache sem token não é login (caso 2026-12-15): não exibir
+			// conta que o servidor não reconhece.
 			const salvo = localStorage.getItem("usuario_sentinela");
-			return salvo ? JSON.parse(salvo) : null;
+			const parsed = salvo ? JSON.parse(salvo) : null;
+			return usuarioCacheValido(parsed, localStorage.getItem("sentinela_token")) ? parsed : null;
 		} catch (e) {
 			return null;
 		}
@@ -68,6 +72,10 @@ function App() {
 			if (pushConcluidoParaRef.current === chave) return;
 			pushConcluidoParaRef.current = chave;
 			const registro = await registrarWebPushServerSide(usuario);
+			if (!registro.ok && registro.motivo === "sem-sessao") {
+				// Sessão morta no servidor: a tela deixa de fingir login.
+				setUsuario(null);
+			}
 			if (registro.ok && avisar) {
 				dispararAlertaLocal(
 					"Alertas ativados neste aparelho",
@@ -424,8 +432,18 @@ function App() {
 			fetch(`${API_BASE}/api/v1/auth/me/`, {
 				headers: { Authorization: `Token ${token}` },
 			})
-				.then((r) => (r.ok ? r.json() : null))
-				.then((d) => {
+				.then(async (r) => {
+					const decisao = decidirSincronizacaoSessao(r.status);
+					if (decisao === "expirada") {
+						// Token que o servidor não reconhece (antigo/
+						// revogado): limpa e a conta sai da tela, em
+						// vez de "logado" que falha ao ativar alerta.
+						limparSessaoLocal();
+						setUsuario(null);
+						return;
+					}
+					if (decisao !== "valida") return; // rede/5xx: mantém cache
+					const d = await r.json().catch(() => null);
 					if (d && d.usuario) {
 						setUsuario(d.usuario);
 						localStorage.setItem("usuario_sentinela", JSON.stringify(d.usuario));
@@ -620,6 +638,7 @@ function App() {
 				setErroRota={setErroRota}
 				usuario={usuario}
 				setUsuario={setUsuario}
+				onAbrirAuth={(motivo) => { setMotivoAuth(motivo || "alertas"); setModalAuthAberto(true); }}
 				modalCasaAberto={modalCasaAberto}
 				setModalCasaAberto={setModalCasaAberto}
 				onGpsCapturado={(coords) => setLocalizacaoGPS(coords)}
@@ -777,7 +796,7 @@ function App() {
 				setIsSimulando={setIsSimulando}
 				temperatura={dadosClima?.current?.temperature_2m !== undefined ? `${Math.round(dadosClima.current.temperature_2m)}°` : "—°"}
 				onAbrirClima={() => setModalClimaAberto(true)}
-				onAbrirAuth={() => { setMotivoAuth("alertas"); setModalAuthAberto(true); }}
+				onAbrirAuth={(motivo) => { setMotivoAuth(motivo || "alertas"); setModalAuthAberto(true); }}
 				usuario={usuario}
 				// Props de Rotas
 				textoOrigem={textoOrigem}

@@ -19,6 +19,7 @@ import { buscarDestinosCalibrados, estimarCotaTerreno, LOCAIS_OFICIAIS_LAJEADO }
 import { LIMIARES_COTA, converterElevacaoDemParaRegua, formatarMargemFaixa } from "../services/cotas";
 import { construirGrafo, calcularRota, avaliarRotaExterna, rotuloRota } from "../services/roteador";
 import { registrarWebPushServerSide, mensagemPermissao } from "../services/notificationService";
+import { motivoAuthAposFalhaPush } from "../services/sessao";
 import { segmentoMaisProximoDoToque, construirIndiceEspacial, TOLERANCIA_TOQUE_RUA_PX } from "../services/toqueRua";
 
 const ESTILOS_RUA = {
@@ -306,6 +307,7 @@ const MapaInterativo = ({
 	setPainelRotaAberto,
 	usuario: usuarioProp,
 	setUsuario: setUsuarioProp,
+	onAbrirAuth,
 	modalCasaAberto: modalCasaAbertoProp,
 	setModalCasaAberto: setModalCasaAbertoProp,
 	pontoOrigem: pontoOrigemProp,
@@ -494,6 +496,8 @@ const MapaInterativo = ({
 		}
 		const registro = await registrarWebPushServerSide(usuario);
 		if (!registro.ok) {
+			const motivo = motivoAuthAposFalhaPush(registro);
+			if (motivo && onAbrirAuth) { onAbrirAuth(motivo); return; }
 			alert(registro.mensagem);
 			return;
 		}
