@@ -3,6 +3,7 @@ import { User, Home, Shield, LogOut, Trash2, X, MapPin, Bell, Plus, Check, Searc
 import { API_BASE } from '../../services/config';
 import { buscarDestinosCalibrados } from '../../services/locaisLajeado';
 import { trackDemografia } from '../../services/telemetryTracker';
+import { limparSessaoLocal } from '../../services/sessao';
 
 export default function PerfilLGPDModal({
   isOpen,
@@ -35,9 +36,6 @@ export default function PerfilLGPDModal({
       genero
     };
     localStorage.setItem('usuario_sentinela', JSON.stringify(usuarioAtualizado));
-    if (usuario.email) {
-      localStorage.setItem(`dados_perfil_${usuario.email}`, JSON.stringify(usuarioAtualizado));
-    }
     if (onUsuarioAtualizado) onUsuarioAtualizado(usuarioAtualizado);
 
     // Envia evento anônimo demográfico para telemetria estruturada e com flush imediato
@@ -161,9 +159,6 @@ export default function PerfilLGPDModal({
     };
 
     localStorage.setItem('usuario_sentinela', JSON.stringify(usuarioAtualizado));
-    if (usuario.email) {
-      localStorage.setItem(`dados_perfil_${usuario.email}`, JSON.stringify(usuarioAtualizado));
-    }
     if (onUsuarioAtualizado) onUsuarioAtualizado(usuarioAtualizado);
 
     setNovoNome('');
@@ -183,9 +178,6 @@ export default function PerfilLGPDModal({
     };
 
     localStorage.setItem('usuario_sentinela', JSON.stringify(usuarioAtualizado));
-    if (usuario.email) {
-      localStorage.setItem(`dados_perfil_${usuario.email}`, JSON.stringify(usuarioAtualizado));
-    }
     if (onUsuarioAtualizado) onUsuarioAtualizado(usuarioAtualizado);
   };
 
@@ -205,12 +197,7 @@ export default function PerfilLGPDModal({
         throw new Error('Não foi possível excluir agora. Entre de novo na conta e tente outra vez.');
       }
 
-      if (usuario?.email) {
-        localStorage.removeItem(`dados_perfil_${usuario.email}`);
-        localStorage.removeItem(`rotas_${usuario.email}`);
-      }
-      localStorage.removeItem('sentinela_token');
-      localStorage.removeItem('usuario_sentinela');
+      limparSessaoLocal(); // token, cache e resíduo dados_perfil_*/rotas_*
       if (onLogout) onLogout();
       onClose();
     } catch (err) {
@@ -591,8 +578,7 @@ export default function PerfilLGPDModal({
           <div className="pt-2 space-y-2">
             <button
               onClick={() => {
-                localStorage.removeItem('sentinela_token');
-                localStorage.removeItem('usuario_sentinela');
+                limparSessaoLocal(); // token, cache e resíduo dados_perfil_*/rotas_*
                 if (onLogout) onLogout();
                 onClose();
               }}

@@ -1,6 +1,8 @@
 import axios from 'axios'
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api'
+// Sem importadores hoje; se voltar a ser usado, a API é a mesma
+// origem (Django aposentado, VITE_API_* ignorada — ver config.js).
+const API_BASE_URL = '/api'
 
 const api = axios.create({
   baseURL: API_BASE_URL,

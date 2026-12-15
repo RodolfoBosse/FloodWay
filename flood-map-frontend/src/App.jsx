@@ -326,7 +326,7 @@ function App() {
 	};
 
 	const carregarRuas = async () => {
-		// 1. Carrega imediatamente o JSON local estático (/ruas_calibradas.json) que é servido pela CDN da Vercel em milissegundos
+		// JSON local estático (/ruas_calibradas.json) servido pela CDN da Vercel em milissegundos
 		try {
 			const localData = await carregarRuasCalibradasLajeado();
 			if (localData) {
@@ -381,10 +381,8 @@ function App() {
 						}
 
 						if (houveMudanca) {
-							localStorage.setItem("usuario_sentinela", JSON.stringify(userCorrigido));
-							if (prevUser.email) {
-								localStorage.setItem(`dados_perfil_${prevUser.email}`, JSON.stringify(userCorrigido));
-							}
+							// Recalibração é só exibição: o cache usuario_sentinela
+							// continua espelho do servidor, sem escrita local.
 							return userCorrigido;
 						}
 						return prevUser;
@@ -394,26 +392,10 @@ function App() {
 				}
 			}
 		} catch (err) {
-			console.warn("Base local /ruas_calibradas.json falhou, tentando API:", err);
-		}
-
-		// 2. Fallback caso a CDN local não responda
-		try {
-			const resp = await fetch(`${API_BASE}/api/v1/ruas/`);
-			if (resp.ok) {
-				const data = await resp.json();
-				const lista =
-					data.ruas && Array.isArray(data.ruas)
-						? data.ruas
-						: Array.isArray(data)
-							? data
-							: [];
-				if (lista.length > 0) {
-					setRuas(lista);
-				}
-			}
-		} catch (e) {
-			console.error("Falha ao obter ruas da API remota:", e);
+			// Sem fallback para o Django aposentado: a malha é o JSON
+			// local calibrado; se ele falhar, ruas fica vazia (sem dado),
+			// nunca uma lista de outro backend.
+			console.warn("Base local /ruas_calibradas.json falhou:", err);
 		}
 	};
 
