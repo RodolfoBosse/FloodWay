@@ -4,6 +4,7 @@
  * garantindo que toda a telemetria, visitas e demografia fiquem 100% sincronizadas.
  */
 import { setSecureCorsHeaders, checkRateLimit, segredoConfere } from './_security.js';
+import { barrarSeAbuso } from './_abuso.js';
 
 
 // Armazenamento em memória compartilhada dentro da instância
@@ -35,9 +36,7 @@ export default async function handler(req, res) {
   // ROTA 1: INGESTÃO DE TELEMETRIA (POST)
   // ==========================================
   if (req.method === 'POST') {
-    if (!checkRateLimit(req, 120, 60)) {
-      return res.status(429).json({ error: 'Muitas requisições. Rate limit excedido.' });
-    }
+    if (await barrarSeAbuso(req, res, 'telemetria', { limiteIp: 120, janelaSeg: 60, limiteGlobalDia: 100000 })) return;
 
     try {
       let body = req.body;

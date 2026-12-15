@@ -1,3 +1,4 @@
+import { barrarSeAbuso } from './_abuso.js';
 import {
   buscarSeriesMultiEstacao,
   deltaChuvaAcumulada,
@@ -78,6 +79,7 @@ async function buscarMontante() {
 }
 
 export default async function handler(req, res) {
+  if (await barrarSeAbuso(req, res, 'montante', { limiteIp: 60, janelaSeg: 60, limiteGlobalDia: 20000 })) return;
   res.setHeader('Access-Control-Allow-Credentials', true);
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS');

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { IconeEscudo, IconeChevronDireita, IconeFechar, IconeInfo } from '../icons';
+import { carregarScriptsGoogle } from '../../services/consentimentoGoogle';
 
 const COOKIE_CONSENT_KEY = 'floodway_cookie_consent_v1';
 
@@ -24,6 +25,7 @@ export default function CookieConsentBanner({ onAbrirPolitica, emFluxo = false }
 
   useEffect(() => {
     const status = getCookieConsentStatus();
+    if (status) carregarScriptsGoogle(status);
     if (!status) {
       // Pequeno delay para animação suave após carregamento da tela
       const timer = setTimeout(() => setVisivel(true), 800);
@@ -42,6 +44,7 @@ export default function CookieConsentBanner({ onAbrirPolitica, emFluxo = false }
       localStorage.setItem(COOKIE_CONSENT_KEY, JSON.stringify(decisao));
       // Dispara evento customizado para que o serviço de telemetria saiba da autorização na hora
       window.dispatchEvent(new CustomEvent('cookie_consent_changed', { detail: decisao }));
+      carregarScriptsGoogle(decisao);
     } catch (e) {
       console.warn('Erro ao salvar consentimento de cookies:', e);
     }
