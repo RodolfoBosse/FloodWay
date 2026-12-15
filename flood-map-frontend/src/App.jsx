@@ -17,6 +17,7 @@ import SobrePage from "./components/pages/SobrePage";
 import TermosUsoPage from "./components/pages/TermosUsoPage";
 import PortalEditorialPage from "./components/pages/PortalEditorialPage";
 import { estimarCotaTerreno, carregarRuasCalibradasLajeado } from "./services/locaisLajeado";
+import { montarLugarDoMapa } from "./services/selecaoMapa";
 import { trackPageView, trackSimulacao } from "./services/telemetryTracker";
 import { IconeGPS, IconeLegenda } from './components/icons';
 import { normalizarTendencia, comIdadeRecalculada, deveRecarregarAoRetomar, atrasoNovaTentativaCotaMs, FETCH_COTA_TIMEOUT_MS, parseDataLeitura, LIMIARES_COTA, statusCota, formatarMargemFaixa } from "./services/cotas";
@@ -145,6 +146,10 @@ function App() {
 	// Endereço buscado no topo: pin + cota dele no mapa (não é rota).
 	const [pontoBusca, setPontoBusca] = useState(null);
 	const [buscaAberta, setBuscaAberta] = useState(false);
+	// Selecionar lugar salvo tocando no mapa: a conta fecha, o mapa
+	// captura o toque e a conta reabre com o formulário preenchido.
+	const [selecaoLugarAtiva, setSelecaoLugarAtiva] = useState(false);
+	const [pontoLugarMapa, setPontoLugarMapa] = useState(null);
 	const [legendaAberta, setLegendaAberta] = useState(false);
 	const [camadaBase, setCamadaBase] = useState("ruas");
 	// Altura real da zona do topo (busca + banners + legenda): o painel
@@ -506,6 +511,26 @@ function App() {
 		irParaPagina(null);
 	};
 
+	const iniciarSelecaoLugarNoMapa = () => {
+		setModalPerfilAberto(false);
+		setPainelRotaAberto(false);
+		setIsSimulando(false);
+		irParaPagina(null);
+		setSelecaoLugarAtiva(true);
+	};
+
+	const lugarSelecionadoNoMapa = (coords) => {
+		setSelecaoLugarAtiva(false);
+		const lugar = montarLugarDoMapa(coords[0], coords[1], ruas, estimarCotaTerreno);
+		if (lugar) setPontoLugarMapa(lugar);
+		setModalPerfilAberto(true);
+	};
+
+	const cancelarSelecaoLugarNoMapa = () => {
+		setSelecaoLugarAtiva(false);
+		setModalPerfilAberto(true);
+	};
+
 	if (paginaAtiva === "portal") {
 		return (
 			<>
@@ -572,6 +597,9 @@ function App() {
 						setModalCasaAberto(true);
 					}}
 					cotaAtual={cotaAtual?.nivel ?? cotaReal ?? null}
+				onSelecionarNoMapa={iniciarSelecaoLugarNoMapa}
+				pontoSelecionadoMapa={pontoLugarMapa}
+				onConsumirPontoMapa={() => setPontoLugarMapa(null)}
 					onAbrirPolitica={() => irParaPagina("politica")}
 					onAbrirSobre={() => irParaPagina("sobre")}
 					onAbrirTermos={() => irParaPagina("termos")}
@@ -630,6 +658,9 @@ function App() {
 				pontoBusca={pontoBusca}
 				localizacaoGPSProp={localizacaoGPS}
 				centralizarGPS={centralizarGPS}
+				selecaoLugarAtiva={selecaoLugarAtiva}
+				onLugarSelecionado={lugarSelecionadoNoMapa}
+				onCancelarSelecaoLugar={cancelarSelecaoLugarNoMapa}
 			/>
 
 			{/* ZONA DO TOPO — regra anti-sobreposição: tudo que flutua sobre
@@ -880,6 +911,9 @@ function App() {
 				onUsuarioAtualizado={(atualizado) => setUsuario(atualizado)}
 				onAbrirConfigCasa={() => setModalCasaAberto(true)}
 				cotaAtual={cotaAtual?.nivel ?? cotaReal ?? null}
+				onSelecionarNoMapa={iniciarSelecaoLugarNoMapa}
+				pontoSelecionadoMapa={pontoLugarMapa}
+				onConsumirPontoMapa={() => setPontoLugarMapa(null)}
 				onAbrirPolitica={() => irParaPagina("politica")}
 				onAbrirSobre={() => irParaPagina("sobre")}
 				onAbrirTermos={() => irParaPagina("termos")}

@@ -19,7 +19,8 @@
     "test:notificacao": "node tests/notificacao-permissao.test.mjs",
     "test:limiar": "node tests/alerta-limiar.test.mjs",
     "test:sessao": "node tests/sessao.test.mjs",
-    "test:estrutura": "node tests/estrutura-conta.test.mjs"
+    "test:estrutura": "node tests/estrutura-conta.test.mjs",
+    "test:selecao-mapa": "node tests/selecao-mapa.test.mjs"
   },
   "dependencies": {
     "axios": "^1.6.0",
