@@ -705,6 +705,23 @@ export async function buscarCotaOficialComCache(opcoes = {}) {
     if (epoch !== null && Date.now() - epoch < CACHE_COTA_MAX_IDADE_MS) {
       const idadeBusca = Date.now() - cacheCota.buscadoEm;
       if (idadeBusca >= CACHE_COTA_TTL_MS) {
+        // TTL de memória vencido: relê o KV ANTES de servir. O motor
+        // (aquecedor/verificador, outra instância) persiste a leitura
+        // nova no KV; sem reler, a instância quente servia a memória
+        // velha por quase uma hora e a revalidação solta congelava em
+        // serverless (visto em 2026-12-15, recorrente desde 12/12).
+        const persistida = await lerUltimaLeituraPersistente();
+        const epochPersistida = persistida ? parseDataHoraAna(persistida.data_leitura) : null;
+        if (persistida && epochPersistida !== null && epochPersistida > epoch
+            && Date.now() - epochPersistida < CACHE_COTA_MAX_IDADE_MS) {
+          const buscadoEm = Number(persistida._buscado_em) || epochPersistida;
+          cacheCota = { cota: persistida, buscadoEm };
+          if (Date.now() - buscadoEm >= CACHE_COTA_TTL_MS) {
+            revalidarCache(buscarFonte);
+            return comIdadeRecalculada(persistida, 'persistente_revalidando');
+          }
+          return comIdadeRecalculada(persistida, 'persistente');
+        }
         revalidarCache(buscarFonte);
         return comIdadeRecalculada(cacheCota.cota, 'memoria_revalidando');
       }

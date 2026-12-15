@@ -197,6 +197,37 @@ await teste("instância fria com persistida (KV) de 78 min: display instantâneo
   }
 });
 
+await teste("memória velha + KV novo: TTL vencido relê o KV e serve a leitura do motor", async () => {
+  // Caso 2026-12-15: página presa em 15,05m das 10:45 por ~1h; o
+  // aquecedor tinha persistido leitura nova no KV, mas a instância
+  // quente servia a memória sem reler.
+  const doMotor = { ...cota(15, { nivel: 15.12 }), _buscado_em: Date.now() };
+  const servidor = http.createServer((req, res) => {
+    res.setHeader("Content-Type", "application/json");
+    if (req.method === "GET") res.end(JSON.stringify({ result: JSON.stringify(doMotor) }));
+    else res.end(JSON.stringify({ result: "OK" }));
+  });
+  await new Promise((res) => servidor.listen(0, "127.0.0.1", res));
+  process.env.KV_REST_API_URL = `http://127.0.0.1:${servidor.address().port}`;
+  process.env.KV_REST_API_TOKEN = "token-de-teste";
+  try {
+    __internosParaTeste.limpar();
+    __internosParaTeste.definirCache(cota(60, { nivel: 15.05 }), Date.now() - 60 * 60000);
+    let chamouFonte = false;
+    const r = await buscarCotaOficialComCache({
+      buscarFonte: async () => { chamouFonte = true; return cota(5); },
+    });
+    assert.equal(r.nivel, 15.12); // a do KV, não a memória velha
+    assert.equal(r.minutos_atras, 15);
+    assert.equal(r.cache.origem, "persistente");
+    assert.equal(chamouFonte, false); // KV fresco: nem revalida
+  } finally {
+    delete process.env.KV_REST_API_URL;
+    delete process.env.KV_REST_API_TOKEN;
+    servidor.close();
+  }
+});
+
 await teste("servidor com 35 min: ritmo normal da ANA, atual com tendência (caso do print)", async () => {
   __internosParaTeste.limpar();
   __internosParaTeste.definirCache(cota(35), Date.now() - 5 * 60000);
