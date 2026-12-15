@@ -181,36 +181,45 @@ export function comIdadeRecalculada(dados, agora = Date.now()) {
 	};
 }
 
-/** Acima disso a leitura guardada no aparelho é descartada de vez. */
-export const IDADE_MAX_LEITURA_GUARDADA_MS = 7 * 24 * 60 * 60 * 1000;
+/**
+ * Retomada do app instalado (caso real 2026-12-15 10:34): Rodolfo
+ * "entrou no app" e viu 14,89 m das 09:00 (há 1h34), embora produção
+ * já servisse 14,99–15,01 m e o bundle novo já estivesse no ar. O PWA
+ * não tinha sido fechado: o Android congela timers em segundo plano,
+ * o intervalo de 3 min não roda, e nada recarregava ao voltar
+ * (sem visibilitychange/pageshow/focus/online) — a página retomada
+ * exibia o estado de quando foi congelada, sem "atualizando".
+ *
+ * Regra: ao retomar, recarrega na hora se não há leitura, se a
+ * exibida tem >= 30 min (limiar de revalidação) ou se a última busca
+ * foi há >= 60 s. Retomada rápida com leitura fresca não bate na API.
+ */
+export const RETOMADA_RECARREGAR_APOS_MS = 60 * 1000;
+export function deveRecarregarAoRetomar({ idadeLeituraMin = null, msDesdeUltimaBusca = null } = {}) {
+	if (idadeLeituraMin === null || idadeLeituraMin === undefined) return true;
+	if (idadeLeituraMin >= 30) return true;
+	if (msDesdeUltimaBusca === null || msDesdeUltimaBusca === undefined) return true;
+	return msDesdeUltimaBusca >= RETOMADA_RECARREGAR_APOS_MS;
+}
 
 /**
- * O que fazer com a última leitura guardada no aparelho na abertura.
- *
- * Caso real 2026-12-15 09:23: o app abriu exibindo 14,74 m das 07:00
- * (há 2h23, "atualizando") enquanto produção já servia 14,89 m das
- * 09:00 — a guardada de qualquer idade até 7 dias virava o número
- * principal antes do fetch, e /api/cota fria demora ~9 s. Número
- * velho como protagonista, mesmo rotulado, é o que a pessoa lê.
- *
- * Regra: guardada recente (<= 45 min) continua instantânea; com mais
- * de 45 min ela NÃO vira número principal na abertura — a tela fica
- * no estado honesto sem número ("atualizando…") até a fonte
- * responder, e a guardada só aparece, rotulada antiga, se o fetch
- * falhar. Acima de 7 dias, descarta.
- *
- * Retorna { acao: "exibir" | "aguardar" | "descartar" | "nenhuma", idadeMin }.
+ * Nova tentativa após falha do fetch da cota. Antes, uma única falha
+ * (rede móvel, API fria de ~11 s) promovia a guardada antiga a número
+ * principal e a próxima tentativa só vinha no intervalo de 3 min.
+ * Agora tenta de novo em 4 s, 10 s, 20 s e depois a cada 30 s,
+ * enquanto não houver leitura fresca exibida — com "atualizando…"
+ * declarado o tempo todo.
  */
-export function decidirLeituraGuardada(guardada, agora = Date.now()) {
-	if (!guardada?.nivel) return { acao: "nenhuma", idadeMin: null };
-	const data = parseDataLeitura(guardada.data_leitura);
-	if (!data) return { acao: "nenhuma", idadeMin: null };
-	const idadeMs = agora - data.getTime();
-	const idadeMin = Math.max(0, Math.round(idadeMs / 60000));
-	if (idadeMs > IDADE_MAX_LEITURA_GUARDADA_MS) return { acao: "descartar", idadeMin };
-	if (idadeMs > DESATUALIZADA_APOS_MIN * 60000) return { acao: "aguardar", idadeMin };
-	return { acao: "exibir", idadeMin };
+export const ATRASOS_NOVA_TENTATIVA_COTA_MS = [4000, 10000, 20000, 30000];
+export function atrasoNovaTentativaCotaMs(tentativa) {
+	const i = Math.max(0, Math.floor(Number(tentativa) || 0));
+	return ATRASOS_NOVA_TENTATIVA_COTA_MS[Math.min(i, ATRASOS_NOVA_TENTATIVA_COTA_MS.length - 1)];
 }
+
+/** Teto da espera pelo /api/cota no aparelho: a API fria leva ~11 s e
+ * o orçamento dela é ~17–22 s; sem teto, um fetch pendurado na rede
+ * móvel segurava a tela velha sem nunca falhar nem tentar de novo. */
+export const FETCH_COTA_TIMEOUT_MS = 25000;
 
 /**
  * Linha de confiança exibida junto ao nível: fonte + horário da leitura.

@@ -6,7 +6,7 @@
  */
 import * as webpush from 'web-push';
 import { VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, getVapidDetails } from '../_vapid.js';
-import { buscarCotaOficial, FONTE_OFICIAL_LABEL } from '../_cota-oficial.js';
+import { buscarCotaOficial, registrarLeituraMotor, FONTE_OFICIAL_LABEL } from '../_cota-oficial.js';
 import { avaliarLeituraParaAlerta, sufixoHorarioLeitura } from '../_alerta-leitura.js';
 import { segredoConfere } from '../_security.js';
 import { configKv, listarAssinaturasPush, atualizarEstadoAlerta, removerAssinaturaPush } from '../_conta.js';
@@ -42,6 +42,9 @@ export default async function handler(req, res) {
 
     try {
       const cota = await buscarCotaOficial();
+      // Motor de leitura: esta busca também alimenta o display
+      // instantâneo (/api/cota), mesmo se antiga demais para alertar.
+      await registrarLeituraMotor(cota);
       const avaliacao = avaliarLeituraParaAlerta(cota);
       if (!avaliacao.alertar) {
         return res.status(502).json({

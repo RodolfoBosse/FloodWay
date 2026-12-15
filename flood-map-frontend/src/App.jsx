@@ -19,7 +19,7 @@ import PortalEditorialPage from "./components/pages/PortalEditorialPage";
 import { estimarCotaTerreno, carregarRuasCalibradasLajeado } from "./services/locaisLajeado";
 import { trackPageView, trackSimulacao } from "./services/telemetryTracker";
 import { IconeGPS, IconeLegenda } from './components/icons';
-import { normalizarTendencia, comIdadeRecalculada, decidirLeituraGuardada, LIMIARES_COTA, statusCota, formatarMargemFaixa } from "./services/cotas";
+import { normalizarTendencia, comIdadeRecalculada, deveRecarregarAoRetomar, atrasoNovaTentativaCotaMs, FETCH_COTA_TIMEOUT_MS, parseDataLeitura, LIMIARES_COTA, statusCota, formatarMargemFaixa } from "./services/cotas";
 import { registrarWebPushServerSide, observarConcessaoNotificacao, dispararAlertaLocal } from "./services/notificationService";
 
 function App() {
@@ -212,114 +212,108 @@ function App() {
 	// Última leitura aceita, para a guarda de coerência nível x tendência
 	const ultimaLeituraRef = useRef(null);
 
-	// Última leitura oficial guardada no aparelho. Recente (<= 45 min),
-	// é exibida na abertura, sem travar em "Carregando" enquanto a fonte
-	// lenta responde. Com mais de 45 min ela NÃO vira o número principal
-	// (caso 2026-12-15: abriu com 14,74 m das 07:00, há 2h23, enquanto
-	// produção já servia 14,89 m das 09:00): a tela fica sem número,
-	// "atualizando…", e a guardada só aparece rotulada antiga se o fetch
-	// falhar. Acima de 7 dias, descarta. Ver decidirLeituraGuardada.
-	const CHAVE_ULTIMA_LEITURA = "floodway_ultima_leitura_oficial";
-	// Guardada antiga aguardando o fetch: fallback se a fonte falhar.
-	const leituraGuardadaAntigaRef = useRef(null);
+	// Arquitetura (decisão de Rodolfo, 2026-12-15): o app é só o
+	// display do backend. O motor de leitura roda no servidor
+	// (aquecedor programado + KV) e /api/cota responde na hora com a
+	// última leitura do servidor, idade declarada. O aparelho NÃO
+	// guarda número para protagonizar a abertura — a leitura guardada
+	// no localStorage era a causa de abrir com número de horas atrás
+	// (09:23 e 10:34 de 2026-12-15), independente de conta ou celular.
+	// Sem resposta do servidor: sem número, "atualizando…", e nova
+	// tentativa com espera crescente — nunca um número do aparelho.
+	const CHAVE_LEITURA_ANTIGA_APARELHO = "floodway_ultima_leitura_oficial";
+	// Busca da cota: uma por vez, com registro da última tentativa e
+	// nova tentativa agendada após falha (ver atrasoNovaTentativaCotaMs).
+	const buscaCotaEmAndamentoRef = useRef(false);
+	const ultimaBuscaCotaRef = useRef(null);
+	const tentativasFalhaCotaRef = useRef(0);
+	const timerNovaTentativaCotaRef = useRef(null);
+	// Espelho do que está exibido, para decidir sem depender de render.
+	const cotaExibidaRef = useRef(null);
+	// Relógio de 1 min: idade da leitura na faixa não congela com a tela.
+	const [, setTickRelogio] = useState(0);
 
-	const aplicarCota = (data, { doCacheLocal = false, atualizando = doCacheLocal } = {}) => {
+	const idadeLeituraExibidaMin = () => {
+		const data = parseDataLeitura(cotaExibidaRef.current?.data_leitura);
+		return data ? Math.max(0, Math.round((Date.now() - data.getTime()) / 60000)) : null;
+	};
+
+	const aplicarCota = (data, { atualizando = false } = {}) => {
 		if (!data || !data.nivel) return false;
 		const normalizada = normalizarTendencia(
 			comIdadeRecalculada({ ...data, _recebidoEm: Date.now(), atualizando }),
 			ultimaLeituraRef.current
 		);
 		ultimaLeituraRef.current = normalizada;
+		cotaExibidaRef.current = normalizada;
 		setCotaAtual(normalizada);
 		setCotaReal(normalizada.nivel);
-		// Leitura oficial (inicial, cache ou sincronização de 3 min) nunca
-		// sobrescreve um nível simulado pelo usuário.
+		// Leitura oficial nunca sobrescreve um nível simulado pelo usuário.
 		if (!simulacaoAtivaRef.current) {
 			setCotaSimulada(normalizada.nivel);
-		}
-		if (!doCacheLocal) {
-			try {
-				localStorage.setItem(CHAVE_ULTIMA_LEITURA, JSON.stringify({
-					nivel: normalizada.nivel,
-					tendencia: normalizada.tendencia,
-					velocidade_cm_h: normalizada.velocidade_cm_h,
-					velocidade_formatada: normalizada.velocidade_formatada,
-					data_leitura: normalizada.data_leitura,
-					fonte: normalizada.fonte,
-				}));
-			} catch (e) { /* armazenamento indisponível: segue sem cache local */ }
 		}
 		return true;
 	};
 
-	const exibirUltimaLeituraGuardada = () => {
-		try {
-			const guardada = JSON.parse(localStorage.getItem(CHAVE_ULTIMA_LEITURA) || "null");
-			const decisao = decidirLeituraGuardada(guardada);
-			if (decisao.acao === "descartar") {
-				localStorage.removeItem(CHAVE_ULTIMA_LEITURA);
-				return;
-			}
-			if (decisao.acao === "exibir") {
-				aplicarCota(guardada, { doCacheLocal: true });
-				return;
-			}
-			if (decisao.acao === "aguardar") {
-				// Antiga demais para protagonizar: sem número principal,
-				// só o estado honesto de atualização, até a fonte responder.
-				// Se o fetch falhar, carregarCota exibe esta guardada
-				// rotulada antiga — melhor que "— m" sem explicação.
-				leituraGuardadaAntigaRef.current = guardada;
-				setCotaAtual({ atualizando: true });
-			}
-		} catch (e) { /* sem leitura guardada: aguarda a fonte como antes */ }
+	// Falha ao falar com o servidor: mantém o que o servidor já tinha
+	// mostrado nesta sessão (com idade e "atualizando…") ou fica sem
+	// número; agenda nova tentativa enquanto não houver leitura
+	// recente exibida. Em segundo plano não agenda: a retomada busca.
+	const aposFalhaCota = () => {
+		const exibida = cotaExibidaRef.current;
+		if (exibida?.nivel) {
+			const mantida = comIdadeRecalculada({ ...exibida, atualizando: true });
+			cotaExibidaRef.current = mantida;
+			setCotaAtual(mantida);
+		} else {
+			setCotaAtual({ atualizando: true });
+		}
+		const idade = idadeLeituraExibidaMin();
+		if (idade !== null && idade < 30) return; // recente: intervalo de 3 min basta
+		if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+		clearTimeout(timerNovaTentativaCotaRef.current);
+		const atraso = atrasoNovaTentativaCotaMs(tentativasFalhaCotaRef.current);
+		tentativasFalhaCotaRef.current += 1;
+		timerNovaTentativaCotaRef.current = setTimeout(() => carregarCota("nova-tentativa"), atraso);
 	};
 
-	// Fetch falhou e nada está exibido: aí sim a guardada antiga aparece,
-	// rotulada com horário e idade (comIdadeRecalculada marca
-	// desatualizada e corta a tendência acima de 120 min), já sem o
-	// "atualizando…" porque a tentativa terminou.
-	const exibirGuardadaAntigaAposFalha = () => {
-		const guardada = leituraGuardadaAntigaRef.current;
-		if (!guardada || ultimaLeituraRef.current) return false;
-		leituraGuardadaAntigaRef.current = null;
-		return aplicarCota(guardada, { doCacheLocal: true, atualizando: false });
-	};
-
-	const carregarCota = async () => {
-		// Fonte única: /api/cota lê direto da telemetria oficial ANA/SGB
-		// (estação Porto de Estrela 86879300). Sem fallback para agregadores:
-		// se a fonte oficial falhar, mantém a última leitura aceita e a
-		// interface mostra a indisponibilidade.
+	const carregarCota = async (motivo = "intervalo") => {
+		if (buscaCotaEmAndamentoRef.current) return;
+		buscaCotaEmAndamentoRef.current = true;
+		ultimaBuscaCotaRef.current = Date.now();
+		// Ao entrar/retomar com leitura exibida antiga (> 45 min, página
+		// congelada em segundo plano), o número velho sai de cena até o
+		// servidor responder — display do backend, não do aparelho.
+		const idadeAntes = idadeLeituraExibidaMin();
+		if ((motivo === "retomada" || motivo === "abertura") && idadeAntes !== null && idadeAntes > 45) {
+			cotaExibidaRef.current = null;
+			setCotaReal(null);
+			setCotaAtual({ atualizando: true });
+		} else if (!cotaExibidaRef.current?.nivel) {
+			setCotaAtual({ atualizando: true });
+		}
 		try {
-			const resp = await fetch('/api/cota');
+			const resp = await fetch('/api/cota', { signal: AbortSignal.timeout(FETCH_COTA_TIMEOUT_MS) });
 			const data = await resp.json().catch(() => null);
 			if (resp.ok && aplicarCota(data)) {
-				leituraGuardadaAntigaRef.current = null;
+				tentativasFalhaCotaRef.current = 0;
+				// Leitura do servidor já com >= 30 min (ritmo de publicação
+				// da ANA / aquecedor): confere de novo em 60 s para pegar o
+				// próximo ciclo do motor sem esperar o intervalo de 3 min.
+				const idade = idadeLeituraExibidaMin();
+				if (idade !== null && idade >= 30 && document.visibilityState === "visible") {
+					clearTimeout(timerNovaTentativaCotaRef.current);
+					timerNovaTentativaCotaRef.current = setTimeout(() => carregarCota("conferir-motor"), 60000);
+				}
 				return;
 			}
-			console.warn("Leitura oficial indisponível no momento:", data?.mensagem || resp.status);
-			if (exibirGuardadaAntigaAposFalha()) {
-				return;
-			}
-			if (data && !ultimaLeituraRef.current) {
-				setCotaAtual(data);
-			} else if (ultimaLeituraRef.current) {
-				// Mantém a última leitura aceita, sem o "atualizando…".
-				const mantida = comIdadeRecalculada({ ...ultimaLeituraRef.current, atualizando: false });
-				ultimaLeituraRef.current = mantida;
-				setCotaAtual(mantida);
-			}
+			console.warn("Leitura do servidor indisponível no momento:", data?.mensagem || resp.status);
+			aposFalhaCota();
 		} catch (e) {
 			console.warn("Erro ao sincronizar cota via /api/cota:", e);
-			if (exibirGuardadaAntigaAposFalha()) {
-				return;
-			}
-			if (ultimaLeituraRef.current?.atualizando) {
-				const mantida = comIdadeRecalculada({ ...ultimaLeituraRef.current, atualizando: false });
-				ultimaLeituraRef.current = mantida;
-				setCotaAtual(mantida);
-			}
+			aposFalhaCota();
+		} finally {
+			buscaCotaEmAndamentoRef.current = false;
 		}
 	};
 
@@ -416,11 +410,11 @@ function App() {
 	};
 
 	useEffect(() => {
-		// Carga inicial: leitura guardada recente aparece na hora; antiga
-		// (> 45 min) não vira número principal — aguarda a fonte oficial
-		// e só aparece rotulada antiga se o fetch falhar.
-		exibirUltimaLeituraGuardada();
-		carregarCota();
+		// Abertura: display do backend. Apaga a leitura que versões
+		// antigas guardavam no aparelho e busca a do servidor, que
+		// responde na hora com idade declarada.
+		try { localStorage.removeItem(CHAVE_LEITURA_ANTIGA_APARELHO); } catch (e) { /* sem armazenamento */ }
+		carregarCota("abertura");
 		carregarRuas();
 		carregarClima();
 
@@ -440,13 +434,50 @@ function App() {
 				.catch(() => {});
 		}
 
-		// Robô do Frontend: Sincroniza a cota automaticamente a cada 3 minutos
+		// Display vivo: sincroniza com o servidor a cada 3 minutos.
 		const intervalo = setInterval(() => {
 			carregarCota();
 			carregarClima();
 		}, 180000);
 
-		return () => clearInterval(intervalo);
+		// Relógio de 1 min: a idade exibida acompanha o tempo real e,
+		// se o timer de 3 min foi congelado em segundo plano, a leitura
+		// antiga dispara busca nova ao descongelar.
+		const relogio = setInterval(() => {
+			setTickRelogio((t) => t + 1);
+			const idade = idadeLeituraExibidaMin();
+			const desdeBusca = ultimaBuscaCotaRef.current ? Date.now() - ultimaBuscaCotaRef.current : null;
+			if (document.visibilityState === "visible" && (idade === null || idade >= 45) && (desdeBusca === null || desdeBusca >= 60000)) {
+				carregarCota("relogio");
+			}
+		}, 60000);
+
+		// Retomada do app instalado: Android congela timers em segundo
+		// plano; ao voltar, busca o servidor na hora (caso 2026-12-15
+		// 10:34: página retomada exibia leitura das 09:00).
+		const aoRetomar = () => {
+			const desdeBusca = ultimaBuscaCotaRef.current ? Date.now() - ultimaBuscaCotaRef.current : null;
+			if (deveRecarregarAoRetomar({ idadeLeituraMin: idadeLeituraExibidaMin(), msDesdeUltimaBusca: desdeBusca })) {
+				carregarCota("retomada");
+			}
+		};
+		const aoMudarVisibilidade = () => {
+			if (document.visibilityState === "visible") aoRetomar();
+		};
+		document.addEventListener("visibilitychange", aoMudarVisibilidade);
+		window.addEventListener("pageshow", aoRetomar);
+		window.addEventListener("focus", aoRetomar);
+		window.addEventListener("online", aoRetomar);
+
+		return () => {
+			clearInterval(intervalo);
+			clearInterval(relogio);
+			clearTimeout(timerNovaTentativaCotaRef.current);
+			document.removeEventListener("visibilitychange", aoMudarVisibilidade);
+			window.removeEventListener("pageshow", aoRetomar);
+			window.removeEventListener("focus", aoRetomar);
+			window.removeEventListener("online", aoRetomar);
+		};
 	}, []);
 
 	const irParaPagina = (pag) => {

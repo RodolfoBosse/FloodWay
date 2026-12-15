@@ -1,26 +1,24 @@
 import { buscarCotaOficialComCache, FONTE_OFICIAL_LABEL } from './_cota-oficial.js';
 
 /**
- * GET /api/cota — nível atual do Rio Taquari direto da fonte oficial
- * (ANA/SGB, estação Porto de Estrela 86879300). Sem fonte alternativa:
- * se o serviço oficial falhar e não houver leitura válida em cache,
- * responde 502 com nivel null e estacao_offline true, para a interface
- * mostrar a indisponibilidade em vez de um número inventado ou de
- * agregador de terceiros.
+ * GET /api/cota — display instantâneo da leitura do servidor.
  *
- * Cache: a fonte é lenta e a estação transmite a cada 15 min, então a
- * resposta de sucesso é cacheável na CDN da Vercel por 3 min, com
- * stale-while-revalidate CURTO (60s): passado esse minuto, a CDN
- * revalida de forma síncrona antes de servir — é o que impede o
- * primeiro visitante após horas sem acesso de receber leitura de
- * 30-120 min como atual (com SWR de 7 dias, ela servia a velha e
- * revalidava em segundo plano). stale-if-error continua 7 dias: se a
- * origem falhar, a CDN serve a última leitura adquirida, com horário
- * original, e o frontend recalcula a idade e marca desatualizada a
- * partir de 30 min. Leitura velha vai marcada, sem tendência. Erro
- * nunca é cacheado — mas só aparece se nunca houve leitura válida.
+ * Arquitetura (Rodolfo, 2026-12-15): o motor de leitura roda no
+ * backend (aquecedor a cada 15 min + verificador de alertas a cada
+ * 30 min, persistindo no KV) e esta rota responde na hora com a
+ * última leitura do servidor, horário e idade declarados — sem
+ * esperar a ANA e sem depender de aparelho ou conta. Só espera a
+ * fonte se o servidor não tiver leitura nenhuma; aí, falha vira 502
+ * explícito com nivel null, nunca número inventado.
+ *
+ * CDN: s-maxage curto (60 s) + stale-while-revalidate de 30 s para a
+ * abertura ser instantânea sem segurar resposta velha; a idade da
+ * leitura vai no corpo e o frontend recalcula/marca desatualizada a
+ * partir de 45 min. stale-if-error de 7 dias: se a origem cair, a
+ * CDN serve a última leitura adquirida, com horário original.
+ * Erro nunca é cacheado.
  */
-export const CACHE_CONTROL_COTA = 'public, s-maxage=180, stale-while-revalidate=60, stale-if-error=604800';
+export const CACHE_CONTROL_COTA = 'public, s-maxage=60, stale-while-revalidate=30, stale-if-error=604800';
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Credentials', true);
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -66,6 +64,7 @@ export default async function handler(req, res) {
       temperatura_agua_c: cota.temperatura_agua_c ?? null,
       vazao_estimada_m3s: cota.vazao_estimada_m3s ?? null,
       vazao_estimada_faixa_m: cota.vazao_estimada_faixa_m ?? null,
+      servidor_atualizado_em: cota.servidor_atualizado_em ?? null,
       consulta: cota.consulta ?? null,
       cache: cota.cache
     });
