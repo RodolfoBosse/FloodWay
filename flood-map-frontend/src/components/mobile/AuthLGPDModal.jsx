@@ -142,23 +142,11 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
         localStorage.setItem('sentinela_token', data.token);
       }
       if (data.usuario) {
-        // Recupera dados salvos localmente do usuário (casa, pontos de interesse, rotas) para nunca perder ao relogar
-        let dadosCompletos = { ...data.usuario };
-        try {
-          const dadosSalvos = localStorage.getItem(`dados_perfil_${data.usuario.email}`);
-          if (dadosSalvos) {
-            const parsed = JSON.parse(dadosSalvos);
-            dadosCompletos = {
-              ...dadosCompletos,
-              ...parsed,
-              residencia: parsed.residencia || dadosCompletos.residencia,
-              pontosInteresse: parsed.pontosInteresse || dadosCompletos.pontosInteresse || [],
-            };
-          }
-        } catch (_) {}
-
-        localStorage.setItem('usuario_sentinela', JSON.stringify(dadosCompletos));
-        if (onLoginSucesso) onLoginSucesso(dadosCompletos);
+        // Servidor manda, aparelho exibe: usuario_sentinela é só espelho
+        // do usuário que o servidor devolveu, sem mesclar resíduo local
+        // (dados_perfil_*) por cima.
+        localStorage.setItem('usuario_sentinela', JSON.stringify(data.usuario));
+        if (onLoginSucesso) onLoginSucesso(data.usuario);
       }
 
       setSucesso(`Bem-vindo, ${data.usuario.nome}!`);
@@ -267,7 +255,7 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
             </h3>
             <p className="text-xs text-nc-sec mt-0.5">
               {motivo === 'sessao-expirada'
-                ? 'Sua sessão expirou neste aparelho. Entre de novo para ativar os alertas — seus endereços salvos continuam aqui.'
+                ? 'Sua sessão expirou neste aparelho. Entre de novo para ativar os alertas — seus endereços salvos continuam na sua conta.'
                 : motivo === 'alertas'
                   ? 'Consulta e rotas são livres, sem cadastro. A conta serve para alertas e endereços salvos.'
                   : 'Nível do rio e rotas em Lajeado e Estrela. Alerta push em preparação.'}

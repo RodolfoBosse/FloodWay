@@ -19,7 +19,7 @@
 const URL_HIDRO_BASE = 'https://www.ana.gov.br/hidrowebservice/EstacoesTelemetricas';
 const TOKEN_TTL_MS = 50 * 60 * 1000; // validade manual 60 min, margem 10
 const TOKEN_MARGEM_RENOVACAO_MS = 10 * 60 * 1000;
-const CHAVE_TOKEN_KV = 'floodway:ana-hidro-token';
+const chaveTokenKv = () => `nacota:${process.env.NACOTA_AMBIENTE || (process.env.VERCEL_ENV === 'production' ? 'prod' : process.env.VERCEL_ENV === 'preview' ? 'preview' : 'dev')}:ana-hidro-token`;
 
 /** As 8 estações do app: Porto de Estrela + 7 a montante (v2 aceita até 10). */
 export const ESTACOES_ANA = [
@@ -95,7 +95,7 @@ async function lerTokenKv() {
   const cfg = configKv();
   if (!cfg) return null;
   try {
-    const resp = await fetch(`${cfg.url}/get/${encodeURIComponent(CHAVE_TOKEN_KV)}`, {
+    const resp = await fetch(`${cfg.url}/get/${encodeURIComponent(chaveTokenKv())}`, {
       headers: { Authorization: `Bearer ${cfg.token}` },
       signal: AbortSignal.timeout(1500)
     });
@@ -113,7 +113,7 @@ function salvarTokenKv(dados) {
   const cfg = configKv();
   if (!cfg) return Promise.resolve();
   const exSeg = Math.max(60, Math.floor((dados.expiraEm - Date.now()) / 1000));
-  return fetch(`${cfg.url}/set/${encodeURIComponent(CHAVE_TOKEN_KV)}?EX=${exSeg}`, {
+  return fetch(`${cfg.url}/set/${encodeURIComponent(chaveTokenKv())}?EX=${exSeg}`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${cfg.token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify(dados),
@@ -169,7 +169,7 @@ async function invalidarToken() {
   tokenCache = null;
   const cfg = configKv();
   if (!cfg) return;
-  await fetch(`${cfg.url}/del/${encodeURIComponent(CHAVE_TOKEN_KV)}`, {
+  await fetch(`${cfg.url}/del/${encodeURIComponent(chaveTokenKv())}`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${cfg.token}` },
     signal: AbortSignal.timeout(1500)

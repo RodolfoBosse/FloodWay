@@ -52,8 +52,8 @@ export default async function handler(req, res) {
   if (!cfg) return res.status(503).json({ erro: 'Alertas indisponíveis neste ambiente.' });
 
   try {
-    const email = await validarSessao(cfg, req);
-    if (!email) return res.status(401).json({ erro: 'Entre na sua conta para ativar os alertas.' });
+    const usuarioId = await validarSessao(cfg, req);
+    if (!usuarioId) return res.status(401).json({ erro: 'Entre na sua conta para ativar os alertas.' });
 
     if (req.method === 'POST') {
       const { subscription, locais } = req.body || {};
@@ -65,7 +65,7 @@ export default async function handler(req, res) {
       }
       await salvarAssinaturaPush(cfg, {
         subscription,
-        email,
+        usuarioId,
         locais: sanitizarLocais(locais),
       });
       return res.status(200).json({
@@ -77,7 +77,7 @@ export default async function handler(req, res) {
     if (req.method === 'DELETE') {
       const endpoint = req.body?.endpoint;
       if (!endpoint) return res.status(400).json({ erro: 'Informe o aparelho a remover.' });
-      await removerAssinaturaPush(cfg, endpoint, email);
+      await removerAssinaturaPush(cfg, endpoint, usuarioId);
       return res.status(200).json({ status: 'sucesso', mensagem: 'Alertas desativados neste aparelho.' });
     }
   } catch (err) {

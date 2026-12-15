@@ -537,7 +537,7 @@ let revalidacaoEmAndamento = null;
  * Sem essas variáveis, a persistência fica por conta do cache CDN de
  * /api/cota (stale longo) e da última leitura guardada no aparelho.
  */
-const CHAVE_PERSISTENTE = `floodway:ultima-leitura:${CODIGO_ESTACAO}`;
+const chavePersistente = () => `nacota:${process.env.NACOTA_AMBIENTE || (process.env.VERCEL_ENV === 'production' ? 'prod' : process.env.VERCEL_ENV === 'preview' ? 'preview' : 'dev')}:ultima-leitura:${CODIGO_ESTACAO}`;
 
 function configPersistencia() {
   const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -549,12 +549,20 @@ async function lerUltimaLeituraPersistente() {
   const cfg = configPersistencia();
   if (!cfg) return null;
   try {
-    const resposta = await fetch(`${cfg.url}/get/${encodeURIComponent(CHAVE_PERSISTENTE)}`, {
+    let resposta = await fetch(`${cfg.url}/get/${encodeURIComponent(chavePersistente())}`, {
       headers: { Authorization: `Bearer ${cfg.token}` },
       signal: AbortSignal.timeout(2000)
     });
     if (!resposta.ok) return null;
-    const { result } = await resposta.json();
+    let { result } = await resposta.json();
+    if (!result && chavePersistente().includes(':prod:')) {
+      // Migração: leitura persistida legada (sem ambiente), só produção.
+      resposta = await fetch(`${cfg.url}/get/${encodeURIComponent(`floodway:ultima-leitura:${CODIGO_ESTACAO}`)}`, {
+        headers: { Authorization: `Bearer ${cfg.token}` },
+        signal: AbortSignal.timeout(2000)
+      });
+      if (resposta.ok) ({ result } = await resposta.json());
+    }
     if (!result) return null;
     const cota = typeof result === 'string' ? JSON.parse(result) : result;
     if (!cota || !Number.isFinite(cota.nivel) || !cota.data_leitura) return null;
@@ -570,7 +578,7 @@ function salvarUltimaLeituraPersistente(cota) {
   // Quem revalida aguarda esta gravação (timeout curto, erro ignorado):
   // em serverless, promessa solta após a resposta pode ser congelada e a
   // última leitura persistida nunca atualizaria.
-  return fetch(`${cfg.url}/set/${encodeURIComponent(CHAVE_PERSISTENTE)}?EX=${30 * 24 * 60 * 60}`, {
+  return fetch(`${cfg.url}/set/${encodeURIComponent(chavePersistente())}?EX=${30 * 24 * 60 * 60}`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${cfg.token}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({ ...cota, _buscado_em: Date.now() }),

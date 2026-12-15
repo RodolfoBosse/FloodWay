@@ -36,17 +36,17 @@ export default async function handler(req, res) {
   if (!cfg) return res.status(503).json({ erro: 'Perfil indisponível neste ambiente.' });
 
   try {
-    const email = await validarSessao(cfg, req);
-    if (!email) return res.status(401).json({ erro: 'Entre na sua conta para salvar seu perfil.' });
+    const usuarioId = await validarSessao(cfg, req);
+    if (!usuarioId) return res.status(401).json({ erro: 'Entre na sua conta para salvar seu perfil.' });
 
     if (req.method === 'GET') {
-      const perfil = (await lerJson(cfg, chavePerfil(email))) || {};
-      return res.status(200).json({ status: 'sucesso', perfil: { email, ...perfil } });
+      const perfil = (await lerJson(cfg, chavePerfil(usuarioId))) || {};
+      return res.status(200).json({ status: 'sucesso', perfil: { usuarioId, ...perfil } });
     }
 
     if (req.method === 'POST') {
       const data = req.body || {};
-      const anterior = (await lerJson(cfg, chavePerfil(email))) || {};
+      const anterior = (await lerJson(cfg, chavePerfil(usuarioId))) || {};
       const perfil = { cota_terreno: null, ...anterior };
 
       if (data.nome !== undefined) perfil.nome = String(data.nome || '').substring(0, 100);
@@ -71,8 +71,8 @@ export default async function handler(req, res) {
       }
       perfil.atualizado_em = new Date().toISOString();
 
-      await kv(cfg, ['SET', chavePerfil(email), JSON.stringify(perfil)]);
-      return res.status(200).json({ status: 'sucesso', perfil: { email, ...perfil } });
+      await kv(cfg, ['SET', chavePerfil(usuarioId), JSON.stringify(perfil)]);
+      return res.status(200).json({ status: 'sucesso', perfil: { usuarioId, ...perfil } });
     }
   } catch (err) {
     console.error('Erro ao salvar perfil:', err?.message);

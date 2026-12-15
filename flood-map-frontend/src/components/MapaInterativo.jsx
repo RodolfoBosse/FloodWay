@@ -19,7 +19,7 @@ import { buscarDestinosCalibrados, estimarCotaTerreno, LOCAIS_OFICIAIS_LAJEADO }
 import { LIMIARES_COTA, converterElevacaoDemParaRegua, formatarMargemFaixa } from "../services/cotas";
 import { construirGrafo, calcularRota, avaliarRotaExterna, rotuloRota } from "../services/roteador";
 import { registrarWebPushServerSide, mensagemPermissao } from "../services/notificationService";
-import { motivoAuthAposFalhaPush } from "../services/sessao";
+import { motivoAuthAposFalhaPush, limparSessaoLocal } from "../services/sessao";
 import { segmentoMaisProximoDoToque, construirIndiceEspacial, TOLERANCIA_TOQUE_RUA_PX } from "../services/toqueRua";
 
 const ESTILOS_RUA = {
@@ -844,9 +844,6 @@ const MapaInterativo = ({
 
 			setUsuario(usuarioAtualizado);
 			localStorage.setItem("usuario_sentinela", JSON.stringify(usuarioAtualizado));
-			if (usuario?.email) {
-				localStorage.setItem("dados_perfil_" + usuario.email, JSON.stringify(usuarioAtualizado));
-			}
 			setModalCasaAberto(false);
 		} catch (err) {
 			const usuarioAtualizado = {
@@ -861,9 +858,6 @@ const MapaInterativo = ({
 			};
 			setUsuario(usuarioAtualizado);
 			localStorage.setItem("usuario_sentinela", JSON.stringify(usuarioAtualizado));
-			if (usuario?.email) {
-				localStorage.setItem("dados_perfil_" + usuario.email, JSON.stringify(usuarioAtualizado));
-			}
 			setModalCasaAberto(false);
 		} finally {
 			setSalvandoCasa(false);
@@ -912,9 +906,6 @@ const MapaInterativo = ({
 
 			setUsuario(usuarioAtualizado);
 			localStorage.setItem("usuario_sentinela", JSON.stringify(usuarioAtualizado));
-			if (usuario?.email) {
-				localStorage.setItem("dados_perfil_" + usuario.email, JSON.stringify(usuarioAtualizado));
-			}
 		} catch (err) {
 			const usuarioAtualizado = {
 				...usuario,
@@ -926,9 +917,6 @@ const MapaInterativo = ({
 			};
 			setUsuario(usuarioAtualizado);
 			localStorage.setItem("usuario_sentinela", JSON.stringify(usuarioAtualizado));
-			if (usuario?.email) {
-				localStorage.setItem("dados_perfil_" + usuario.email, JSON.stringify(usuarioAtualizado));
-			}
 		}
 	};
 
@@ -986,7 +974,7 @@ const MapaInterativo = ({
 
 	const handleLogout = () => {
 		setUsuario(null);
-		localStorage.removeItem("usuario_sentinela");
+		limparSessaoLocal(); // token, cache e resíduo dados_perfil_*/rotas_*
 		setPainelRotaAberto(false);
 	};
 

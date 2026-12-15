@@ -22,16 +22,39 @@ ok('token sem cache: não exibe usuário', usuarioCacheValido(null, 'tok') === f
 ok('nada: não exibe usuário', usuarioCacheValido(null, '') === false);
 
 {
+  // Logout limpa o resíduo local: servidor manda, aparelho exibe.
+  // dados_perfil_*/rotas_* de qualquer conta somem; o que não é da
+  // sessão (ex.: consentimento de cookies) fica.
   const dados = new Map([
     ['sentinela_token', 'token-velho'],
     ['usuario_sentinela', '{"email":"a@b.c"}'],
     ['dados_perfil_a@b.c', '{"residencia":{}}'],
+    ['dados_perfil_outra@b.c', '{"residencia":{}}'],
+    ['rotas_a@b.c', '[]'],
+    ['cookie_consent', 'aceito'],
   ]);
-  const storage = { removeItem: (k) => dados.delete(k) };
+  const storage = {
+    removeItem: (k) => dados.delete(k),
+    key: (i) => [...dados.keys()][i] ?? null,
+    get length() { return dados.size; },
+  };
   limparSessaoLocal(storage);
   ok('limpeza remove token velho', !dados.has('sentinela_token'));
   ok('limpeza remove cache de usuário', !dados.has('usuario_sentinela'));
-  ok('limpeza preserva casa/pontos para o relogin', dados.has('dados_perfil_a@b.c'));
+  ok('limpeza remove resíduo dados_perfil_* (casa/pontos voltam do servidor)',
+    !dados.has('dados_perfil_a@b.c') && !dados.has('dados_perfil_outra@b.c'));
+  ok('limpeza remove resíduo rotas_*', !dados.has('rotas_a@b.c'));
+  ok('limpeza preserva chave que não é da sessão', dados.has('cookie_consent'));
+}
+
+{
+  // Storage sem enumeração (key/length): token/cache ainda saem, sem quebrar.
+  const dados = new Map([
+    ['sentinela_token', 'token-velho'],
+    ['usuario_sentinela', '{"email":"a@b.c"}'],
+  ]);
+  limparSessaoLocal({ removeItem: (k) => dados.delete(k) });
+  ok('sem enumeração: remove token e cache sem quebrar', dados.size === 0);
 }
 
 ok('push sem-sessao: reabre login como sessão expirada',
@@ -51,12 +74,15 @@ ok('preview ignora VITE_API_URL externa',
   resolverApiBase('https://floodway.onrender.com', 'flood-way-git-develop-rodolfobosses-projects.vercel.app') === '');
 ok('produção sem env: mesma origem',
   resolverApiBase(undefined, 'flood-way.vercel.app') === '');
-ok('localhost respeita VITE_API_URL (dev contra Django local)',
-  resolverApiBase('http://localhost:8000/', 'localhost') === 'http://localhost:8000');
-ok('localhost sem env: Django local padrão',
-  resolverApiBase(undefined, 'localhost') === 'http://localhost:8000');
-ok('127.0.0.1 é local',
-  resolverApiBase(undefined, '127.0.0.1') === 'http://localhost:8000');
+// Django aposentado: nem localhost desvia para outro backend.
+ok('localhost ignora VITE_API_URL: mesma origem também em dev',
+  resolverApiBase('http://localhost:8000/', 'localhost') === '');
+ok('localhost sem env: mesma origem (sem Django na 8000)',
+  resolverApiBase(undefined, 'localhost') === '');
+ok('127.0.0.1: mesma origem',
+  resolverApiBase('https://floodway.onrender.com', '127.0.0.1') === '');
+ok('sem hostname: mesma origem',
+  resolverApiBase('https://floodway.onrender.com', undefined) === '');
 
 console.log(`\n${passou} passaram, ${falhou} falharam`);
 process.exit(falhou ? 1 : 0);

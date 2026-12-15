@@ -26,11 +26,11 @@ export default async function handler(req, res) {
   if (!cfg) return res.status(503).json({ erro: 'Rotas salvas indisponíveis neste ambiente.' });
 
   try {
-    const email = await validarSessao(cfg, req);
-    if (!email) return res.status(401).json({ erro: 'Entre na sua conta para ver suas rotas salvas.' });
+    const usuarioId = await validarSessao(cfg, req);
+    if (!usuarioId) return res.status(401).json({ erro: 'Entre na sua conta para ver suas rotas salvas.' });
 
     const { action, id } = req.query;
-    const rotas = (await lerJson(cfg, chaveRotas(email))) || [];
+    const rotas = (await lerJson(cfg, chaveRotas(usuarioId))) || [];
 
     if (req.method === 'GET' || action === 'listar') {
       return res.status(200).json({ rotas });
@@ -50,7 +50,7 @@ export default async function handler(req, res) {
         criado_em: new Date().toISOString(),
       };
       const atualizadas = [novaRota, ...rotas].slice(0, 100);
-      await kv(cfg, ['SET', chaveRotas(email), JSON.stringify(atualizadas)]);
+      await kv(cfg, ['SET', chaveRotas(usuarioId), JSON.stringify(atualizadas)]);
       return res.status(201).json({ status: 'sucesso', rota: novaRota });
     }
 
@@ -60,7 +60,7 @@ export default async function handler(req, res) {
       if (filtradas.length === rotas.length) {
         return res.status(404).json({ erro: 'Rota não encontrada.' });
       }
-      await kv(cfg, ['SET', chaveRotas(email), JSON.stringify(filtradas)]);
+      await kv(cfg, ['SET', chaveRotas(usuarioId), JSON.stringify(filtradas)]);
       return res.status(200).json({ status: 'sucesso', mensagem: 'Rota removida.' });
     }
   } catch (err) {

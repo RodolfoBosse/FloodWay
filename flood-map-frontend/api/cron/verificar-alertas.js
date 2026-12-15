@@ -83,7 +83,7 @@ export default async function handler(req, res) {
 
     // 2. Avalia cada usuário cadastrado e suas cotas
     for (const item of assinantes) {
-      const { subscription, locais, email } = item;
+      const { subscription, locais, usuarioId } = item;
       if (!subscription) continue;
 
       // Alerta de estado do rio (Normal/Atenção 15/Alerta 17/
@@ -165,7 +165,7 @@ export default async function handler(req, res) {
               await atualizarEstadoAlerta(cfg, subscription.endpoint, chaveAlerta);
               alertasDisparados++;
             } catch (err) {
-              console.warn(`Erro ao enviar push para ${email}:`, err?.statusCode || err?.message);
+              console.warn(`Erro ao enviar push para ${usuarioId || 'assinante'}:`, err?.statusCode || err?.message);
               // Código 410 (Gone) ou 404 indica que a assinatura expirou ou o usuário desinstalou
               if (err?.statusCode === 410 || err?.statusCode === 404) {
                 assinaturasInvalidas.push(subscription.endpoint);

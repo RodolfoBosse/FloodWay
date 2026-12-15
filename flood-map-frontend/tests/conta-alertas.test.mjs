@@ -3,6 +3,7 @@
  * Rodar: node tests/conta-alertas.test.mjs
  */
 process.env.KV_REST_API_URL = 'https://kv-fake.local';
+process.env.NACOTA_AMBIENTE = 'prod';
 process.env.KV_REST_API_TOKEN = 'fake';
 process.env.CRON_SECRET = 'segredo-teste';
 process.env.VAPID_PUBLIC_KEY = 'BPublicaFake';
@@ -116,7 +117,7 @@ r = mockRes(); await inscrever(req('POST', '', { subscription: sub, locais: [{ n
 ok('push com sessão grava', r.statusCode === 200);
 const { listarAssinaturasPush, configKv } = await import('../api/_conta.js');
 const subs = await listarAssinaturasPush(configKv());
-ok('assinatura no KV vinculada a A, só local com cota', subs.length === 1 && subs[0].email === 'a@ex.com' && subs[0].locais.length === 1);
+ok('assinatura no KV vinculada a A, só local com cota', subs.length === 1 && subs[0].usuarioId?.startsWith('usr_') && subs[0].locais.length === 1);
 
 // Rate limit de login: 10 tentativas/15min por IP+e-mail
 let bloqueou = false;
@@ -129,8 +130,8 @@ ok('rate limit de login no KV bloqueia força bruta', bloqueou);
 // Exclusão real: some usuário, sessão, rotas, perfil e push
 r = mockRes(); await auth(req('POST', 'excluir-conta', {}, tokenA), r);
 ok('exclusão de A 200', r.statusCode === 200);
-ok('usuário A removido do KV', !store.has('nacota:usuario:a@ex.com'));
-ok('rotas/perfil de A removidos', !store.has('nacota:rotas:a@ex.com') && !store.has('nacota:perfil:a@ex.com'));
+ok('usuário A removido do KV', ![...store.keys()].some(k=>k.includes(':usuario:')&&JSON.parse(store.get(k)||'{}').email==='a@ex.com'));
+ok('rotas/perfil de A removidos', ![...store.keys()].some(k=>k.includes(':rotas:usr_')||k.includes(':perfil:usr_')));
 const subsDepois = await listarAssinaturasPush(configKv());
 ok('push de A removido', subsDepois.length === 0);
 r = mockRes(); await auth(req('GET', 'me', {}, tokenA), r);

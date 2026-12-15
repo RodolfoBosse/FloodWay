@@ -5,8 +5,14 @@
  * servidor respondia 401 ao ativar alertas — beco sem saída.
  * Regra: 401 do servidor limpa token + cache de usuário e o fluxo
  * reabre o login; falha de rede/5xx mantém o cache (offline não
- * desloga ninguém). dados_perfil_* (casa/pontos) nunca é apagado:
- * ao relogar, os lugares voltam.
+ * desloga ninguém).
+ *
+ * Servidor manda, aparelho exibe: usuario_sentinela é só espelho do
+ * usuário devolvido pelo servidor. Logout/exclusão (e o 401) apagam
+ * também o resíduo local dados_perfil_* e rotas_* de versões antigas —
+ * casa, pontos e rotas voltam do servidor ao relogar, nunca de uma
+ * cópia escondida no aparelho que possa divergir ou vazar para a
+ * próxima conta neste dispositivo.
  */
 export const CHAVE_TOKEN = "sentinela_token";
 export const CHAVE_USUARIO = "usuario_sentinela";
@@ -23,11 +29,32 @@ export function usuarioCacheValido(usuario, token) {
   return Boolean(usuario && token);
 }
 
+const PREFIXOS_RESIDUO = ["dados_perfil_", "rotas_"];
+
 export function limparSessaoLocal(storage) {
   const alvo = storage ?? (typeof localStorage !== "undefined" ? localStorage : null);
   if (!alvo) return;
-  try { alvo.removeItem(CHAVE_TOKEN); } catch (e) { /* sem armazenamento */ }
-  try { alvo.removeItem(CHAVE_USUARIO); } catch (e) { /* sem armazenamento */ }
+  const apagar = (chave) => {
+    try { alvo.removeItem(chave); } catch (e) { /* sem armazenamento */ }
+  };
+  apagar(CHAVE_TOKEN);
+  apagar(CHAVE_USUARIO);
+  // Resíduo por e-mail de versões antigas: coleta as chaves antes de
+  // apagar (remover durante a iteração desloca os índices do Storage).
+  let chaves = [];
+  try {
+    if (typeof alvo.key === "function" && typeof alvo.length === "number") {
+      for (let i = 0; i < alvo.length; i++) {
+        const chave = alvo.key(i);
+        if (chave) chaves.push(chave);
+      }
+    } else {
+      chaves = Object.keys(alvo);
+    }
+  } catch (e) { /* sem enumeração: token/cache já foram apagados */ }
+  for (const chave of chaves) {
+    if (PREFIXOS_RESIDUO.some((prefixo) => chave.startsWith(prefixo))) apagar(chave);
+  }
 }
 
 /** Falha de push por sessão vira re-login direto, não alerta morto. */

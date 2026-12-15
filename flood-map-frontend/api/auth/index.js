@@ -8,8 +8,10 @@
 import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 import { setSecureCorsHeaders } from '../_security.js';
 import {
-  configKv, kv, chaveUsuario, chavePerfil, criarSessao, validarSessao,
-  revogarSessao, rateLimitKv, ipDaRequisicao, lerJson, apagarConta,
+  configKv, kv, chavePerfil, criarSessao, validarSessao, revogarSessao,
+  rateLimitKv, ipDaRequisicao, lerJson, apagarConta, novoIdUsuario,
+  gravarUsuario, usuarioPorId, usuarioPorEmail, usuarioPorGoogleSub,
+  chaveIndiceEmail,
 } from '../_conta.js';
 
 // Client ID público do Na Cota (o mesmo do cliente). aud precisa bater.
@@ -25,7 +27,7 @@ const hashSenha = (senha, salt) => scryptSync(senha, salt, 64).toString('hex');
 
 function usuarioPublico(registro, perfil) {
   const base = {
-    id: registro.email,
+    id: registro.id,
     nome: registro.nome,
     email: registro.email,
     whatsapp: registro.whatsapp || '',
@@ -40,8 +42,8 @@ function usuarioPublico(registro, perfil) {
 }
 
 async function responderComSessao(cfg, res, status, registro) {
-  const token = await criarSessao(cfg, registro.email);
-  const perfil = await lerJson(cfg, chavePerfil(registro.email));
+  const token = await criarSessao(cfg, registro.id);
+  const perfil = await lerJson(cfg, chavePerfil(registro.id));
   return res.status(status).json({ status: 'sucesso', token, usuario: usuarioPublico(registro, perfil) });
 }
 
@@ -63,8 +65,12 @@ async function cadastroEmail(cfg, req, res) {
       erro: 'É obrigatório aceitar os Termos de Uso e a Política de Privacidade (LGPD) para criar uma conta.',
     });
   }
+  if (await usuarioPorEmail(cfg, emailNorm)) {
+    return res.status(400).json({ erro: 'Já existe uma conta cadastrada com este e-mail. Faça login.' });
+  }
   const salt = randomBytes(16).toString('hex');
   const registro = {
+    id: novoIdUsuario(),
     nome: String(nome || emailNorm.split('@')[0]).trim().substring(0, 100),
     email: emailNorm,
     whatsapp: String(whatsapp || '').trim().substring(0, 30),
@@ -74,10 +80,11 @@ async function cadastroEmail(cfg, req, res) {
     aceitou_lgpd: true,
     criado_em: new Date().toISOString(),
   };
-  const criado = await kv(cfg, ['SET', chaveUsuario(emailNorm), JSON.stringify(registro), 'NX']);
-  if (!criado) {
+  const reservado = await kv(cfg, ['SET', chaveIndiceEmail(emailNorm), registro.id, 'NX']);
+  if (!reservado) {
     return res.status(400).json({ erro: 'Já existe uma conta cadastrada com este e-mail. Faça login.' });
   }
+  await gravarUsuario(cfg, registro);
   return responderComSessao(cfg, res, 201, registro);
 }
 
@@ -90,7 +97,7 @@ async function loginEmail(cfg, req, res) {
   if (!(await rateLimitKv(cfg, `login:${ip}:${emailNorm}`, 10, 900))) {
     return res.status(429).json({ erro: 'Muitas tentativas de login. Aguarde 15 minutos e tente de novo.' });
   }
-  const registro = await lerJson(cfg, chaveUsuario(emailNorm));
+  const registro = await usuarioPorEmail(cfg, emailNorm);
   const invalido = () =>
     res.status(401).json({ erro: 'E-mail ou senha incorretos. Confira e tente de novo.' });
   if (!registro?.salt || !registro?.senha_hash) return invalido();
@@ -128,9 +135,12 @@ async function loginGoogle(cfg, req, res) {
     return res.status(401).json({ erro: 'Token Google inválido para este aplicativo.' });
   }
 
-  let registro = await lerJson(cfg, chaveUsuario(email));
+  // Identidade pelo sub do Google; e-mail é atributo. Nome/foto
+  // sincronizam do Google a cada login (servidor manda).
+  let registro = (await usuarioPorGoogleSub(cfg, payload.sub)) || (await usuarioPorEmail(cfg, email));
   if (!registro) {
     registro = {
+      id: novoIdUsuario(),
       nome: String(payload.name || payload.given_name || email.split('@')[0]).substring(0, 100),
       email,
       whatsapp: '',
@@ -140,12 +150,13 @@ async function loginGoogle(cfg, req, res) {
       aceitou_lgpd: true,
       criado_em: new Date().toISOString(),
     };
-    await kv(cfg, ['SET', chaveUsuario(email), JSON.stringify(registro)]);
-  } else if (!registro.google_sub && payload.sub) {
-    registro.google_sub = payload.sub;
-    if (payload.picture && !registro.foto) registro.foto = payload.picture;
-    await kv(cfg, ['SET', chaveUsuario(email), JSON.stringify(registro)]);
+  } else {
+    if (payload.name) registro.nome = String(payload.name).substring(0, 100);
+    if (payload.picture) registro.foto = payload.picture;
+    registro.email = email;
+    if (payload.sub) registro.google_sub = payload.sub;
   }
+  await gravarUsuario(cfg, registro);
   return responderComSessao(cfg, res, 200, registro);
 }
 
@@ -171,11 +182,11 @@ export default async function handler(req, res) {
       return await loginGoogle(cfg, req, res);
     }
     if (action === 'me' || req.url.includes('/auth/me')) {
-      const email = await validarSessao(cfg, req);
-      if (!email) return res.status(401).json({ erro: 'Sessão inválida ou expirada. Entre de novo.' });
-      const registro = await lerJson(cfg, chaveUsuario(email));
+      const usuarioId = await validarSessao(cfg, req);
+      if (!usuarioId) return res.status(401).json({ erro: 'Sessão inválida ou expirada. Entre de novo.' });
+      const registro = await usuarioPorId(cfg, usuarioId);
       if (!registro) return res.status(401).json({ erro: 'Sessão inválida ou expirada. Entre de novo.' });
-      const perfil = await lerJson(cfg, chavePerfil(email));
+      const perfil = await lerJson(cfg, chavePerfil(usuarioId));
       return res.status(200).json({ status: 'sucesso', usuario: usuarioPublico(registro, perfil) });
     }
     if (action === 'logout' || req.url.includes('/auth/logout')) {
@@ -183,9 +194,9 @@ export default async function handler(req, res) {
       return res.status(200).json({ status: 'sucesso', mensagem: 'Sessão encerrada.' });
     }
     if (action === 'excluir-conta' || req.url.includes('excluir-conta')) {
-      const email = await validarSessao(cfg, req);
-      if (!email) return res.status(401).json({ erro: 'Entre na sua conta para excluir os dados.' });
-      await apagarConta(cfg, email);
+      const usuarioId = await validarSessao(cfg, req);
+      if (!usuarioId) return res.status(401).json({ erro: 'Entre na sua conta para excluir os dados.' });
+      await apagarConta(cfg, usuarioId);
       return res.status(200).json({
         status: 'sucesso',
         mensagem: 'Conta e dados associados excluídos definitivamente.',
