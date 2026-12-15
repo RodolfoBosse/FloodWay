@@ -917,7 +917,7 @@ const MetricsBottomSheet = ({
 
 				{/* MÉTRICAS PRINCIPAIS (ESTILO NOVO LAYOUT) */}
 				{!isMinimized && (
-					<div className="flex-1 min-h-0 pr-1 pb-8 flex flex-col gap-y-2.5 pt-0.5 overflow-y-auto overscroll-contain">
+					<div className="flex-1 min-h-0 w-full min-w-0 max-w-full pr-1 pb-8 flex flex-col gap-y-2.5 pt-0.5 overflow-y-auto overflow-x-hidden overscroll-contain">
 						{/* VISTA 1: MÉTRICAS (Aba Mapa) */}
 						{abaAtiva === "mapa" && (
 							<div className="flex flex-col gap-y-2 animate-in fade-in duration-300">
@@ -930,7 +930,7 @@ const MetricsBottomSheet = ({
 								<div className="flex justify-between items-baseline">
 									<div>
 										<span className="text-[12px] font-bold text-[#5d6b60] block mb-0.5">Nível do Rio Taquari agora</span>
-										<p className="text-[56px] font-extrabold text-[#04303f] leading-[0.95] tracking-[-0.03em] tabular-nums">
+										<p className="text-[44px] min-[360px]:text-[56px] font-extrabold text-[#04303f] leading-[0.95] tracking-[-0.03em] tabular-nums whitespace-nowrap">
 											{cotaReal !== null && cotaReal !== undefined ? Number(cotaReal).toFixed(2).replace(".", ",") : "—"} <span className="text-2xl font-bold text-[#0b7a6b]">m</span>
 										</p>
 									</div>
@@ -979,16 +979,28 @@ const MetricsBottomSheet = ({
 										});
 									}
 
+									// Marcadores próximos (ex.: Ponto 33m e Casa 61m presa na
+									// ponta) empilham em fileiras, nunca um sobre o outro.
+									const fileiras = [];
+									const marcadoresComFileira = [...pontosMarcadores]
+										.sort((a, b) => getPct(a.cota) - getPct(b.cota))
+										.map((m) => {
+											const pct = getPct(m.cota);
+											let fileira = fileiras.findIndex((ultimo) => pct - ultimo >= 32);
+											if (fileira === -1) { fileiras.push(pct); fileira = fileiras.length - 1; }
+											else fileiras[fileira] = pct;
+											return { ...m, pct, fileira };
+										});
 									return (
-										<div className={`relative w-full pb-1 ${pontosMarcadores.length ? "pt-5" : "pt-1"}`}>
+										<div className={`relative w-full pb-1 ${pontosMarcadores.length ? (fileiras.length > 1 ? "pt-11" : "pt-5") : "pt-1"}`}>
 											{/* PONTOS DE INTERESSE / CASA EM CIMA DA RÉGUA */}
-											{pontosMarcadores.map((m) => {
-												const pct = getPct(m.cota);
+											{marcadoresComFileira.map((m) => {
+												const pct = m.pct;
 												return (
 													<div
 														key={m.id}
-														className="absolute top-0 -translate-x-1/2 flex flex-col items-center pointer-events-auto z-10 transition-all duration-300 group cursor-pointer"
-														style={{ left: `${pct}%` }}
+														className="absolute -translate-x-1/2 flex flex-col items-center pointer-events-auto z-10 transition-all duration-300 group cursor-pointer"
+														style={{ left: `clamp(42px, ${pct}%, calc(100% - 42px))`, top: `${m.fileira * 24}px` }}
 														title={`${m.nome} (${m.cota.toFixed(1)}m)`}
 													>
 														<div className="flex items-center gap-0.5 bg-[#fffdf4] px-1.5 py-0.5 rounded-md border-[1.5px] border-[#04303f] text-[10px] font-bold text-[#04303f] whitespace-nowrap scale-90 sm:scale-100 mb-0.5">
@@ -1207,7 +1219,7 @@ const MetricsBottomSheet = ({
 													{/* Pin da Cota de Inundação 19m (SGB) */}
 													<div 
 														className="absolute -top-3.5 -translate-x-1/2 flex flex-col items-center pointer-events-none z-10"
-														style={{ left: `${pctInundacao}%` }}
+														style={{ left: `clamp(18px, ${pctInundacao}%, calc(100% - 18px))` }}
 													>
 														<span className="text-[9px] font-black text-[#a85b06] bg-[#f6f1e3] px-1 py-0.2 rounded border border-[#ddd3ba] shadow-xs">
 															19m
@@ -1218,7 +1230,7 @@ const MetricsBottomSheet = ({
 													{/* Pin de Maio/24 33,67m */}
 													<div 
 														className="absolute -top-3.5 -translate-x-1/2 flex flex-col items-center pointer-events-none z-10"
-														style={{ left: `${pctHistorico}%` }}
+														style={{ left: `clamp(26px, ${pctHistorico}%, calc(100% - 26px))` }}
 													>
 														<span className="text-[9px] font-black text-[#b42318] bg-[#f6f1e3] px-1 py-0.2 rounded border border-[#ddd3ba] shadow-xs">
 															33,67m
@@ -1230,7 +1242,7 @@ const MetricsBottomSheet = ({
 													{pctCasa !== null && (
 														<div 
 															className="absolute -top-4 -translate-x-1/2 flex flex-col items-center pointer-events-none z-20"
-															style={{ left: `${pctCasa}%` }}
+															style={{ left: `clamp(24px, ${pctCasa}%, calc(100% - 24px))` }}
 															title={`Sua Casa: ${casaCota.toFixed(1)}m`}
 														>
 															<span className="text-xs filter drop-shadow-sm animate-bounce">
@@ -1401,7 +1413,7 @@ const MetricsBottomSheet = ({
 													Seus lugares neste nível ({locaisMonitorados.length})
 												</span>
 											</div>
-											<div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
+											<div className="space-y-1.5 max-h-40 overflow-y-auto overflow-x-hidden pr-1">
 												{locaisMonitorados.map((loc) => {
 													const margem = Number((loc.cota - cotaDisplay).toFixed(1));
 													const isInundado = margem <= 0;
@@ -1578,7 +1590,7 @@ const MetricsBottomSheet = ({
 												Rotas Frequentes
 											</span>
 										</div>
-										<div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+										<div className="flex items-center gap-1.5 w-full min-w-0 max-w-full overflow-x-auto overflow-y-hidden pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
 											{rotasSalvas.map((r) => (
 												<div
 													key={r.id}
@@ -1611,7 +1623,7 @@ const MetricsBottomSheet = ({
 
 								{/* ATALHOS DE PONTOS DE INTERESSE SALVOS */}
 								{usuario?.pontosInteresse?.length > 0 && (
-									<div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+									<div className="flex items-center gap-1.5 w-full min-w-0 max-w-full overflow-x-auto overflow-y-hidden pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
 										<span className="text-[10px] text-[#8a958c] font-semibold whitespace-nowrap">Meus Pontos:</span>
 										{usuario.pontosInteresse.map((pt) => (
 											<button
@@ -1905,7 +1917,7 @@ const MetricsBottomSheet = ({
 				{/* ESPAÇOS DE MONETIZAÇÃO QUANDO A GAVETA FOR EXPANDIDA (DESATIVADO TEMPORARIAMENTE) */}
 				{/*
 				{isExpanded && (
-					<div className="mt-4 pt-3 border-t border-[#f6f1e3] overflow-y-auto space-y-3 pb-6">
+					<div className="mt-4 pt-3 border-t border-[#f6f1e3] overflow-y-auto overflow-x-hidden space-y-3 pb-6">
 						<BannerPatrocinador
 							titulo="Apoiador Oficial da Prevenção"
 							nome="Sicredi Integração RS/MG"
