@@ -704,7 +704,7 @@ export default function PortalEditorialPage({
                 onClick={onAbrirAlertas}
                 className="w-full bg-[#fff7e0] hover:bg-[#fff3d6] active:scale-[0.98] border border-[#ecd9ae] text-[#a85b06] font-bold text-sm py-3 px-4 rounded-2xl shadow-sm transition flex items-center justify-center gap-2 cursor-pointer"
               >
-                <span>Alertas no celular: em preparação, ainda não avisa</span>
+                <span>Ativar alertas no celular</span>
                 <ArrowRight size={16} />
               </button>
             )}

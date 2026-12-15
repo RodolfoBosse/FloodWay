@@ -80,7 +80,7 @@ function App() {
 			if (registro.ok && avisar) {
 				dispararAlertaLocal(
 					"Alertas ativados neste aparelho",
-					"Você permitiu as notificações e o Na Cota concluiu a ativação. O alerta automático ainda está em preparação.",
+					"Você permitiu as notificações e o Na Cota concluiu a ativação. Este aparelho será avisado quando o rio mudar de situação: Atenção (15 m), Alerta (17 m), Inundação (19 m) e ao sair dessas cotas.",
 					"push-ativado"
 				);
 			} else {

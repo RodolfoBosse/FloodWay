@@ -506,7 +506,7 @@ const MapaInterativo = ({
 		}
 		dispararNotificacaoLocal(
 			"Permissão de notificação registrada",
-			"Aparelho registrado. Alertas automáticos ainda estão em preparação e não estão ativos.",
+			"Aparelho registrado. Você será avisado quando o rio mudar de situação: Atenção (15 m), Alerta (17 m), Inundação (19 m) e ao sair dessas cotas.",
 		);
 	};
 
@@ -1629,10 +1629,10 @@ const MapaInterativo = ({
 							<div className="my-3 p-3 bg-[#fffdf4] border border-[#ddd3ba] rounded-xl flex items-center justify-between gap-2">
 								<div>
 									<p className="font-semibold text-[#04303f] text-xs">
-										Alerta no celular: em preparação
+										Alertas no celular
 									</p>
 									<p className="text-[11px] text-[#5d6b60]">
-										Teste o aviso sonoro e push no seu aparelho
+										Avisa na troca de situação do rio e quando ele se aproxima dos seus lugares salvos. Teste neste aparelho.
 									</p>
 								</div>
 								<button

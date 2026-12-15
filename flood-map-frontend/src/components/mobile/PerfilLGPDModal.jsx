@@ -334,7 +334,7 @@ export default function PerfilLGPDModal({
               </div>
             ) : (
               <p className="text-[11px] text-nc-sec">
-                Nenhum endereço salvo. Clique em <strong>+ Cadastrar</strong> para comparar sua residência com a cota do rio. Alertas push em preparação.
+                Nenhum endereço salvo. Clique em <strong>+ Cadastrar</strong> para comparar sua residência com a cota do rio. Com os alertas ativados, este aparelho é avisado quando o rio mudar de situação.
               </p>
             )}
           </div>

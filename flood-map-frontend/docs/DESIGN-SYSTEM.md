@@ -32,7 +32,8 @@ Sem fonte de sistema, sem pedido a serviço externo.
   instalação não promete alerta.
 - Não muda: limiares 15/17/19, pico 33,67 m, incerteza ±1,0 m, fonte
   ANA/SGB 86879300 e idade sempre visíveis, busca/rotas livres, anúncio
-  fora de Alerta/Inundação, alerta "em preparação".
+  fora de Alerta/Inundação, alerta ativo na troca de situação
+  (15/17/19 m e saída), sem promessa de instantaneidade.
 
 ## Telas completadas (13/12/2026, segunda rodada)
 Clima, login/cadastro, perfil, Sobre, Privacidade, Termos, banners e admin
@@ -41,7 +42,8 @@ latão no topo, sombra curta seca), aba ativa em bloco lima com borda tinta,
 ação primária lima, campos com borda tinta e foco lima, temperatura em
 número grande extrabold. Tokens `nc-*` no Tailwind espelham as variáveis
 CSS. Sem dado de clima, mostra-se "—", nunca número inventado; cópia de
-alerta declara "em preparação" e sem promessa de WhatsApp.
+alerta declara troca de situação e saída das cotas, depende da
+leitura oficial e da permissão do aparelho, e sem promessa de WhatsApp.
 
 ## Arquitetura da tela do mapa (13/12/2026, Vitrino + Letreiro)
 Regra: um número, uma situação, um mapa, uma ação. Mapa é o
