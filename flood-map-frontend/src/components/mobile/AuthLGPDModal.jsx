@@ -281,7 +281,7 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
                 ? 'Sua sessão expirou neste aparelho. Entre de novo para ativar os alertas — seus endereços salvos continuam na sua conta.'
                 : motivo === 'alertas'
                   ? 'Consulta e rotas são livres, sem cadastro. A conta serve para alertas e endereços salvos.'
-                  : 'Nível do rio e rotas em Lajeado e Estrela. Alerta push em preparação.'}
+                  : 'Nível do rio e rotas em Lajeado e Estrela. Conta serve para endereços salvos e alertas no celular.'}
             </p>
           </div>
           <button 
@@ -365,7 +365,7 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
             </div>
             <div className="bg-nc-papel p-3.5 rounded-xl border border-nc-filete max-h-60 overflow-y-auto space-y-2.5 text-[11px] leading-relaxed">
               <p>
-                <strong>1. Compromisso com sua Privacidade:</strong> Em conformidade com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018 - LGPD), o Na Cota coleta os dados informados por você para guardar endereços salvos e comparar sua casa com o nível do rio. O alerta automático no celular ainda está em preparação.
+                <strong>1. Compromisso com sua Privacidade:</strong> Em conformidade com a Lei Geral de Proteção de Dados (Lei nº 13.709/2018 - LGPD), o Na Cota coleta os dados informados por você para guardar endereços salvos, comparar sua casa com o nível do rio e, se você ativar, enviar alertas no celular quando o rio mudar de situação ou se aproximar de um lugar salvo. O alerta depende da leitura oficial da ANA/SGB e da permissão de notificações do aparelho; ele não substitui os avisos dos órgãos oficiais.
               </p>
               <p>
                 <strong>2. Dados Coletados:</strong> Nome, e-mail para autenticação, telefone (opcional, apenas contato; o Na Cota não envia alertas por WhatsApp) e localização da residência/empresa para comparação com a altimetria do terreno.

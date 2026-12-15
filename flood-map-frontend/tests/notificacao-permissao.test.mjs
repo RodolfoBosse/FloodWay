@@ -68,5 +68,26 @@ function fakePermissions(estadoInicial) {
   limpar();
 }
 
+// Redação definitiva pós-24h: nenhum texto pode voltar a dizer que o
+// alerta está "em preparação" (push provado em produção em 15/12/2026).
+{
+  const { readFileSync } = await import('node:fs');
+  const arquivos = [
+    '../src/App.jsx',
+    '../src/components/MapaInterativo.jsx',
+    '../src/components/mobile/AuthLGPDModal.jsx',
+    '../src/components/mobile/PerfilLGPDModal.jsx',
+    '../src/components/mobile/MetricsBottomSheet.jsx',
+    '../src/components/pages/PortalEditorialPage.jsx',
+  ];
+  const textos = arquivos.map((a) => readFileSync(new URL(a, import.meta.url), 'utf8'));
+  ok('redação: nenhum "em preparação" nos textos de alerta',
+    textos.every((t) => !t.includes('em preparação') && !t.includes('ainda não avisa')));
+  ok('redação: ativação declara troca de situação e saída das cotas',
+    textos[0].includes('Atenção (15 m), Alerta (17 m), Inundação (19 m) e ao sair dessas cotas'));
+  ok('redação: privacidade declara dependência da leitura oficial e da permissão',
+    textos[2].includes('depende da leitura oficial da ANA/SGB e da permissão de notificações'));
+}
+
 console.log(`\n${passou} passaram, ${falhou} falharam`);
 process.exit(falhou ? 1 : 0);

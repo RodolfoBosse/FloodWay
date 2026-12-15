@@ -326,6 +326,9 @@ const MapaInterativo = ({
 	pontoBusca = null,
 	localizacaoGPSProp = null,
 	centralizarGPS = 0,
+	selecaoLugarAtiva = false,
+	onLugarSelecionado,
+	onCancelarSelecaoLugar,
 }) => {
 	const config = {
 		centro: [-29.4669, -51.9611],
@@ -503,7 +506,7 @@ const MapaInterativo = ({
 		}
 		dispararNotificacaoLocal(
 			"Permissão de notificação registrada",
-			"Aparelho registrado. Alertas automáticos ainda estão em preparação e não estão ativos.",
+			"Aparelho registrado. Você será avisado quando o rio mudar de situação: Atenção (15 m), Alerta (17 m), Inundação (19 m) e ao sair dessas cotas.",
 		);
 	};
 
@@ -1098,7 +1101,14 @@ const MapaInterativo = ({
 		return lista;
 	}, [segmentosBase, nivelAtivo]);
 
+	// Seleção de lugar salvo vem do App (conta fechada, mapa captura).
+	const modoSelecaoEfetivo = selecaoLugarAtiva ? "lugar" : modoSelecao;
+
 	const selecionarPontoNoMapa = (coords) => {
+		if (modoSelecaoEfetivo === "lugar") {
+			if (onLugarSelecionado) onLugarSelecionado(coords);
+			return;
+		}
 		if (modoSelecao === "origem") {
 			setPontoOrigem(coords);
 			setTextoOrigem(`Ponto A selecionado no mapa`);
@@ -1108,6 +1118,7 @@ const MapaInterativo = ({
 		} else if (modoSelecao === "casa") {
 			setCasaCoords(coords);
 			setCasaEndereco(`Ponto exato marcado no mapa`);
+			setModalCasaAberto(true); // volta ao formulário para conferir e salvar
 		}
 		setModoSelecao(null);
 	};
@@ -1618,10 +1629,10 @@ const MapaInterativo = ({
 							<div className="my-3 p-3 bg-[#fffdf4] border border-[#ddd3ba] rounded-xl flex items-center justify-between gap-2">
 								<div>
 									<p className="font-semibold text-[#04303f] text-xs">
-										Alerta no celular: em preparação
+										Alertas no celular
 									</p>
 									<p className="text-[11px] text-[#5d6b60]">
-										Teste o aviso sonoro e push no seu aparelho
+										Avisa na troca de situação do rio e quando ele se aproxima dos seus lugares salvos. Teste neste aparelho.
 									</p>
 								</div>
 								<button
@@ -1766,21 +1777,27 @@ const MapaInterativo = ({
 			)}
 
 			{/* DICA DE CLIQUE NO MAPA */}
-			{modoSelecao && (
+			{modoSelecaoEfetivo && (
 				<div
 					style={{ zIndex: 1150, top: `${alturaTopo + 20}px` }}
 					className="absolute left-3 right-3 max-w-md mx-auto bg-[#04303f] text-white px-4 py-2.5 rounded-2xl border-[1.5px] border-[#04303f] shadow-[3px_3px_0_rgba(4,48,63,.5)] text-[13px] font-bold flex items-center justify-between gap-2">
 					<span className="flex items-center gap-2 min-w-0">
 						<IconePin size={17} className="text-[#d8f651] shrink-0" />
 						Toque no mapa para marcar{" "}
-						{modoSelecao === "casa"
+						{modoSelecaoEfetivo === "casa"
 							? "o lote exato da sua casa"
-							: modoSelecao === "origem"
-								? "o ponto A"
-								: "o ponto B"}
+							: modoSelecaoEfetivo === "lugar"
+								? "o lugar que quer salvar"
+								: modoSelecaoEfetivo === "origem"
+									? "o ponto A"
+									: "o ponto B"}
 					</span>
 					<button
 						onClick={() => {
+							if (modoSelecaoEfetivo === "lugar") {
+								if (onCancelarSelecaoLugar) onCancelarSelecaoLugar();
+								return;
+							}
 							setModoSelecao(null);
 							if (modoSelecao === "casa") setModalCasaAberto(true);
 						}}
@@ -1805,7 +1822,7 @@ const MapaInterativo = ({
 					minZoom={10}
 					maxZoom={19}>
 					<CapturadorDeCliques
-						modoSelecao={modoSelecao}
+						modoSelecao={modoSelecaoEfetivo}
 						onPontoSelecionado={selecionarPontoNoMapa}
 					/>
 
@@ -1830,7 +1847,7 @@ const MapaInterativo = ({
 					<CamadaRuasOtimizada
 						segmentosBase={segmentosBase}
 						nivelAtivo={nivelAtivo}
-						toqueAtivo={!modoSelecao}
+						toqueAtivo={!modoSelecaoEfetivo}
 						alturaTopo={alturaTopo}
 					/>
 

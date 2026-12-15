@@ -1390,7 +1390,7 @@ const MetricsBottomSheet = ({
 									if (locaisMonitorados.length === 0) {
 										return (
 											<div className="p-3 bg-[#fffdf4] border border-[#ddd3ba] rounded-2xl text-xs text-[#5d6b60] text-center space-y-2">
-												<p>Cadastre sua casa ou pontos de interesse para acompanhar o nível simulado. Alerta no celular ainda em preparação.</p>
+												<p>Cadastre sua casa ou pontos de interesse para acompanhar o nível simulado. Com conta e notificações permitidas, o alerta avisa quando o rio mudar de situação.</p>
 												{!usuario && onAbrirAuth && (
 													<button
 														type="button"
@@ -1496,7 +1496,7 @@ const MetricsBottomSheet = ({
 												await dispararAlertaLocal(
 													`Teste de notificação do Na Cota — não é alerta do rio`,
 													true
-														? `Notificação de teste enviada para este aparelho. O alerta automático ainda está em preparação.`
+														? `Notificação de teste enviada para este aparelho. Os alertas automáticos estão ativos aqui.`
 														: `Alertas ativos no navegador para ${primeiroLocal}.`,
 													"teste-usuario"
 												);
@@ -1507,7 +1507,7 @@ const MetricsBottomSheet = ({
 										className="w-full py-2.5 px-3 bg-[#04303f] hover:bg-[#17251f] text-white rounded-xl text-xs font-semibold transition flex items-center justify-center gap-2 active:scale-98 shadow-sm"
 									>
 										<BellRing size={14} className="text-[#a85b06] animate-pulse" />
-										<span>Alertas no celular em preparação</span>
+										<span>Ativar alertas no celular</span>
 									</button>
 								</div>
 							</div>
@@ -1549,7 +1549,7 @@ const MetricsBottomSheet = ({
 										onClick={onAbrirAuth}
 										className="w-full text-left bg-[#f6f1e3] hover:bg-[#f6f1e3] border border-[#ddd3ba] text-[#a85b06] rounded-xl px-3 py-2 text-[11px] font-medium transition active:scale-[0.99]"
 									>
-										Consulta e rota são livres, sem cadastro. Conta serve para salvar endereços; alerta no celular ainda em preparação.
+										Consulta e rota são livres, sem cadastro. Conta serve para salvar endereços e ativar alertas no celular.
 									</button>
 								)}
 

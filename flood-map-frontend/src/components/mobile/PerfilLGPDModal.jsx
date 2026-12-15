@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { User, Home, Shield, LogOut, Trash2, X, MapPin, Bell, Plus, Check, Search, Loader2 } from '../icons';
 import { API_BASE } from '../../services/config';
 import { buscarDestinosCalibrados } from '../../services/locaisLajeado';
@@ -17,7 +17,10 @@ export default function PerfilLGPDModal({
   onAbrirSobre,
   onAbrirTermos,
   onAbrirAnalytics,
-  onAtivarModoTeste
+  onAtivarModoTeste,
+  onSelecionarNoMapa,
+  pontoSelecionadoMapa = null,
+  onConsumirPontoMapa
 }) {
   const [confirmandoExclusao, setConfirmandoExclusao] = useState(false);
   const [excluindo, setExcluindo] = useState(false);
@@ -34,12 +37,15 @@ export default function PerfilLGPDModal({
   const salvarPerfilServidor = async (campos) => {
     try {
       const token = localStorage.getItem('sentinela_token');
-      await fetch(`${API_BASE}/api/v1/perfil/salvar/`, {
+      const resp = await fetch(`${API_BASE}/api/v1/perfil/salvar/`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', Authorization: `Token ${token || ''}` },
         body: JSON.stringify(campos),
       });
-    } catch (_) { /* tela já mostra; próximo salvar tenta de novo */ }
+      return resp.ok;
+    } catch (_) {
+      return false;
+    }
   };
 
   const handleSalvarDemografia = () => {
@@ -73,6 +79,28 @@ export default function PerfilLGPDModal({
   const [novaCota, setNovaCota] = useState('');
   const [novasCoords, setNovasCoords] = useState(null);
   const [sugestoesPonto, setSugestoesPonto] = useState([]);
+  const [origemMapa, setOrigemMapa] = useState(null);
+  const [salvandoPonto, setSalvandoPonto] = useState(false);
+  const [erroPonto, setErroPonto] = useState('');
+
+  // Ponto tocado no mapa: preenche endereço/cota/coordenada e abre o
+  // formulário para a pessoa dar nome e conferir antes de salvar.
+  useEffect(() => {
+    if (!pontoSelecionadoMapa) return;
+    setAdicionandoPonto(true);
+    setNovoEndereco(pontoSelecionadoMapa.endereco || '');
+    setNovoNome((atual) => atual || pontoSelecionadoMapa.nomeSugerido || '');
+    setNovaCota(pontoSelecionadoMapa.cota !== null && pontoSelecionadoMapa.cota !== undefined
+      ? Number(pontoSelecionadoMapa.cota).toFixed(1)
+      : '');
+    setNovasCoords(pontoSelecionadoMapa.coords || null);
+    setNovoCep('');
+    setSugestoesPonto([]);
+    setErroPonto('');
+    setOrigemMapa(pontoSelecionadoMapa);
+    if (onConsumirPontoMapa) onConsumirPontoMapa();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pontoSelecionadoMapa]);
 
   const handleBuscarCepPonto = async (cepDigitado) => {
     setNovoCep(cepDigitado);
@@ -168,14 +196,25 @@ export default function PerfilLGPDModal({
       coords: coordsFinais || null,
     };
     const novosPontos = [...pontos, pontoObj];
+
+    // Servidor manda: só fecha e mostra como salvo com confirmação.
+    // Sem confirmação, o formulário fica aberto para tentar de novo —
+    // lugar salvo só no aparelho já se perdeu uma vez (2026-12-15).
+    setSalvandoPonto(true);
+    setErroPonto('');
+    const salvou = await salvarPerfilServidor({ pontosInteresse: novosPontos });
+    setSalvandoPonto(false);
+    if (!salvou) {
+      setErroPonto('Não foi possível salvar no servidor agora. Confira a conexão e toque em Salvar Local de novo.');
+      return;
+    }
+
     const usuarioAtualizado = {
       ...usuario,
       pontosInteresse: novosPontos,
     };
-
     localStorage.setItem('usuario_sentinela', JSON.stringify(usuarioAtualizado));
     if (onUsuarioAtualizado) onUsuarioAtualizado(usuarioAtualizado);
-    salvarPerfilServidor({ pontosInteresse: novosPontos });
 
     setNovoNome('');
     setNovoEndereco('');
@@ -183,6 +222,7 @@ export default function PerfilLGPDModal({
     setNovaCota('');
     setNovasCoords(null);
     setSugestoesPonto([]);
+    setOrigemMapa(null);
     setAdicionandoPonto(false);
   };
 
@@ -294,7 +334,7 @@ export default function PerfilLGPDModal({
               </div>
             ) : (
               <p className="text-[11px] text-nc-sec">
-                Nenhum endereço salvo. Clique em <strong>+ Cadastrar</strong> para comparar sua residência com a cota do rio. Alertas push em preparação.
+                Nenhum endereço salvo. Clique em <strong>+ Cadastrar</strong> para comparar sua residência com a cota do rio. Com os alertas ativados, este aparelho é avisado quando o rio mudar de situação.
               </p>
             )}
           </div>
@@ -318,6 +358,26 @@ export default function PerfilLGPDModal({
 
             {adicionandoPonto && (
               <div className="p-3 bg-nc-branco border border-nc-filete rounded-xl space-y-2.5 text-xs shadow-xs animate-in fade-in">
+                {onSelecionarNoMapa && (
+                  <button
+                    type="button"
+                    onClick={onSelecionarNoMapa}
+                    className="w-full bg-nc-lima hover:bg-nc-lima border-[1.5px] border-nc-tinta text-nc-tinta font-bold py-2.5 rounded-xl text-xs active:scale-[0.99] transition shadow-[2px_2px_0_rgba(4,48,63,.9)] flex items-center justify-center gap-1.5"
+                  >
+                    <MapPin size={14} />
+                    <span>Selecionar no mapa</span>
+                  </button>
+                )}
+                {origemMapa && (
+                  <p className="text-[11px] text-nc-texto bg-nc-papel border border-nc-filete rounded-xl px-2.5 py-2 leading-snug">
+                    Ponto marcado no mapa
+                    {origemMapa.rua ? <> perto de <strong>{origemMapa.rua}</strong></> : null}.
+                    {' '}{origemMapa.semDadoCota
+                      ? 'Sem dado de cota neste ponto — trate como incerto.'
+                      : <>Cota estimada de <strong>{Number(origemMapa.cota).toFixed(1).replace('.', ',')} m (±1,0 m)</strong>.</>}
+                    {' '}Confira, dê um nome e salve.
+                  </p>
+                )}
                 {/* Campo CEP opcional */}
                 <div>
                   <div className="flex justify-between items-center mb-1">
@@ -412,11 +472,18 @@ export default function PerfilLGPDModal({
                   )}
                 </div>
 
+                {erroPonto && (
+                  <p className="text-[11px] font-medium text-nc-inundacao bg-[#f9e2dc] border border-[#e8a598] rounded-xl px-2.5 py-2 leading-snug">
+                    {erroPonto}
+                  </p>
+                )}
                 <div className="flex gap-2 pt-1.5">
                   <button
                     onClick={() => {
                       setAdicionandoPonto(false);
                       setSugestoesPonto([]);
+                      setOrigemMapa(null);
+                      setErroPonto('');
                     }}
                     className="flex-1 bg-nc-branco hover:bg-nc-papel border border-nc-filete text-nc-texto font-medium py-2 rounded-xl text-xs transition"
                   >
@@ -424,9 +491,10 @@ export default function PerfilLGPDModal({
                   </button>
                   <button
                     onClick={handleSalvarPonto}
-                    className="flex-1 bg-nc-tinta hover:bg-nc-tinta text-nc-branco font-semibold py-2 rounded-xl text-xs active:scale-95 transition shadow-sm"
+                    disabled={salvandoPonto}
+                    className="flex-1 bg-nc-tinta hover:bg-nc-tinta disabled:opacity-60 text-nc-branco font-semibold py-2 rounded-xl text-xs active:scale-95 transition shadow-sm"
                   >
-                    Salvar Local
+                    {salvandoPonto ? 'Salvando…' : 'Salvar Local'}
                   </button>
                 </div>
               </div>
@@ -439,18 +507,23 @@ export default function PerfilLGPDModal({
             )}
 
             {pontos.map((p) => {
-              const margem = p.cota - cotaAtual;
-              const isLivre = margem > 0;
+              const temCota = p.cota !== null && p.cota !== undefined && Number.isFinite(Number(p.cota));
+              const margem = temCota && cotaAtual !== null && cotaAtual !== undefined
+                ? Number(p.cota) - cotaAtual
+                : null;
+              const isLivre = margem !== null && margem > 0;
               return (
                 <div key={p.id} className="p-2.5 bg-nc-branco border border-nc-filete/90 rounded-xl flex items-center justify-between text-xs shadow-xs">
                   <div className="min-w-0 pr-2">
                     <p className="font-semibold text-nc-tinta truncate">{p.nome}</p>
-                    <p className="text-[11px] text-nc-sec truncate">{p.endereco} • Cota: {p.cota}m</p>
-                    <p className="text-[11px] font-medium mt-0.5">
-                      <span className={isLivre ? "text-nc-normal" : "text-nc-inundacao"}>
-                        {isLivre ? `+${margem.toFixed(1)}m livres` : `Submerso por ${Math.abs(margem).toFixed(1)}m`}
-                      </span>
-                    </p>
+                    <p className="text-[11px] text-nc-sec truncate">{p.endereco} • {temCota ? `Cota: ${Number(p.cota).toFixed(1).replace('.', ',')}m` : 'Cota: sem dado'}</p>
+                    {margem !== null && (
+                      <p className="text-[11px] font-medium mt-0.5">
+                        <span className={isLivre ? "text-nc-normal" : "text-nc-inundacao"}>
+                          {isLivre ? `+${margem.toFixed(1)}m livres` : `Submerso por ${Math.abs(margem).toFixed(1)}m`}
+                        </span>
+                      </p>
+                    )}
                   </div>
                   <button
                     onClick={() => handleRemoverPonto(p.id)}
