@@ -93,6 +93,27 @@ export async function usuarioPorId(cfg, id) {
   return lerJson(cfg, chaveUsuario(id));
 }
 
+
+const chaveLocal = (l) => `${String(l?.nome||'').trim().toLowerCase()}|${String(l?.endereco||'').trim().toLowerCase()}`;
+/** União de pontos por nome+endereço (nunca descarta lugar salvo). */
+export function unirPontos(a=[], b=[]) {
+  const vistos=new Set(); const saida=[];
+  for (const l of [...(Array.isArray(a)?a:[]), ...(Array.isArray(b)?b:[])]) {
+    if (!l || typeof l!=='object' || !(l.nome||l.endereco)) continue;
+    const k=chaveLocal(l); if (vistos.has(k)) continue; vistos.add(k); saida.push(l);
+  }
+  return saida.slice(0,20);
+}
+/** Mescla perfil legado/recuperado no atual sem apagar o que já existe. */
+export function mesclarPerfil(atual={}, extra={}) {
+  if (!extra || typeof extra!=='object') return atual||{};
+  const base={...(extra||{}), ...(atual||{})};
+  if (!base.residencia && extra.residencia) base.residencia=extra.residencia;
+  base.pontosInteresse=unirPontos(atual?.pontosInteresse, extra.pontosInteresse);
+  if (!base.pontosInteresse.length) delete base.pontosInteresse;
+  return base;
+}
+
 /** Migra registro legado (por e-mail) para ID, copiando perfil/rotas. Só prod. */
 async function migrarLegado(cfg, email) {
   if (!ehProd() || !email) return null;
@@ -100,16 +121,69 @@ async function migrarLegado(cfg, email) {
   if (!antigo) return null;
   const registro = { ...antigo, id: antigo.id?.startsWith('usr_') ? antigo.id : novoIdUsuario(), email };
   await gravarUsuario(cfg, registro);
-  for (const [origem, destino] of [
-    [legado.perfil(email), chavePerfil(registro.id)],
-    [legado.rotas(email), chaveRotas(registro.id)],
-  ]) {
-    const valor = await kv(cfg, ['GET', origem]);
-    if (valor && !(await kv(cfg, ['GET', destino]))) await kv(cfg, ['SET', destino, valor]);
-    if (valor) await kv(cfg, ['DEL', origem]);
-  }
+  await recuperarLegadoPerfilRotas(cfg, registro.id, email);
   await kv(cfg, ['DEL', legado.usuario(email)]);
   return registro;
+}
+
+
+/** Legado perfil/rotas ainda presente (migração interrompida ou índice
+ * criado antes): mescla no ID e só então apaga o legado. Só prod. */
+export async function recuperarLegadoPerfilRotas(cfg, id, email) {
+  if (!ehProd() || !id || !email) return null;
+  let perfil = await lerJson(cfg, chavePerfil(id));
+  const perfilLegado = await lerJson(cfg, legado.perfil(email));
+  if (perfilLegado) {
+    perfil = mesclarPerfil(perfil || {}, perfilLegado);
+    await kv(cfg, ['SET', chavePerfil(id), JSON.stringify(perfil)]);
+    await kv(cfg, ['DEL', legado.perfil(email)]);
+  }
+  const rotasLegado = await lerJson(cfg, legado.rotas(email));
+  if (Array.isArray(rotasLegado) && rotasLegado.length) {
+    const atuais = (await lerJson(cfg, chaveRotas(id))) || [];
+    const ids = new Set(atuais.map((r)=>String(r.id)));
+    const unidas = [...atuais, ...rotasLegado.filter((r)=>!ids.has(String(r.id)))].slice(0,100);
+    await kv(cfg, ['SET', chaveRotas(id), JSON.stringify(unidas)]);
+    await kv(cfg, ['DEL', legado.rotas(email)]);
+  }
+  return perfil;
+}
+
+/** Recupera lugares salvos de onde eles realmente estavam:
+ * 1) perfil legado por e-mail; 2) locais gravados na assinatura push
+ * (ativar alertas enviava residência+pontos com nome/endereço/cota).
+ * Pontos de interesse nunca foram salvos no servidor pelo app antigo
+ * (só localStorage) — o push é a cópia server-side que restou.
+ * Persiste o recuperado no perfil do ID. Sem inventar: coords null. */
+export async function recuperarPerfilCompleto(cfg, registro) {
+  if (!registro?.id) return null;
+  let perfil = await recuperarLegadoPerfilRotas(cfg, registro.id, registro.email);
+  if (!perfil) perfil = await lerJson(cfg, chavePerfil(registro.id));
+  perfil = perfil || {};
+  // Sem retorno cedo: push pode ter ponto que o perfil não tem.
+  await migrarPushLegado(cfg);
+  const hashes = new Set((await kv(cfg, ['SMEMBERS', chavePushUsuario(registro.id)])) || []);
+  if (!hashes.size) {
+    for (const h of (await kv(cfg, ['SMEMBERS', chavePushIndex()])) || []) hashes.add(h);
+  }
+  const locais=[];
+  for (const h of hashes) {
+    const r = await lerJson(cfg, chavePush(h));
+    if (!r) continue;
+    if (r.usuarioId && r.usuarioId !== registro.id) continue;
+    if (!r.usuarioId && r.email && registro.email && r.email !== registro.email) continue;
+    if (Array.isArray(r.locais)) locais.push(...r.locais);
+  }
+  if (!locais.length) return perfil;
+  const dePush = {
+    residencia: locais.filter((l)=>l.tipo==='residencia').map((l)=>({nome:l.nome||'Residência Principal',endereco:l.endereco||'',cota:l.cota??null,coords:null,recuperado_de:'alerta-push'}))[0],
+    pontosInteresse: locais.filter((l)=>l.tipo!=='residencia').map((l)=>({nome:l.nome||'',endereco:l.endereco||'',cota:l.cota??null,coords:null,recuperado_de:'alerta-push'})),
+  };
+  const mesclado = mesclarPerfil(perfil, dePush);
+  if (JSON.stringify(mesclado) !== JSON.stringify(perfil)) {
+    await kv(cfg, ['SET', chavePerfil(registro.id), JSON.stringify(mesclado)]);
+  }
+  return mesclado;
 }
 
 export async function usuarioPorEmail(cfg, email) {

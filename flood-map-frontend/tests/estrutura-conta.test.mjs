@@ -59,4 +59,16 @@ store.set('nacota:push:h1',JSON.stringify({subscription:{endpoint:'https://push.
 const subs=await conta.listarAssinaturasPush(conta.configKv());
 ok('push legado migrado com usuarioId e estado preservado',subs.length===1&&subs[0].usuarioId===idProd&&subs[0].ultimoAlertaLimiar==='atencao');
 ok('ambienteKv mapeia Vercel',conta.ambienteKv({VERCEL_ENV:'production'})==='prod'&&conta.ambienteKv({VERCEL_ENV:'preview'})==='preview');
+
+// Recuperação de lugares: push locais + legado mesclado sem apagar destino
+store.set('nacota:push:index', new Set(['h2']));
+store.set('nacota:push:h2', JSON.stringify({subscription:{endpoint:'https://push.ex/2',keys:{p256dh:'k',auth:'a'}},email:'rodolfo@ex.com',locais:[{nome:'Residência Principal',endereco:'Rua Alfonso Haas, 145',cota:61,tipo:'residencia'},{nome:'Escola',endereco:'Rua Cel. Júlio May, 340',cota:32.8,tipo:'ponto'}]}));
+store.set('nacota:perfil:rodolfo@ex.com', JSON.stringify({pontosInteresse:[{nome:'Trabalho',endereco:'Rua Bento Gonçalves, 529',cota:33}]}));
+r=res(); await auth({...req('me',{},tokenLegado),method:'GET'},r);
+ok('recupera ponto do perfil legado mesmo com destino existente', r.body.usuario.pontosInteresse?.some(p=>p.nome==='Trabalho'));
+ok('recupera ponto dos locais do push', r.body.usuario.pontosInteresse?.some(p=>p.nome==='Escola'&&p.recuperado_de==='alerta-push'));
+ok('residência existente não é sobrescrita pelo push', r.body.usuario.residencia?.nome==='Casa');
+const perfilSalvo=JSON.parse(store.get([...store.keys()].find(k=>k.startsWith('nacota:prod:perfil:usr_'))));
+ok('recuperado persiste no perfil do ID', perfilSalvo.pontosInteresse.length>=2);
+ok('legado removido após mesclar', !store.has('nacota:perfil:rodolfo@ex.com'));
 console.log(`\n${passou} passaram, ${falhou} falharam`); process.exit(falhou?1:0);

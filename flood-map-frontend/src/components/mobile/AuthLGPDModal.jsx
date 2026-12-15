@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { ShieldCheck, Mail, Lock, User, Phone, CheckCircle, AlertCircle, X, ChevronRight, FileText, BellRing, Download } from '../icons';
 import { API_BASE } from '../../services/config';
 import { solicitarPermissaoNotificacao, registrarWebPushServerSide, mensagemPermissao } from '../../services/notificationService';
+import { mesclarResiduoLocal } from '../../services/sessao';
 
 
 // Resposta vazia/não-JSON ou falha de rede nunca vira erro técnico cru na tela
@@ -15,6 +16,29 @@ function erroAmigavel(err, padrao) {
   const msg = err?.message || '';
   if (!msg || /unexpected|json|failed to fetch|network/i.test(msg)) return ERRO_CONEXAO;
   return msg || padrao;
+}
+
+
+// Resgate de lugares antigos: pontos do app antigo só viviam no
+// aparelho (dados_perfil_<email>). No login da mesma conta, mescla
+// com o servidor, envia o que faltava e só então apaga o resíduo.
+// Se o envio falhar, resíduo fica para a próxima tentativa.
+async function resgatarLugaresLocais(usuario, token) {
+  if (!usuario?.email) return usuario;
+  let dados = null;
+  try { dados = JSON.parse(localStorage.getItem(`dados_perfil_${usuario.email}`) || 'null'); } catch (_) {}
+  if (!dados) return usuario;
+  const { usuario: mesclado, precisaSalvar } = mesclarResiduoLocal(usuario, dados);
+  if (!precisaSalvar) { localStorage.removeItem(`dados_perfil_${usuario.email}`); return mesclado; }
+  try {
+    const resp = await fetch(`${API_BASE}/api/v1/perfil/salvar/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Token ${token || ''}` },
+      body: JSON.stringify({ residencia: mesclado.residencia || null, pontosInteresse: mesclado.pontosInteresse || [] }),
+    });
+    if (resp.ok) localStorage.removeItem(`dados_perfil_${usuario.email}`);
+  } catch (_) { /* resíduo preservado */ }
+  return mesclado;
 }
 
 const GOOGLE_CLIENT_ID = "805141222292-s107aoun4h2d5vgrl2381t1iseivj28v.apps.googleusercontent.com";
@@ -142,9 +166,7 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
         localStorage.setItem('sentinela_token', data.token);
       }
       if (data.usuario) {
-        // Servidor manda, aparelho exibe: usuario_sentinela é só espelho
-        // do usuário que o servidor devolveu, sem mesclar resíduo local
-        // (dados_perfil_*) por cima.
+        data.usuario = await resgatarLugaresLocais(data.usuario, data.token);
         localStorage.setItem('usuario_sentinela', JSON.stringify(data.usuario));
         if (onLoginSucesso) onLoginSucesso(data.usuario);
       }
@@ -219,6 +241,7 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
         localStorage.setItem('sentinela_token', data.token);
       }
       if (data.usuario) {
+        data.usuario = await resgatarLugaresLocais(data.usuario, data.token);
         localStorage.setItem('usuario_sentinela', JSON.stringify(data.usuario));
         if (onLoginSucesso) {
           onLoginSucesso(data.usuario);
