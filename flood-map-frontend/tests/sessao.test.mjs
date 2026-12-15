@@ -41,5 +41,22 @@ ok('push outro erro: não reabre login',
   motivoAuthAposFalhaPush({ ok: false, motivo: 'servidor-erro' }) === null);
 ok('registro nulo: não quebra', motivoAuthAposFalhaPush(null) === null);
 
+// Caso 2026-12-15 (segunda parte): VITE_API_URL apontava o login para o
+// Django antigo (floodway.onrender.com); o token de lá não existe no KV
+// que valida o push, então ativar alertas era 401 eterno, relogin ou não.
+const { resolverApiBase } = await import('../src/services/config.js');
+ok('produção ignora VITE_API_URL externa: API é a mesma origem',
+  resolverApiBase('https://floodway.onrender.com', 'flood-way.vercel.app') === '');
+ok('preview ignora VITE_API_URL externa',
+  resolverApiBase('https://floodway.onrender.com', 'flood-way-git-develop-rodolfobosses-projects.vercel.app') === '');
+ok('produção sem env: mesma origem',
+  resolverApiBase(undefined, 'flood-way.vercel.app') === '');
+ok('localhost respeita VITE_API_URL (dev contra Django local)',
+  resolverApiBase('http://localhost:8000/', 'localhost') === 'http://localhost:8000');
+ok('localhost sem env: Django local padrão',
+  resolverApiBase(undefined, 'localhost') === 'http://localhost:8000');
+ok('127.0.0.1 é local',
+  resolverApiBase(undefined, '127.0.0.1') === 'http://localhost:8000');
+
 console.log(`\n${passou} passaram, ${falhou} falharam`);
 process.exit(falhou ? 1 : 0);
