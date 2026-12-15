@@ -1,3 +1,5 @@
+import { limparSessaoLocal } from "./sessao.js";
+
 /**
  * Converte chave base64 URL-safe para Uint8Array para uso na Web Push API
  */
@@ -110,6 +112,10 @@ export async function registrarWebPushServerSide(usuario) {
       body: JSON.stringify({ subscription, locais: locais.filter((l) => l.cota) })
     });
     if (!respSalvar.ok) {
+      // 401 com token local = sessão morta no servidor (token antigo/
+      // revogado). Limpa já: a tela não pode seguir "logada" pelo cache
+      // e o próximo passo é relogar, não repetir o mesmo clique.
+      if (respSalvar.status === 401) limparSessaoLocal();
       const dados = await respSalvar.json().catch(() => null);
       return falhaPush(
         respSalvar.status === 401 ? "sem-sessao" : "servidor-erro",

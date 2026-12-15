@@ -5,6 +5,7 @@ import GoogleAdBlock from "./GoogleAdBlock";
 import { buscarDestinosCalibrados, estimarCotaTerreno } from "../../services/locaisLajeado";
 import { API_BASE } from "../../services/config";
 import { dispararAlertaLocal, solicitarPermissaoNotificacao, registrarWebPushServerSide, mensagemPermissao } from "../../services/notificationService";
+import { motivoAuthAposFalhaPush } from "../../services/sessao";
 import { LIMIARES_COTA, REGUA_NIVEL, pctReguaNivel, converterElevacaoDemParaRegua, parseDataLeitura, statusCota, textoFaixaCota, textoFonteHorario } from "../../services/cotas";
 import { rotuloRota } from "../../services/roteador";
 
@@ -1469,7 +1470,12 @@ const MetricsBottomSheet = ({
 											if (perm === "granted") {
 												// Registra a assinatura no servidor para o celular receber alertas com app fechado
 												const registro = await registrarWebPushServerSide(usuario);
-										if (!registro.ok) { alert(registro.mensagem); return; }
+										if (!registro.ok) {
+												const motivo = motivoAuthAposFalhaPush(registro);
+												if (motivo && onAbrirAuth) { onAbrirAuth(motivo); return; }
+												alert(registro.mensagem);
+												return;
+											}
 
 												const primeiroLocal = usuario?.residencia?.endereco
 													? `sua casa (${usuario.residencia.endereco})`

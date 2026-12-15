@@ -37,9 +37,12 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
 
   const googleBtnRef = useRef(null);
 
-  // Cadastro ofertado pelo alerta push já abre na aba de criar conta
+  // Cadastro ofertado pelo alerta push já abre na aba de criar conta.
+  // Sessão expirada (conta existe, token morto) abre no login.
   useEffect(() => {
-    if (isOpen && motivo === 'alertas') setModo('cadastro');
+    if (!isOpen) return;
+    if (motivo === 'alertas') setModo('cadastro');
+    if (motivo === 'sessao-expirada') setModo('login');
   }, [isOpen, motivo]);
 
   // Prompt nativo de instalação do PWA (Android/Chrome), quando disponível
@@ -159,7 +162,7 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
       }
 
       setSucesso(`Bem-vindo, ${data.usuario.nome}!`);
-      if (motivo === 'alertas') {
+      if (motivo === 'alertas' || motivo === 'sessao-expirada') {
         setUsuarioLogado(data.usuario);
         setModo('alertas');
       } else {
@@ -235,7 +238,7 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
       }
 
       setSucesso(modo === 'cadastro' ? 'Conta criada com sucesso!' : 'Login realizado!');
-      if (motivo === 'alertas' && data.usuario) {
+      if ((motivo === 'alertas' || motivo === 'sessao-expirada') && data.usuario) {
         setUsuarioLogado(data.usuario);
         setModo('alertas');
       } else {
@@ -263,9 +266,11 @@ export default function AuthLGPDModal({ isOpen, onClose, onLoginSucesso, motivo 
               {modo === 'login' ? 'Entrar no Na Cota' : modo === 'cadastro' ? 'Criar Conta' : modo === 'alertas' ? 'Alertas no celular' : 'Termos & Privacidade'}
             </h3>
             <p className="text-xs text-nc-sec mt-0.5">
-              {motivo === 'alertas'
-                ? 'Consulta e rotas são livres, sem cadastro. A conta serve para alertas e endereços salvos.'
-                : 'Nível do rio e rotas em Lajeado e Estrela. Alerta push em preparação.'}
+              {motivo === 'sessao-expirada'
+                ? 'Sua sessão expirou neste aparelho. Entre de novo para ativar os alertas — seus endereços salvos continuam aqui.'
+                : motivo === 'alertas'
+                  ? 'Consulta e rotas são livres, sem cadastro. A conta serve para alertas e endereços salvos.'
+                  : 'Nível do rio e rotas em Lajeado e Estrela. Alerta push em preparação.'}
             </p>
           </div>
           <button 
