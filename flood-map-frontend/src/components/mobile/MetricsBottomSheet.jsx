@@ -169,7 +169,7 @@ function DadosExpandidosEstrela({ cotaAtual, cotaReal, ruas, emergencia }) {
 		chuvaIntervalo ? ["Chuva no último intervalo medido", `${chuvaIntervalo} mm`] : null,
 		vazaoEstimada !== null
 			? ["Quanta água passa por segundo (estimativa)", `${fmtBR(vazaoEstimada, vazaoEstimada >= 100 ? 0 : 1)} m³/s`]
-			: ["Quanta água passa por segundo", nivel !== null && nivel > 34 ? "sem estimativa acima de 34 m" : "sem estimativa abaixo de 14 m"],
+			: ["Quanta água passa por segundo", nivel !== null && nivel > 34 ? "sem estimativa acima de 34 m" : nivel !== null && nivel < 14 ? "sem estimativa abaixo de 14 m" : "sem estimativa agora"],
 		maiorVazaoMontante ? ["Maior vazão rio acima", `${maiorVazaoMontante.nome} (${maiorVazaoMontante.rio}) — ${fmtBR(maiorVazaoMontante.vazao_m3s, 0)} m³/s`] : null,
 		estacoesMontante.length > 0 ? ["Estações rio acima respondendo", `${estacoesMontante.length}`] : null,
 		bateria ? ["Bateria da estação", `${bateria} V`] : null,

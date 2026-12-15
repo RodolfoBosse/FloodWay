@@ -10,7 +10,7 @@ import {
   interpretarValidadeTokenMs,
   __internosHidroParaTeste,
 } from "../api/_ana-hidro.js";
-import { escolherFonteMaisFresca, timeoutEtapaMs } from "../api/_cota-oficial.js";
+import { escolherFonteMaisFresca, timeoutEtapaMs, estimarVazaoComCurvas, parseCurvasDescarga, CURVAS_OFICIAIS_RESERVA, __internosParaTeste } from "../api/_cota-oficial.js";
 
 let passaram = 0;
 const teste = async (nome, fn) => { await fn(); passaram++; console.log(`ok - ${nome}`); };
@@ -95,6 +95,38 @@ await teste("cache do intervalo curto evita repetir a chamada", async () => {
   const antes = chamadas.filter((u) => u.includes("Detalhada/v2")).length;
   await buscarSeriesMultiEstacao(["86879300"], { intervalo: "HORA_2" });
   assert.equal(chamadas.filter((u) => u.includes("Detalhada/v2")).length, antes);
+});
+
+// --- vazão estimada (curva de descarga) ---
+const epoch1512 = new Date("2026-12-15T10:15:00-03:00").getTime();
+await teste("vazão: 15,01 m na reserva oficial estima ~2.810 m³/s (caso do print)", () => {
+  const r = estimarVazaoComCurvas(CURVAS_OFICIAIS_RESERVA, 15.01, epoch1512);
+  assert.ok(Math.abs(r.vazao_estimada_m3s - 2809.9) < 1, String(r.vazao_estimada_m3s));
+  assert.deepEqual(r.vazao_estimada_faixa_m, [14, 19]);
+});
+await teste("vazão: segmento alto 19-34 e continuidade em 19 m", () => {
+  const em19 = estimarVazaoComCurvas(CURVAS_OFICIAIS_RESERVA, 19, epoch1512).vazao_estimada_m3s;
+  assert.ok(em19 > 5700 && em19 < 5850, String(em19));
+  assert.ok(estimarVazaoComCurvas(CURVAS_OFICIAIS_RESERVA, 25, epoch1512).vazao_estimada_m3s > em19);
+});
+await teste("vazão: fora da faixa/validade é null, sem extrapolar", () => {
+  assert.equal(estimarVazaoComCurvas(CURVAS_OFICIAIS_RESERVA, 13.5, epoch1512).vazao_estimada_m3s, null);
+  assert.equal(estimarVazaoComCurvas(CURVAS_OFICIAIS_RESERVA, 34.5, epoch1512).vazao_estimada_m3s, null);
+  assert.equal(estimarVazaoComCurvas(CURVAS_OFICIAIS_RESERVA, 15.01, new Date("2027-06-01T00:00:00-03:00").getTime()).vazao_estimada_m3s, null);
+});
+await teste("vazão: parse do payload real da ANA (Coef_a/Cota_Minima)", () => {
+  const curvas = parseCurvasDescarga({ items: [{ Coef_a: "149.465", Coef_h0: "8.29", Coef_n: "1.54", Cota_Minima: "1400.0", Cota_Maxima: "1900.0", Periodo_Validade_Inicio: "2024-01-01 00:00:00.0", Periodo_Validade_Fim: "2026-12-31 00:00:00.0" }] });
+  assert.equal(curvas.length, 1);
+  assert.ok(Math.abs(estimarVazaoComCurvas(curvas, 15.01, epoch1512).vazao_estimada_m3s - 2809.9) < 1);
+});
+await teste("vazão: leitura guardada sem vazão é completada ao servir", () => {
+  const agora = new Date();
+  const fmt = (d) => d.toLocaleString("sv-SE", { timeZone: "America/Sao_Paulo" });
+  const servida = __internosParaTeste.comIdadeRecalculada(
+    { nivel: 15.01, data_leitura: fmt(new Date(Date.now() - 20 * 60000)), velocidade_cm_h: 8, vazao_estimada_m3s: null, vazao_estimada_faixa_m: null },
+    "persistente"
+  );
+  assert.ok(Math.abs(servida.vazao_estimada_m3s - 2809.9) < 1, String(servida.vazao_estimada_m3s));
 });
 
 console.log(`\n${passaram} testes de consumo ANA passando`);

@@ -6,9 +6,11 @@
  * revalidação aguardada só entrava acima de 120 min e o
  * stale-while-revalidate da CDN era de 7 dias.
  *
- * Regra nova: leitura com >= 30 min exige revalidação aguardada; se não
- * atualizar, sai marcada desatualizada, com idade e sem tendência.
- * Nenhum número inventado em nenhum cenário.
+ * Arquitetura 2026-12-15 (Rodolfo): app é display do backend; o
+ * motor no servidor mantém a leitura quente (aquecedor 15 min +
+ * alertas 30 min, KV) e /api/cota responde na hora com a última do
+ * servidor, idade declarada, sem esperar a ANA. Aparelho não guarda
+ * número. Nenhum número inventado em nenhum cenário.
  */
 import assert from "node:assert";
 import http from "node:http";
@@ -21,7 +23,9 @@ import { CACHE_CONTROL_COTA } from "../api/cota.js";
 import {
   comIdadeRecalculada as comIdadeFrontend,
   textoFaixaCota,
-  decidirLeituraGuardada,
+  deveRecarregarAoRetomar,
+  atrasoNovaTentativaCotaMs,
+  FETCH_COTA_TIMEOUT_MS,
   DESATUALIZADA_APOS_MIN as DESATUALIZADA_FRONTEND,
 } from "../src/services/cotas.js";
 
@@ -94,16 +98,21 @@ await teste("cache vencido mas leitura recente (20 min) serve na hora e revalida
   assert.equal(chamouFonte, true);
 });
 
-await teste("caso real 78 min: aguarda a fonte e serve a leitura fresca", async () => {
+await teste("display instantâneo: 78 min no servidor serve na hora, idade declarada, revalida atrás", async () => {
   __internosParaTeste.limpar();
   __internosParaTeste.definirCache(cota(78), Date.now() - 78 * 60000);
+  const inicio = Date.now();
   const r = await buscarCotaOficialComCache({
     buscarFonte: async () => cota(6, { nivel: 12.94 }),
   });
-  assert.equal(r.nivel, 12.94);
-  assert.ok(r.minutos_atras <= 7, `idade ${r.minutos_atras}`);
-  assert.equal(r.leitura_desatualizada, false);
-  assert.equal(r.cache.origem, "fonte");
+  assert.ok(Date.now() - inicio < 1000, "não esperou a ANA");
+  assert.equal(r.nivel, 12.9); // a do servidor, já
+  assert.equal(r.minutos_atras, 78);
+  assert.equal(r.leitura_desatualizada, true);
+  assert.equal(r.cache.origem, "memoria_revalidando");
+  await new Promise((res) => setTimeout(res, 20));
+  const r2 = await buscarCotaOficialComCache({ buscarFonte: async () => cota(6, { nivel: 12.94 }) });
+  assert.equal(r2.nivel, 12.94); // próxima abertura já pega a revalidada
 });
 
 await teste("78 min + fonte fora do ar: antiga graduada, tendência rotulada até 120", async () => {
@@ -119,7 +128,7 @@ await teste("78 min + fonte fora do ar: antiga graduada, tendência rotulada at�
   assert.equal(r.velocidade_cm_h, 3.0); // tendência rotulada até 120 min
 });
 
-await teste("78 min + fonte lenta além do timeout: fallback marcado, sem travar", async () => {
+await teste("78 min + fonte lenta: display instantâneo não trava na fonte", async () => {
   __internosParaTeste.limpar();
   __internosParaTeste.definirCache(cota(78), Date.now() - 78 * 60000);
   const inicio = Date.now();
@@ -152,7 +161,7 @@ await teste("primeira visita fria + fonte fora: erro explícito, nenhum número 
   );
 });
 
-await teste("primeira visita fria com persistida (KV) de 78 min: aguarda a fonte", async () => {
+await teste("instância fria com persistida (KV) de 78 min: display instantâneo do motor", async () => {
   const persistida = cota(78);
   const servidor = http.createServer((req, res) => {
     res.setHeader("Content-Type", "application/json");
@@ -167,8 +176,11 @@ await teste("primeira visita fria com persistida (KV) de 78 min: aguarda a fonte
     const r = await buscarCotaOficialComCache({
       buscarFonte: async () => cota(6, { nivel: 12.94 }),
     });
-    assert.equal(r.nivel, 12.94);
-    assert.equal(r.leitura_desatualizada, false);
+    assert.equal(r.nivel, 12.9); // a do KV, na hora
+    assert.equal(r.minutos_atras, 78);
+    assert.equal(r.leitura_desatualizada, true);
+    assert.equal(r.cache.origem, "persistente_revalidando");
+    await new Promise((res) => setTimeout(res, 20));
 
     // E se a fonte falhar, a persistida velha sai marcada, não como atual.
     __internosParaTeste.limpar();
@@ -185,9 +197,9 @@ await teste("primeira visita fria com persistida (KV) de 78 min: aguarda a fonte
   }
 });
 
-await teste("fonte confirma 35 min: ritmo normal da ANA, atual com tendência (caso do print)", async () => {
+await teste("servidor com 35 min: ritmo normal da ANA, atual com tendência (caso do print)", async () => {
   __internosParaTeste.limpar();
-  __internosParaTeste.definirCache(cota(78), Date.now() - 78 * 60000);
+  __internosParaTeste.definirCache(cota(35), Date.now() - 5 * 60000);
   const r = await buscarCotaOficialComCache({
     buscarFonte: async () => cota(35),
   });
@@ -196,9 +208,9 @@ await teste("fonte confirma 35 min: ritmo normal da ANA, atual com tendência (c
   assert.equal(r.velocidade_cm_h, 3.0);
 });
 
-await teste("CDN: SWR curto (60s) e stale-if-error de 7 dias preservado", () => {
-  assert.match(CACHE_CONTROL_COTA, /s-maxage=180/);
-  assert.match(CACHE_CONTROL_COTA, /stale-while-revalidate=60(?!\d)/);
+await teste("CDN: display instantâneo, s-maxage 60s, SWR 30s, stale-if-error 7 dias", () => {
+  assert.match(CACHE_CONTROL_COTA, /s-maxage=60(?!\d)/);
+  assert.match(CACHE_CONTROL_COTA, /stale-while-revalidate=30(?!\d)/);
   assert.match(CACHE_CONTROL_COTA, /stale-if-error=604800/);
 });
 
@@ -241,62 +253,37 @@ await teste("frontend: incerteza velocidade x idade avisa na faixa", () => {
   assert.match(faixa.tendencia, /pode já estar mais alto/);
 });
 
-/* Abertura com leitura guardada no aparelho (localStorage).
- * Caso real 2026-12-15 09:23: abriu com 14,74 m das 07:00 (há 2h23,
- * "atualizando") enquanto produção já servia 14,89 m das 09:00.
- * Guardada com mais de 45 min não vira número principal na abertura;
- * recente continua instantânea; se o fetch falhar, a antiga aparece
- * rotulada. */
-const guardada = (dataLeitura, extra = {}) => ({
-  nivel: 14.74,
-  tendencia: "Subindo",
-  velocidade_cm_h: 6.0,
-  velocidade_formatada: "Subindo a 6,0 cm/hora",
-  data_leitura: dataLeitura,
-  fonte: "ANA/SGB — estação Porto de Estrela (86879300)",
-  ...extra,
-});
-const ABERTURA = new Date("2026-12-15T09:23:00-03:00").getTime();
+/* Display do backend no aparelho: sem número guardado protagonizando.
+ * Casos reais 2026-12-15: 09:23 abriu com guardada das 07:00 e 10:34
+ * retomou página congelada com leitura das 09:00, enquanto o
+ * servidor já servia 14,99–15,01 m. */
+const ABERTURA = new Date("2026-12-15T10:34:00-03:00").getTime();
 
-await teste("abertura: guardada de 2h23 (caso do print) aguarda, não vira número principal", () => {
-  const d = decidirLeituraGuardada(guardada("2026-12-15 07:00:00"), ABERTURA);
-  assert.equal(d.acao, "aguardar");
-  assert.equal(d.idadeMin, 143);
-  // Estado exibido enquanto aguarda: sem número, atualizando declarado.
+await teste("abertura sem resposta ainda: sem número, atualizando, nada do aparelho", () => {
   const faixa = textoFaixaCota({ cotaReal: null, cotaAtual: { atualizando: true }, agora: ABERTURA });
   assert.equal(faixa.estado, "sem-leitura");
   assert.equal(faixa.numero, "—");
   assert.match(faixa.fonte, /atualizando…/);
-  assert.doesNotMatch(faixa.ariaLabel, /14,74/);
 });
 
-await teste("abertura: guardada recente continua instantânea (44 e 45 min exibem, 46 aguarda)", () => {
-  assert.equal(decidirLeituraGuardada(guardada("2026-12-15 08:39:00"), ABERTURA).acao, "exibir");
-  assert.equal(decidirLeituraGuardada(guardada("2026-12-15 08:38:00"), ABERTURA).acao, "exibir");
-  assert.equal(decidirLeituraGuardada(guardada("2026-12-15 08:37:00"), ABERTURA).acao, "aguardar");
+await teste("retomada: página congelada com leitura antiga recarrega na hora", () => {
+  // Caso 10:34: exibida das 09:00 (94 min), última busca há 1h.
+  assert.equal(deveRecarregarAoRetomar({ idadeLeituraMin: 94, msDesdeUltimaBusca: 3600000 }), true);
+  assert.equal(deveRecarregarAoRetomar({ idadeLeituraMin: 30, msDesdeUltimaBusca: 5000 }), true);
+  assert.equal(deveRecarregarAoRetomar({ idadeLeituraMin: null, msDesdeUltimaBusca: 5000 }), true);
+  assert.equal(deveRecarregarAoRetomar({ idadeLeituraMin: 12, msDesdeUltimaBusca: null }), true);
+  // Retomada rápida com leitura fresca não bate no servidor à toa.
+  assert.equal(deveRecarregarAoRetomar({ idadeLeituraMin: 12, msDesdeUltimaBusca: 20000 }), false);
+  assert.equal(deveRecarregarAoRetomar({ idadeLeituraMin: 12, msDesdeUltimaBusca: 61000 }), true);
 });
 
-await teste("abertura: fetch falhou, guardada antiga aparece rotulada antiga, sem tendência", () => {
-  // É o que aplicarCota faz no fallback: idade recalculada sobre a guardada.
-  const exibida = comIdadeFrontend({ ...guardada("2026-12-15 07:00:00"), atualizando: false }, ABERTURA);
-  assert.equal(exibida.minutos_atras, 143);
-  assert.equal(exibida.leitura_desatualizada, true);
-  assert.equal(exibida.velocidade_cm_h, null); // > 120 min: sem tendência
-  const faixa = textoFaixaCota({ cotaReal: exibida.nivel, cotaAtual: exibida, agora: ABERTURA });
-  assert.equal(faixa.estado, "velha");
-  assert.equal(faixa.numero, "14,74");
-  assert.match(faixa.fonte, /Última leitura · ANA\/SGB · Porto de Estrela · às 07:00 \(há 2h23\)/);
-  assert.doesNotMatch(faixa.fonte, /atualizando/);
-  assert.equal(faixa.tendencia, "Sem tendência — leitura antiga");
-});
-
-await teste("abertura: guardada acima de 7 dias descarta; sem nível ou sem horário, nenhuma", () => {
-  assert.equal(decidirLeituraGuardada(guardada("2026-12-07 09:22:00"), ABERTURA).acao, "descartar");
-  assert.equal(decidirLeituraGuardada(guardada("2026-12-08 09:24:00"), ABERTURA).acao, "aguardar");
-  assert.equal(decidirLeituraGuardada(null, ABERTURA).acao, "nenhuma");
-  assert.equal(decidirLeituraGuardada({ data_leitura: "2026-12-15 09:00:00" }, ABERTURA).acao, "nenhuma");
-  assert.equal(decidirLeituraGuardada(guardada(null), ABERTURA).acao, "nenhuma");
-  assert.equal(decidirLeituraGuardada(guardada("não é data"), ABERTURA).acao, "nenhuma");
+await teste("falha de rede: nova tentativa em 4s/10s/20s/30s, teto de espera no fetch", () => {
+  assert.equal(atrasoNovaTentativaCotaMs(0), 4000);
+  assert.equal(atrasoNovaTentativaCotaMs(1), 10000);
+  assert.equal(atrasoNovaTentativaCotaMs(2), 20000);
+  assert.equal(atrasoNovaTentativaCotaMs(3), 30000);
+  assert.equal(atrasoNovaTentativaCotaMs(9), 30000);
+  assert.equal(FETCH_COTA_TIMEOUT_MS, 25000);
 });
 
 console.log(`\n${passaram} testes de frescura passaram`);

@@ -44,23 +44,27 @@ export const CODIGO_ESTACAO = '86879300';
 export const FONTE_OFICIAL_LABEL = 'ANA/SGB — estação Porto de Estrela (86879300)';
 
 /**
- * Cache da última leitura bem-sucedida (só para /api/cota; o cron de
- * alertas usa buscarCotaOficial direto, sempre leitura fresca).
+ * Motor de leitura no servidor + display instantâneo (arquitetura
+ * definida por Rodolfo em 2026-12-15: "app é só display do backend,
+ * backend com motor de leitura sempre rodando e atualizado, ao
+ * entrar vê instantaneamente o que está lá").
  *
- * A estação transmite a cada 15 min e o frontend consulta a cada 3 min,
- * mas o webservice da ANA é lento: sem cache, cada abertura do app espera
- * a fonte. Dentro do TTL fresco a leitura em memória é servida na hora;
- * vencido o TTL com leitura ainda recente (< 30 min), ela é servida
- * imediatamente e a revalidação roda em segundo plano. A partir de
- * 30 min de idade da LEITURA (duas transmissões perdidas), a requisição
- * AGUARDA a fonte antes de responder: revalidar "em segundo plano" após
- * responder não anda em serverless (a instância congela), e era assim
- * que o primeiro visitante após horas sem acesso recebia leitura de
- * 30-120 min como se fosse atual (caso real 2026-12-14 09:03, leitura
- * das 07:45). Se a fonte falhar ou estourar o timeout de espera, a
- * última leitura válida continua sendo servida — com horário original,
- * marcada desatualizada e sem tendência — até o limite máximo de
- * idade; além dele (ou sem cache), o erro é explícito.
+ * Quem mantém a leitura quente é o motor: aquecedor programado a
+ * cada 15 min (api/cron/aquecer-cota) + verificador de alertas a
+ * cada 30 min, persistindo a última leitura oficial no KV.
+ * /api/cota NUNCA espera a ANA quando o servidor já tem uma leitura:
+ * responde na hora com ela, horário e idade declarados, e dispara
+ * revalidação em segundo plano se a última busca passou do TTL.
+ * Só espera a fonte quando o servidor não tem leitura nenhuma
+ * (primeira vez / além de 7 dias) — aí o erro é explícito, sem
+ * número inventado.
+ *
+ * Trade-off assumido: a leitura exibida pode estar um ciclo da ANA
+ * atrás (estação transmite a cada 15 min, publicação atrasa ~11 min)
+ * em troca de abertura instantânea em qualquer aparelho/conta. A
+ * idade vai sempre declarada; antiga (>= 45 min) sai marcada
+ * desatualizada, tendência rotulada até 120 min e suspensa depois.
+ * O frontend confere de novo em 60 s quando a idade é >= 30 min.
  */
 export const CACHE_COTA_TTL_MS = 3 * 60 * 1000;
 // Última leitura adquirida continua exibível por até 7 dias (marcada
@@ -68,13 +72,12 @@ export const CACHE_COTA_TTL_MS = 3 * 60 * 1000;
 // dado oficial conhecido, com horário e idade, é melhor que "— m".
 export const CACHE_COTA_MAX_IDADE_MS = 7 * 24 * 60 * 60 * 1000;
 const OFFLINE_APOS_MIN = 120;
-// A partir daqui a leitura não é mais "atual": exige revalidação
-// aguardada e, se não atualizar, sai marcada desatualizada e sem
-// tendência. OFFLINE_APOS_MIN continua sendo a semântica de estação
-// offline (> 2h sem transmitir).
+// A partir daqui a leitura não é mais "atual": sai marcada
+// desatualizada. OFFLINE_APOS_MIN continua sendo a semântica de
+// estação offline (> 2h sem transmitir).
 export const DESATUALIZADA_APOS_MIN = 45;
 // Limiares separados (decisão de Rodolfo, 2026-12-14, todas Opção A):
-// revalidação aguardada e fallback por velhice a partir de 30 min;
+// fallback por velhice a partir de 30 min na busca da fonte;
 // exibição "antiga" graduada 45 min (antiga) / 120 min (offline);
 // tendência rotulada até 120 min; aviso de incerteza quando o erro
 // esperado (velocidade x idade) passa de ~15 cm subindo.
@@ -262,6 +265,21 @@ let cacheCurvas = null; // { curvas, buscadoEm }
 let curvasEmAndamento = null;
 let ultimaFalhaCurvaEm = 0;
 
+/**
+ * Curvas oficiais vigentes da estação 86879300, conferidas na própria
+ * HidroSerieCurvaDescarga/v1 em 2026-12-09 (dump ANA): dois segmentos
+ * contínuos em 19 m, validade 2024-01-01 a 2026-12-31. Reserva para
+ * quando a consulta da curva falha/demora (o endpoint levou ~7,9 s no
+ * dump e o timeout antigo de 4 s fazia a vazão sumir sempre, visto em
+ * 2026-12-15 a 15,01 m). A consulta à ANA continua sendo tentada e,
+ * quando responde, substitui esta reserva; fora da validade/faixa,
+ * estimarVazaoComCurvas devolve null — nada extrapolado.
+ */
+export const CURVAS_OFICIAIS_RESERVA = [
+  { a: 149.465, h0: 8.29, n: 1.54, faixa_m: [14, 19], validade_inicio: parseDataHoraAna('2024-01-01 00:00:00'), validade_fim: parseDataHoraAna('2026-12-31 00:00:00') + 24 * 60 * 60 * 1000 - 1 },
+  { a: 6.339, h0: 1.0, n: 2.357, faixa_m: [19, 34], validade_inicio: parseDataHoraAna('2024-01-01 00:00:00'), validade_fim: parseDataHoraAna('2026-12-31 00:00:00') + 24 * 60 * 60 * 1000 - 1 }
+];
+
 export function parseCurvasDescarga(payload) {
   const itens = Array.isArray(payload?.items) ? payload.items : [];
   const curvas = [];
@@ -316,7 +334,7 @@ async function buscarCurvasDescarga() {
     return cacheCurvas.curvas;
   }
   if (Date.now() - ultimaFalhaCurvaEm < CURVA_FALHA_RETRY_MS) {
-    return cacheCurvas?.curvas ?? null;
+    return cacheCurvas?.curvas ?? CURVAS_OFICIAIS_RESERVA;
   }
   if (!curvasEmAndamento) {
     curvasEmAndamento = anaHidroGet(
@@ -328,17 +346,20 @@ async function buscarCurvasDescarga() {
         'Data Inicial (yyyy-MM-dd)': '2018-01-01',
         'Data Final (yyyy-MM-dd)': dataISOAna()
       },
-      4000
+      // Endpoint lento (~7,9 s medidos no dump de 2026-12-09): teto
+      // generoso, e a busca roda em paralelo à leitura do nível.
+      12000
     )
       .then((payload) => {
         const curvas = parseCurvasDescarga(payload);
+        if (curvas.length === 0) return cacheCurvas?.curvas ?? CURVAS_OFICIAIS_RESERVA;
         cacheCurvas = { curvas, buscadoEm: Date.now() };
         return curvas;
       })
       .catch((err) => {
         ultimaFalhaCurvaEm = Date.now();
-        console.warn(`[cota] curva de descarga indisponível (vazão estimada null): ${err.message}`);
-        return cacheCurvas?.curvas ?? null; // curva velha em cache ainda serve
+        console.warn(`[cota] curva de descarga indisponível, usando reserva oficial: ${err.message}`);
+        return cacheCurvas?.curvas ?? CURVAS_OFICIAIS_RESERVA;
       })
       .finally(() => { curvasEmAndamento = null; });
   }
@@ -425,6 +446,9 @@ const RESERVA_LEGADO_MS = 5500;
 export async function buscarCotaOficial({ orcamentoMs = ORCAMENTO_BUSCA_MS } = {}) {
   const inicio = Date.now();
   const restante = () => orcamentoMs - (Date.now() - inicio);
+  // Curva de descarga em paralelo desde o início: ela é lenta e, buscada
+  // só no fim com o resto do orçamento, nunca chegava (vazão null).
+  const curvasPromise = buscarCurvasDescarga().catch(() => CURVAS_OFICIAIS_RESERVA);
   let hidro = null;
   let erroHidro = null;
   try {
@@ -491,14 +515,13 @@ export async function buscarCotaOficial({ orcamentoMs = ORCAMENTO_BUSCA_MS } = {
   };
   registrarMetricaAna({ fonte: 'cota', etapa: 'escolha_fonte', sucesso: true, ...cota.consulta });
 
-  // Vazão estimada é contexto: só com tempo sobrando, nunca atrasa o nível.
-  if (restante() > 3000) {
-    const curvas = await buscarCurvasDescarga().catch(() => null);
-    if (curvas) {
-      const epochServida = parseDataHoraAna(cota.data_leitura);
-      Object.assign(cota, estimarVazaoComCurvas(curvas, cota.nivel, epochServida));
-    }
-  }
+  // Vazão estimada nunca atrasa o nível: espera a curva só até o fim do
+  // orçamento; se ela não chegou, estima com a reserva oficial vigente.
+  const curvas = await Promise.race([
+    curvasPromise,
+    new Promise((resolve) => { const id = setTimeout(() => resolve(null), Math.max(0, restante())); id.unref?.(); })
+  ]);
+  Object.assign(cota, estimarVazaoComCurvas(curvas ?? CURVAS_OFICIAIS_RESERVA, cota.nivel, parseDataHoraAna(cota.data_leitura)));
   return cota;
 }
 
@@ -550,7 +573,7 @@ function salvarUltimaLeituraPersistente(cota) {
   return fetch(`${cfg.url}/set/${encodeURIComponent(CHAVE_PERSISTENTE)}?EX=${30 * 24 * 60 * 60}`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${cfg.token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(cota),
+    body: JSON.stringify({ ...cota, _buscado_em: Date.now() }),
     signal: AbortSignal.timeout(2000)
   }).catch(() => {});
 }
@@ -568,8 +591,17 @@ function comIdadeRecalculada(cota, origemCache) {
   const estacaoOffline = minutosAtras !== null && minutosAtras > OFFLINE_APOS_MIN;
   const leituraDesatualizada = minutosAtras !== null && minutosAtras >= DESATUALIZADA_APOS_MIN;
   const semTendencia = minutosAtras !== null && minutosAtras > TENDENCIA_ATE_MIN;
+  const { _buscado_em: buscadoEmInterno, ...cotaLimpa } = cota;
+  // Leitura guardada sem vazão (gravada antes da correção ou com a curva
+  // indisponível): o servidor completa na hora de servir, a partir do
+  // nível guardado e da curva oficial — display instantâneo completo.
+  const vazaoServida = Number.isFinite(cotaLimpa.vazao_estimada_m3s)
+    ? { vazao_estimada_m3s: cotaLimpa.vazao_estimada_m3s, vazao_estimada_faixa_m: cotaLimpa.vazao_estimada_faixa_m ?? null }
+    : estimarVazaoComCurvas(cacheCurvas?.curvas ?? CURVAS_OFICIAIS_RESERVA, cotaLimpa.nivel, epoch);
   return {
-    ...cota,
+    ...cotaLimpa,
+    ...vazaoServida,
+    servidor_atualizado_em: buscadoEmInterno ? new Date(buscadoEmInterno).toISOString() : null,
     minutos_atras: minutosAtras,
     estacao_offline: estacaoOffline,
     leitura_desatualizada: leituraDesatualizada,
@@ -650,51 +682,56 @@ async function aguardarRevalidacaoOuGuardada(origemGuardada, { buscarFonte, time
 }
 
 /**
- * Leitura oficial com cache stale-while-revalidate para /api/cota.
- * - Cache fresco (< TTL): serve na hora, sem tocar a ANA.
- * - Cache vencido mas leitura recente (< 30 min): serve na hora e
- *   revalida em segundo plano.
- * - Leitura guardada com >= 30 min: AGUARDA a revalidação (ver
- *   aguardarRevalidacaoOuGuardada); se a fonte falhar/estourar o
- *   timeout, serve a guardada marcada desatualizada e sem tendência.
- * - Sem cache utilizável: aguarda a fonte (requisições simultâneas
- *   compartilham a mesma busca); se ela falhar, lança o erro para o
- *   chamador responder a indisponibilidade explicitamente.
+ * Leitura do servidor para /api/cota — display instantâneo.
+ * - Memória ou KV com leitura de até 7 dias: serve NA HORA, idade
+ *   declarada, sem esperar a ANA; se a última busca passou do TTL,
+ *   dispara revalidação em segundo plano para a próxima abertura
+ *   (o motor programado é quem garante a atualização contínua).
+ * - Sem leitura nenhuma no servidor: aí sim aguarda a fonte; se ela
+ *   falhar, lança o erro para o chamador responder explicitamente.
  */
 export async function buscarCotaOficialComCache(opcoes = {}) {
   const { buscarFonte } = opcoes;
   if (cacheCota) {
-    const idade = Date.now() - cacheCota.buscadoEm;
-    if (idade < CACHE_COTA_TTL_MS) {
+    const epoch = parseDataHoraAna(cacheCota.cota.data_leitura);
+    if (epoch !== null && Date.now() - epoch < CACHE_COTA_MAX_IDADE_MS) {
+      const idadeBusca = Date.now() - cacheCota.buscadoEm;
+      if (idadeBusca >= CACHE_COTA_TTL_MS) {
+        revalidarCache(buscarFonte);
+        return comIdadeRecalculada(cacheCota.cota, 'memoria_revalidando');
+      }
       return comIdadeRecalculada(cacheCota.cota, 'memoria');
     }
-    if (idade < CACHE_COTA_MAX_IDADE_MS) {
-      if (leituraPrecisaRevalidacaoAguardada(cacheCota.cota)) {
-        return aguardarRevalidacaoOuGuardada('memoria_fonte_indisponivel', opcoes);
-      }
-      revalidarCache(buscarFonte);
-      return comIdadeRecalculada(cacheCota.cota, 'memoria_revalidando');
-    }
   }
-  // Instância fria: última leitura persistida (KV) recente é servida na
-  // hora com revalidação em segundo plano; se já estiver offline, a
-  // revalidação é aguardada pelo mesmo motivo acima.
+  // Instância fria: última leitura do motor persistida no KV.
   const persistida = await lerUltimaLeituraPersistente();
   if (persistida) {
     const epoch = parseDataHoraAna(persistida.data_leitura);
     if (epoch !== null && Date.now() - epoch < CACHE_COTA_MAX_IDADE_MS) {
-      cacheCota = { cota: persistida, buscadoEm: epoch };
-      if (leituraPrecisaRevalidacaoAguardada(persistida)) {
-        return aguardarRevalidacaoOuGuardada('persistente_fonte_indisponivel', opcoes);
+      const buscadoEm = Number(persistida._buscado_em) || epoch;
+      cacheCota = { cota: persistida, buscadoEm };
+      if (Date.now() - buscadoEm >= CACHE_COTA_TTL_MS) {
+        revalidarCache(buscarFonte);
+        return comIdadeRecalculada(persistida, 'persistente_revalidando');
       }
-      revalidarCache(buscarFonte);
-      return comIdadeRecalculada(persistida, 'persistente_revalidando');
+      return comIdadeRecalculada(persistida, 'persistente');
     }
   }
   return aguardarRevalidacaoOuGuardada('memoria_fonte_indisponivel', opcoes);
 }
 
 /** Aquecedor programado (decisão 4A): força revalidação e persiste. */
+/**
+ * Registra no motor uma leitura já buscada por outro caminho do
+ * servidor (verificador de alertas): memória + KV, para o display
+ * instantâneo servir a mais recente que o servidor conhece.
+ */
+export async function registrarLeituraMotor(cota) {
+  if (!cota || !Number.isFinite(cota.nivel)) return;
+  cacheCota = { cota, buscadoEm: Date.now() };
+  await salvarUltimaLeituraPersistente(cota);
+}
+
 export async function aquecerCacheCota(opcoes = {}) {
   const cota = await revalidarCache(opcoes.buscarFonte);
   return comIdadeRecalculada(cota, 'aquecedor');
