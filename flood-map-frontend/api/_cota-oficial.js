@@ -265,6 +265,21 @@ let cacheCurvas = null; // { curvas, buscadoEm }
 let curvasEmAndamento = null;
 let ultimaFalhaCurvaEm = 0;
 
+/**
+ * Curvas oficiais vigentes da estação 86879300, conferidas na própria
+ * HidroSerieCurvaDescarga/v1 em 2026-12-09 (dump ANA): dois segmentos
+ * contínuos em 19 m, validade 2024-01-01 a 2026-12-31. Reserva para
+ * quando a consulta da curva falha/demora (o endpoint levou ~7,9 s no
+ * dump e o timeout antigo de 4 s fazia a vazão sumir sempre, visto em
+ * 2026-12-15 a 15,01 m). A consulta à ANA continua sendo tentada e,
+ * quando responde, substitui esta reserva; fora da validade/faixa,
+ * estimarVazaoComCurvas devolve null — nada extrapolado.
+ */
+export const CURVAS_OFICIAIS_RESERVA = [
+  { a: 149.465, h0: 8.29, n: 1.54, faixa_m: [14, 19], validade_inicio: parseDataHoraAna('2024-01-01 00:00:00'), validade_fim: parseDataHoraAna('2026-12-31 00:00:00') + 24 * 60 * 60 * 1000 - 1 },
+  { a: 6.339, h0: 1.0, n: 2.357, faixa_m: [19, 34], validade_inicio: parseDataHoraAna('2024-01-01 00:00:00'), validade_fim: parseDataHoraAna('2026-12-31 00:00:00') + 24 * 60 * 60 * 1000 - 1 }
+];
+
 export function parseCurvasDescarga(payload) {
   const itens = Array.isArray(payload?.items) ? payload.items : [];
   const curvas = [];
@@ -319,7 +334,7 @@ async function buscarCurvasDescarga() {
     return cacheCurvas.curvas;
   }
   if (Date.now() - ultimaFalhaCurvaEm < CURVA_FALHA_RETRY_MS) {
-    return cacheCurvas?.curvas ?? null;
+    return cacheCurvas?.curvas ?? CURVAS_OFICIAIS_RESERVA;
   }
   if (!curvasEmAndamento) {
     curvasEmAndamento = anaHidroGet(
@@ -331,17 +346,20 @@ async function buscarCurvasDescarga() {
         'Data Inicial (yyyy-MM-dd)': '2018-01-01',
         'Data Final (yyyy-MM-dd)': dataISOAna()
       },
-      4000
+      // Endpoint lento (~7,9 s medidos no dump de 2026-12-09): teto
+      // generoso, e a busca roda em paralelo à leitura do nível.
+      12000
     )
       .then((payload) => {
         const curvas = parseCurvasDescarga(payload);
+        if (curvas.length === 0) return cacheCurvas?.curvas ?? CURVAS_OFICIAIS_RESERVA;
         cacheCurvas = { curvas, buscadoEm: Date.now() };
         return curvas;
       })
       .catch((err) => {
         ultimaFalhaCurvaEm = Date.now();
-        console.warn(`[cota] curva de descarga indisponível (vazão estimada null): ${err.message}`);
-        return cacheCurvas?.curvas ?? null; // curva velha em cache ainda serve
+        console.warn(`[cota] curva de descarga indisponível, usando reserva oficial: ${err.message}`);
+        return cacheCurvas?.curvas ?? CURVAS_OFICIAIS_RESERVA;
       })
       .finally(() => { curvasEmAndamento = null; });
   }
@@ -428,6 +446,9 @@ const RESERVA_LEGADO_MS = 5500;
 export async function buscarCotaOficial({ orcamentoMs = ORCAMENTO_BUSCA_MS } = {}) {
   const inicio = Date.now();
   const restante = () => orcamentoMs - (Date.now() - inicio);
+  // Curva de descarga em paralelo desde o início: ela é lenta e, buscada
+  // só no fim com o resto do orçamento, nunca chegava (vazão null).
+  const curvasPromise = buscarCurvasDescarga().catch(() => CURVAS_OFICIAIS_RESERVA);
   let hidro = null;
   let erroHidro = null;
   try {
@@ -494,14 +515,13 @@ export async function buscarCotaOficial({ orcamentoMs = ORCAMENTO_BUSCA_MS } = {
   };
   registrarMetricaAna({ fonte: 'cota', etapa: 'escolha_fonte', sucesso: true, ...cota.consulta });
 
-  // Vazão estimada é contexto: só com tempo sobrando, nunca atrasa o nível.
-  if (restante() > 3000) {
-    const curvas = await buscarCurvasDescarga().catch(() => null);
-    if (curvas) {
-      const epochServida = parseDataHoraAna(cota.data_leitura);
-      Object.assign(cota, estimarVazaoComCurvas(curvas, cota.nivel, epochServida));
-    }
-  }
+  // Vazão estimada nunca atrasa o nível: espera a curva só até o fim do
+  // orçamento; se ela não chegou, estima com a reserva oficial vigente.
+  const curvas = await Promise.race([
+    curvasPromise,
+    new Promise((resolve) => { const id = setTimeout(() => resolve(null), Math.max(0, restante())); id.unref?.(); })
+  ]);
+  Object.assign(cota, estimarVazaoComCurvas(curvas ?? CURVAS_OFICIAIS_RESERVA, cota.nivel, parseDataHoraAna(cota.data_leitura)));
   return cota;
 }
 
@@ -572,8 +592,15 @@ function comIdadeRecalculada(cota, origemCache) {
   const leituraDesatualizada = minutosAtras !== null && minutosAtras >= DESATUALIZADA_APOS_MIN;
   const semTendencia = minutosAtras !== null && minutosAtras > TENDENCIA_ATE_MIN;
   const { _buscado_em: buscadoEmInterno, ...cotaLimpa } = cota;
+  // Leitura guardada sem vazão (gravada antes da correção ou com a curva
+  // indisponível): o servidor completa na hora de servir, a partir do
+  // nível guardado e da curva oficial — display instantâneo completo.
+  const vazaoServida = Number.isFinite(cotaLimpa.vazao_estimada_m3s)
+    ? { vazao_estimada_m3s: cotaLimpa.vazao_estimada_m3s, vazao_estimada_faixa_m: cotaLimpa.vazao_estimada_faixa_m ?? null }
+    : estimarVazaoComCurvas(cacheCurvas?.curvas ?? CURVAS_OFICIAIS_RESERVA, cotaLimpa.nivel, epoch);
   return {
     ...cotaLimpa,
+    ...vazaoServida,
     servidor_atualizado_em: buscadoEmInterno ? new Date(buscadoEmInterno).toISOString() : null,
     minutos_atras: minutosAtras,
     estacao_offline: estacaoOffline,
