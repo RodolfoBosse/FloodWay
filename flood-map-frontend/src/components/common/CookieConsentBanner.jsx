@@ -1,16 +1,11 @@
 import React, { useState, useEffect } from 'react';
 import { IconeEscudo, IconeChevronDireita, IconeFechar, IconeInfo } from '../icons';
-
-const COOKIE_CONSENT_KEY = 'floodway_cookie_consent_v1';
+import { carregarScriptsGoogle } from '../../services/consentimentoGoogle';
+import { lerConsentimento, montarDecisaoConsentimento, salvarConsentimento } from '../../services/consentimentoCookies';
 
 export function getCookieConsentStatus() {
   if (typeof window === 'undefined') return null;
-  try {
-    const raw = localStorage.getItem(COOKIE_CONSENT_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
+  return lerConsentimento(localStorage);
 }
 
 export function hasAnalyticsConsent() {
@@ -24,6 +19,7 @@ export default function CookieConsentBanner({ onAbrirPolitica, emFluxo = false }
 
   useEffect(() => {
     const status = getCookieConsentStatus();
+    if (status) carregarScriptsGoogle(status);
     if (!status) {
       // Pequeno delay para animação suave após carregamento da tela
       const timer = setTimeout(() => setVisivel(true), 800);
@@ -32,16 +28,12 @@ export default function CookieConsentBanner({ onAbrirPolitica, emFluxo = false }
   }, []);
 
   const salvarDecisao = (analyticsAceito) => {
-    const decisao = {
-      essential: true, // Essenciais sempre ativos (sessão, PWA, cache de cota)
-      analytics: analyticsAceito,
-      timestamp: new Date().toISOString(),
-      version: '1.0'
-    };
+    const decisao = montarDecisaoConsentimento(analyticsAceito);
     try {
-      localStorage.setItem(COOKIE_CONSENT_KEY, JSON.stringify(decisao));
+      salvarConsentimento(localStorage, decisao);
       // Dispara evento customizado para que o serviço de telemetria saiba da autorização na hora
       window.dispatchEvent(new CustomEvent('cookie_consent_changed', { detail: decisao }));
+      carregarScriptsGoogle(decisao);
     } catch (e) {
       console.warn('Erro ao salvar consentimento de cookies:', e);
     }
@@ -77,7 +69,7 @@ export default function CookieConsentBanner({ onAbrirPolitica, emFluxo = false }
             </div>
             
             <p className="text-xs text-[#5d6b60] mt-0.5 leading-snug">
-              Cookies essenciais e telemetria anônima opcional. Seus dados nunca são vendidos.
+              Cookies essenciais sempre. Métricas e anúncios do Google só se você aceitar.
             </p>
 
             {/* Alternar detalhes */}
@@ -107,9 +99,9 @@ export default function CookieConsentBanner({ onAbrirPolitica, emFluxo = false }
             <div className="flex items-start gap-2 bg-[#fffdf4] p-2.5 rounded-xl border border-[#f6f1e3]">
 <IconeInfo size={16} className="text-[#0b7a6b] shrink-0 mt-0.5" />
               <div>
-                <p className="font-semibold text-[#17251f]">Métricas & Telemetria Anônima (Opcionais)</p>
+                <p className="font-semibold text-[#17251f]">Métricas e publicidade (Opcionais)</p>
                 <p className="text-[11px] text-[#5d6b60] mt-0.5">
-                  Coletam resoluções de tela, cotas simuladas mais pesquisadas e desempenho de rotas para apoiar a Defesa Civil e a evolução do app.
+                  Se você aceitar, carregamos Google Analytics e AdSense para medir o uso do app e exibir anúncios. Se recusar, nenhum script do Google é carregado.
                 </p>
               </div>
             </div>

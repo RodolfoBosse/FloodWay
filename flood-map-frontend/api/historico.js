@@ -1,3 +1,4 @@
+import { barrarSeAbuso } from './_abuso.js';
 import { anaHidroGet, campoAna, dataISOAna, hidroConfigurado, numeroAna } from './_ana-hidro.js';
 
 /**
@@ -100,6 +101,7 @@ export function parseHistoricoCotas(payload, esperados) {
 }
 
 export default async function handler(req, res) {
+  if (await barrarSeAbuso(req, res, 'historico', { limiteIp: 30, janelaSeg: 60, limiteGlobalDia: 10000 })) return;
   res.setHeader('Access-Control-Allow-Credentials', true);
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS');

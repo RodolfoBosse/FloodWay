@@ -1,4 +1,5 @@
 import React from "react";
+import { hasAnalyticsConsent } from './CookieConsentBanner';
 
 /**
  * Componente GoogleAdSenseBlock
@@ -9,6 +10,7 @@ import React from "react";
  * renderizará o bloco específico.
  */
 export default function GoogleAdSenseBlock({ slotId = null, format = "auto", responsive = true, className = "" }) {
+  if (!hasAnalyticsConsent()) return null;
   if (!slotId) {
     return null;
   }

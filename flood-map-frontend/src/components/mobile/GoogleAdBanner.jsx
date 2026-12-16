@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
+import { hasAnalyticsConsent } from '../common/CookieConsentBanner';
 import { ChevronDown, ChevronUp, Sparkles } from "lucide-react";
 
 /**
@@ -26,6 +27,7 @@ export default function GoogleAdBanner({ slotId = null, className = "" }) {
     }
   }, [minimizado]);
 
+  if (!hasAnalyticsConsent()) return null;
   return (
     <div
       style={{ zIndex: 1250 }}

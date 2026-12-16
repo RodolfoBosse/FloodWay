@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { hasAnalyticsConsent } from '../common/CookieConsentBanner';
 
 /**
  * Componente para renderizar blocos do Google AdSense
@@ -21,6 +22,7 @@ export default function GoogleAdBlock({
     }
   }, []);
 
+  if (!hasAnalyticsConsent()) return null;
   return (
     <div className={`w-full text-center my-3 overflow-hidden ${className}`}>
       <span className="text-[9px] uppercase tracking-wider text-nc-sec block mb-1 font-semibold">
