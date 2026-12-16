@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { montarBackup, validarBackup, planoRestauracao, executarBackup, restaurarBackup, chaveNoBackup } from '../api/_backup.js';
 import { avaliarSaude } from '../api/_saude.js';
 import { hashIp } from '../api/_abuso.js';
@@ -40,4 +40,16 @@ t('saude degradada leitura velha',()=>assert.ok(avaliarSaude({kvOk:true,leitura:
 t('saude degradada sem kv',()=>assert.equal(avaliarSaude({kvOk:false,leitura:null}).ok,false));
 // abuso
 t('hash ip nao expoe ip',()=>{assert.ok(!hashIp('1.2.3.4').includes('1.2'));assert.equal(hashIp('1.2.3.4'),hashIp('1.2.3.4'));});
+// guarda de funções serverless (teto Hobby = 12; meta interna <= 11)
+t('funcoes serverless no maximo 11 e backup consolidado',()=>{
+  const api=new URL('../api/',import.meta.url);
+  const arquivos=[];
+  const varrer=(dir,rel='')=>{for(const e of readdirSync(dir,{withFileTypes:true})){const r=rel+e.name;if(e.isDirectory())varrer(new URL(r+'/',api),r+'/');else if(e.name.endsWith('.js')&&!e.name.startsWith('_'))arquivos.push(r);}};
+  varrer(api);
+  assert.ok(arquivos.length<=11,`funcoes=${arquivos.length}: ${arquivos.join(', ')}`);
+  assert.ok(!arquivos.includes('cron/backup-kv.js'));
+  assert.ok(!arquivos.some(a=>a.startsWith('analytics/')));
+  const vj=JSON.parse(readFileSync(new URL('../vercel.json',import.meta.url),'utf8'));
+  assert.equal(vj.schedules['backup-kv'].path,'/api/cron/aquecer-cota?tarefa=backup');
+});
 console.log(`operacao-p0: ${n} testes passando`);

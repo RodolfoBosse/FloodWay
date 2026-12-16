@@ -1,10 +1,11 @@
 # Operação do Na Cota (P0/P1 da auditoria production-ready)
 
 ## Backup do KV
-- Cron diário 03:17 (`/api/cron/backup-kv`, só CRON_SECRET) grava snapshot
+- Cron diário 03:17 (`/api/cron/aquecer-cota?tarefa=backup`, só CRON_SECRET;
+  consolidado no cron do aquecedor pelo teto de funções do Hobby) grava snapshot
   das chaves do ambiente no próprio KV, retenção de 7 dias, checksum SHA-256.
   Sessões e rate-limit fora do snapshot.
-- Restaurar: `POST /api/cron/backup-kv?id=AAAA-MM-DD` (dry-run) e, conferido,
+- Restaurar: `POST /api/cron/aquecer-cota?tarefa=backup&id=AAAA-MM-DD` (dry-run) e, conferido,
   `&confirmar=1`. Nunca restaura chave de outro ambiente.
 - Limite honesto: snapshot no mesmo KV não protege contra perda da conta/
   banco. Exportar um snapshot para fora (baixar e guardar) é passo manual

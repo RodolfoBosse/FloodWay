@@ -14,9 +14,6 @@
     },
     "api/cron/aquecer-cota.js": {
       "maxDuration": 30
-    },
-    "api/cron/backup-kv.js": {
-      "maxDuration": 30
     }
   },
   "headers": [
@@ -165,7 +162,7 @@
     },
     "backup-kv": {
       "schedule": "17 3 * * *",
-      "path": "/api/cron/backup-kv",
+      "path": "/api/cron/aquecer-cota?tarefa=backup",
       "requestMethod": "GET",
       "timezone": "America/Sao_Paulo"
     }
