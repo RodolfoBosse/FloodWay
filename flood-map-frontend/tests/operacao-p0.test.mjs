@@ -4,6 +4,7 @@ import { montarBackup, validarBackup, planoRestauracao, executarBackup, restaura
 import { avaliarSaude } from '../api/_saude.js';
 import { hashIp } from '../api/_abuso.js';
 import { podeCarregarGoogle, carregarScriptsGoogle, __resetConsentimentoGoogleParaTeste } from '../src/services/consentimentoGoogle.js';
+import { COOKIE_CONSENT_KEY, COOKIE_CONSENT_LEGACY_KEY, interpretarConsentimento, lerConsentimento, montarDecisaoConsentimento, salvarConsentimento } from '../src/services/consentimentoCookies.js';
 let n=0; const t=(nome,fn)=>{fn();n++;console.log('ok',nome)};
 const ta=async(nome,fn)=>{await fn();n++;console.log('ok',nome)};
 // consentimento
@@ -12,6 +13,9 @@ t('recusa nao carrega google',()=>assert.equal(podeCarregarGoogle({analytics:fal
 t('aceite carrega google',()=>assert.equal(podeCarregarGoogle({analytics:true}),true));
 t('index sem script google no head',()=>{const h=readFileSync(new URL('../index.html',import.meta.url),'utf8');assert.ok(!h.includes('googletagmanager.com/gtag'));assert.ok(!h.includes('adsbygoogle.js'));});
 t('injecao so com aceite e uma vez',()=>{__resetConsentimentoGoogleParaTeste();const inj=[];const doc={head:{appendChild:s=>inj.push(s)},createElement:()=>({}),querySelector:()=>null};assert.equal(carregarScriptsGoogle({analytics:false},doc,{}),false);assert.equal(inj.length,0);assert.equal(carregarScriptsGoogle({analytics:true},doc,{}),true);assert.equal(inj.length,2);assert.equal(carregarScriptsGoogle({analytics:true},doc,{}),false);});
+t('consentimento v1 antigo nao vale para google e banner volta',()=>{const store=new Map([[COOKIE_CONSENT_LEGACY_KEY,JSON.stringify({analytics:true,version:'1.0'})]]);const storage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)};assert.equal(COOKIE_CONSENT_KEY,'floodway_cookie_consent_v2');assert.equal(lerConsentimento(storage),null);assert.equal(podeCarregarGoogle(lerConsentimento(storage)),false);});
+t('consentimento v2 aceito e recusado sao lidos',()=>{assert.equal(interpretarConsentimento(JSON.stringify(montarDecisaoConsentimento(true))).analytics,true);assert.equal(interpretarConsentimento(JSON.stringify(montarDecisaoConsentimento(false))).analytics,false);assert.equal(interpretarConsentimento('{quebrado'),null);assert.equal(interpretarConsentimento(JSON.stringify({analytics:true,version:'1.0'})),null);});
+t('salvar v2 remove decisao v1',()=>{const store=new Map([[COOKIE_CONSENT_LEGACY_KEY,'x']]);const storage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)};salvarConsentimento(storage,montarDecisaoConsentimento(false));assert.equal(store.has(COOKIE_CONSENT_LEGACY_KEY),false);assert.equal(lerConsentimento(storage).analytics,false);});
 // backup
 const P='nacota:prod:';
 t('sessao e rl fora do backup',()=>{assert.equal(chaveNoBackup(P+'sessao:abc',P),false);assert.equal(chaveNoBackup(P+'usuario:usr_1',P),true);assert.equal(chaveNoBackup('nacota:preview:usuario:x',P),false);});
