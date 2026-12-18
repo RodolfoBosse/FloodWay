@@ -239,6 +239,45 @@ await teste("servidor com 35 min: ritmo normal da ANA, atual com tendência (cas
   assert.equal(r.velocidade_cm_h, 3.0);
 });
 
+await teste("preview sem motor: leitura de 2 dias aguarda a fonte e serve fresca", async () => {
+  // Caso 2026-12-18: preview mostrou leitura de 2 dias; schedules da
+  // Vercel só rodam em produção e o KV do preview é prefixo próprio.
+  __internosParaTeste.limpar();
+  __internosParaTeste.definirCache(cota(2 * 24 * 60, { nivel: 14.5 }), Date.now() - 2 * 24 * 60 * 60000);
+  const r = await buscarCotaOficialComCache({
+    ambiente: "preview",
+    buscarFonte: async () => cota(10, { nivel: 13.16 }),
+  });
+  assert.equal(r.nivel, 13.16);
+  assert.equal(r.minutos_atras, 10);
+  assert.equal(r.leitura_desatualizada, false);
+});
+
+await teste("preview sem motor + fonte fora: guardada de 2 dias marcada, sem inventar", async () => {
+  __internosParaTeste.limpar();
+  __internosParaTeste.definirCache(cota(2 * 24 * 60, { nivel: 14.5 }), Date.now() - 2 * 24 * 60 * 60000);
+  const r = await buscarCotaOficialComCache({
+    ambiente: "preview",
+    buscarFonte: async () => { throw new Error("ANA fora do ar"); },
+  });
+  assert.equal(r.nivel, 14.5);
+  assert.equal(r.leitura_desatualizada, true);
+  assert.equal(r.estacao_offline, true);
+  assert.equal(r.velocidade_cm_h, null);
+});
+
+await teste("produção com motor: 78 min segue display instantâneo, não aguarda", async () => {
+  __internosParaTeste.limpar();
+  __internosParaTeste.definirCache(cota(78), Date.now() - 78 * 60000);
+  const r = await buscarCotaOficialComCache({
+    ambiente: "prod",
+    buscarFonte: async () => cota(6, { nivel: 12.94 }),
+  });
+  assert.equal(r.nivel, 12.9);
+  assert.equal(r.cache.origem, "memoria_revalidando");
+  await new Promise((res) => setTimeout(res, 20));
+});
+
 await teste("CDN: display instantâneo, s-maxage 60s, SWR 30s, stale-if-error 7 dias", () => {
   assert.match(CACHE_CONTROL_COTA, /s-maxage=60(?!\d)/);
   assert.match(CACHE_CONTROL_COTA, /stale-while-revalidate=30(?!\d)/);

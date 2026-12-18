@@ -535,7 +535,7 @@ function App() {
 		return (
 			<>
 				{/* Respiro no fim da página para a barra inferior não cobrir conteúdo */}
-				<div style={{ paddingBottom: "calc(var(--nc-nav-total, 64px) + 16px)" }}>
+				<div className="nc-portal-moldura" style={{ paddingBottom: "calc(var(--nc-nav-total, 64px) + 16px)" }}>
 					<PortalEditorialPage
 						cotaAtual={cotaAtual}
 						onIniciarNavegacao={() => irParaPagina(null)}
@@ -667,7 +667,7 @@ function App() {
 			    o mapa vive nesta pilha, em fluxo. Busca, banners e legenda
 			    empilham; nada nasce com top fixo por cima de outra peça.
 			    A cota vive uma única vez, na faixa inferior do painel. */}
-			<div ref={topoRef} className="fixed left-3 right-3 z-[1200] max-w-md mx-auto flex flex-col gap-2 pointer-events-none" style={{ top: "calc(12px + env(safe-area-inset-top))" }}>
+			<div ref={topoRef} className="nc-zona-topo fixed left-3 right-3 z-[1200] max-w-md mx-auto flex flex-col gap-2 pointer-events-none" style={{ top: "calc(12px + env(safe-area-inset-top))" }}>
 				<TopSearchBar
 					temRotaAtiva={!!dadosRota || !!pontoOrigem || !!pontoDestino}
 					onLimparRota={limparRota}
@@ -857,7 +857,7 @@ function App() {
 
 			{/* Barra de Navegação Inferior */}
 			<BottomNavigation
-				className="absolute bottom-0 left-0 right-0 z-30"
+				className="nc-nav-mapa absolute bottom-0 left-0 right-0 z-30"
 				abaAtiva={paginaAtiva || (isSimulando ? "simular" : painelRotaAberto ? "rotas" : "mapa")}
 				onMapaClick={() => {
 					setPainelRotaAberto(false);

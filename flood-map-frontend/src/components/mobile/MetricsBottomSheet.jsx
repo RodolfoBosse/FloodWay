@@ -386,14 +386,15 @@ const MetricsBottomSheet = ({
 		if (isTocandoAnimacao) {
 			animacaoIntervalRef.current = setInterval(() => {
 				const atual = animacaoCotaRef.current || 13.0;
-				if (atual >= 32.0) {
-					animacaoCotaRef.current = 32.0;
+				// A simulação sobe até o pico da pior enchente (maio/2024, 33,67 m)
+				if (atual >= LIMIARES_COTA.maio24) {
+					animacaoCotaRef.current = LIMIARES_COTA.maio24;
 					setIsTocandoAnimacao(false);
-					setCotaLocalSlider(32.0);
-					startTransition(() => setCotaSimulada(32.0));
+					setCotaLocalSlider(LIMIARES_COTA.maio24);
+					startTransition(() => setCotaSimulada(LIMIARES_COTA.maio24));
 					return;
 				}
-				const proximo = Math.round((atual + 0.2) * 10) / 10;
+				const proximo = Math.min(LIMIARES_COTA.maio24, Math.round((atual + 0.2) * 10) / 10);
 				animacaoCotaRef.current = proximo;
 				setCotaLocalSlider(proximo);
 				startTransition(() => setCotaSimulada(proximo));
@@ -789,8 +790,17 @@ const MetricsBottomSheet = ({
 		}
 	};
 
-	const isExpanded = abaAtiva === "mapa" ? currentHeight > getMinHeight() + 20 : currentHeight > getMidHeight() + 40;
-	const isMinimized = currentHeight <= getMinHeight() + 20;
+	// Desktop (>=1024px): painel vira coluna lateral fixa, sempre
+	// expandida — sem faixa recolhida nem arrasto. Mobile intocado.
+	const [ehDesktop, setEhDesktop] = useState(() => typeof window !== "undefined" && window.matchMedia("(min-width: 1024px)").matches);
+	useEffect(() => {
+		const mq = window.matchMedia("(min-width: 1024px)");
+		const aoMudar = (e) => setEhDesktop(e.matches);
+		mq.addEventListener("change", aoMudar);
+		return () => mq.removeEventListener("change", aoMudar);
+	}, []);
+	const isExpanded = ehDesktop ? true : abaAtiva === "mapa" ? currentHeight > getMinHeight() + 20 : currentHeight > getMidHeight() + 40;
+	const isMinimized = ehDesktop ? false : currentHeight <= getMinHeight() + 20;
 
 	return (
 		<div className="pointer-events-none">
@@ -805,7 +815,7 @@ const MetricsBottomSheet = ({
 							: "bottom 0.25s cubic-bezier(0.16, 1, 0.3, 1)",
 					}}
 					onClick={onAbrirRotas}
-					className="fixed left-0 right-0 max-w-2xl mx-auto pointer-events-auto bg-[#b42318] text-white px-5 py-3 rounded-t-2xl border-t-[3px] border-[#b98a2f] flex items-center justify-between text-[13px] font-bold cursor-pointer">
+					className="nc-banner-bloqueios fixed left-0 right-0 max-w-2xl mx-auto pointer-events-auto bg-[#b42318] text-white px-5 py-3 rounded-t-2xl border-t-[3px] border-[#b98a2f] flex items-center justify-between text-[13px] font-bold cursor-pointer">
 					<span className="font-medium text-white tracking-wide">
 						Trechos bloqueados neste nível
 					</span>
@@ -837,7 +847,7 @@ const MetricsBottomSheet = ({
 					onClick={toggleSnap}
 					role="button"
 					aria-label={isExpanded ? "Recolher painel" : "Expandir painel"}
-					className={`relative w-full flex items-center justify-center cursor-grab active:cursor-grabbing touch-none shrink-0 ${isMinimized ? "min-h-[14px] py-1" : "min-h-[38px] py-2"}`}>
+					className={`nc-painel-alca relative w-full flex items-center justify-center cursor-grab active:cursor-grabbing touch-none shrink-0 ${isMinimized ? "min-h-[14px] py-1" : "min-h-[38px] py-2"}`}>
 					<div
 						className={`w-12 h-1.5 rounded-full transition-all duration-300 ${isDragging ? "bg-[#0b7a6b] w-16" : "bg-[#ddd3ba] hover:bg-[#b98a2f]"}`}
 					/>
