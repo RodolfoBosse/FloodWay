@@ -26,15 +26,15 @@ const teste = (nome, fn) => {
 const entrada = (soma) => ({ daily: { precipitation_sum: soma } });
 const ponto = (nome, prox48h) => ({ nome, prox48h });
 
-teste("pontos: 4 sub-bacias onde nasce + Muçum, Encantado e Lajeado descendo", () => {
-	assert.equal(PONTOS_CLIMA.length, 7);
+teste("pontos: 4 sub-bacias onde nasce + 5 cidades descendo na ordem do rio", () => {
+	assert.equal(PONTOS_CLIMA.length, 9);
 	assert.deepEqual(
 		PONTOS_CLIMA.filter((p) => p.secao === "nasce").map((p) => p.rio),
 		["Rio das Antas", "Rio Carreiro", "Rio Guaporé", "Rio Forqueta"]
 	);
 	assert.deepEqual(
 		PONTOS_CLIMA.filter((p) => p.secao === "descendo").map((p) => p.nome),
-		["Muçum", "Encantado", "Lajeado"]
+		["Muçum", "Encantado", "Roca Sales", "Arroio do Meio", "Lajeado"]
 	);
 	assert.deepEqual(SECOES_CLIMA.map((s) => s.titulo), ["Onde a chuva nasce", "O que vem descendo"]);
 	// Toda coordenada tem fonte registrada e cai no RS (caixa grosseira).
@@ -49,23 +49,28 @@ teste("url em lote: coordenadas na ordem dos pontos, fuso de São Paulo", () => 
 	assert.ok(url.startsWith("https://api.open-meteo.com/v1/forecast?latitude=-29.1698,-28.8472"));
 	assert.ok(url.includes("&longitude=-51.7363,-51.8908"));
 	assert.ok(url.includes("timezone=America%2FSao_Paulo"));
-	assert.equal(url.split("latitude=")[1].split("&")[0].split(",").length, 7);
+	assert.equal(url.split("latitude=")[1].split("&")[0].split(",").length, 9);
+	assert.equal(url.split("longitude=")[1].split("&")[0].split(",").length, 9);
 });
 
 teste("parsing em lote: array mapeia por id na ordem", () => {
 	const json = PONTOS_CLIMA.map((_, i) => entrada([i, i + 1]));
 	const mapa = interpretarRespostaClima(json);
 	assert.deepEqual(mapa["santa-tereza"].daily.precipitation_sum, [0, 1]);
-	assert.deepEqual(mapa.lajeado.daily.precipitation_sum, [6, 7]);
+	assert.deepEqual(mapa["roca-sales"].daily.precipitation_sum, [6, 7]);
+	assert.deepEqual(mapa["arroio-do-meio"].daily.precipitation_sum, [7, 8]);
+	assert.deepEqual(mapa.lajeado.daily.precipitation_sum, [8, 9]);
 });
 
 teste("parsing: falha parcial vira null só naquele ponto, sem derrubar os demais", () => {
 	const json = PONTOS_CLIMA.map(() => entrada([1, 2]));
 	json[2] = { erro: true };
 	json[5] = null;
+	json[7] = null;
 	const mapa = interpretarRespostaClima(json);
 	assert.equal(mapa["serafina-correa"], null);
 	assert.equal(mapa.encantado, null);
+	assert.equal(mapa["arroio-do-meio"], null);
 	assert.ok(mapa.mucum);
 	assert.ok(mapa.lajeado);
 });
@@ -140,7 +145,11 @@ teste("análise completa: seções agrupadas e selo só das sub-bacias", () => {
 	for (const p of PONTOS_CLIMA) dados[p.id] = entrada([20, 20]); // 40 mm em todos
 	dados.lajeado = entrada([90, 90]); // chuva local não entra no selo
 	const analise = analisarClimaBacia(dados);
-	assert.deepEqual(analise.secoes.map((s) => s.pontos.length), [4, 3]);
+	assert.deepEqual(analise.secoes.map((s) => s.pontos.length), [4, 5]);
+	assert.deepEqual(
+		analise.secoes[1].pontos.map((p) => p.nome),
+		["Muçum", "Encantado", "Roca Sales", "Arroio do Meio", "Lajeado"]
+	);
 	assert.equal(analise.selo.chave, "prevista");
 	assert.equal(analise.selo.mediana48h, 40);
 	const lajeado = analise.secoes[1].pontos.find((p) => p.id === "lajeado");

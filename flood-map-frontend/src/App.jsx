@@ -201,9 +201,10 @@ function App() {
 
 	const carregarClima = async () => {
 		try {
-			// Consulta em lote na Open-Meteo: sub-bacias (Antas, Carreiro,
-			// Guaporé, Forqueta) + Muçum, Encantado e Lajeado — pontos e
-			// coordenadas em services/climaBacia.js.
+			// Consulta em lote na Open-Meteo (9 pontos): sub-bacias (Antas,
+			// Carreiro, Guaporé, Forqueta) + Muçum, Encantado, Roca Sales,
+			// Arroio do Meio e Lajeado — pontos e coordenadas em
+			// services/climaBacia.js.
 			const resp = await fetch(urlClimaBacia());
 			if (resp.ok) {
 				const json = await resp.json();

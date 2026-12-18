@@ -5,8 +5,11 @@
  * Duas seções, alinhadas às estações rio acima do Guia (/api/montante):
  * - "nasce": onde a chuva nasce — uma cidade por sub-bacia que alimenta o
  *   Taquari (Antas, Carreiro, Guaporé e Forqueta);
- * - "descendo": o que vem descendo pelo Taquari — Muçum, Encantado e
- *   Lajeado (local).
+ * - "descendo": o que vem descendo pelo Taquari, de montante para
+ *   jusante — Muçum, Encantado, Roca Sales, Arroio do Meio e Lajeado
+ *   (local). Ordem do rio conferida em Moraes et al. (UFRGS, 2025):
+ *   "de montante para jusante, Muçum, Encantado, Roca Sales, Colinas,
+ *   Arroio do Meio, Lajeado" (Colinas fora da lista por ora).
  *
  * Coordenadas: centro de cada município no OpenStreetMap (Nominatim,
  * consultado em 18/12/2026; relation indicada em cada ponto). O nome na
@@ -29,6 +32,8 @@ export const PONTOS_CLIMA = [
 	// O que vem descendo (Taquari, de montante para jusante)
 	{ id: "mucum", secao: "descendo", nome: "Muçum", rio: "Rio Taquari", lat: -29.1673, lon: -51.8745, fonteCoord: "OSM relation 242316" },
 	{ id: "encantado", secao: "descendo", nome: "Encantado", rio: "Rio Taquari", lat: -29.2393, lon: -51.8745, fonteCoord: "OSM relation 242356" },
+	{ id: "roca-sales", secao: "descendo", nome: "Roca Sales", rio: "Rio Taquari", lat: -29.2873, lon: -51.8724, fonteCoord: "OSM relation 242518" },
+	{ id: "arroio-do-meio", secao: "descendo", nome: "Arroio do Meio", rio: "Rio Taquari", lat: -29.402, lon: -51.9445, fonteCoord: "OSM relation 242537" },
 	{ id: "lajeado", secao: "descendo", nome: "Lajeado", rio: "Baixo Taquari (local)", lat: -29.4672, lon: -51.9624, fonteCoord: "OSM relation 242487" },
 ];
 
