@@ -386,14 +386,15 @@ const MetricsBottomSheet = ({
 		if (isTocandoAnimacao) {
 			animacaoIntervalRef.current = setInterval(() => {
 				const atual = animacaoCotaRef.current || 13.0;
-				if (atual >= 32.0) {
-					animacaoCotaRef.current = 32.0;
+				// A simulação sobe até o pico da pior enchente (maio/2024, 33,67 m)
+				if (atual >= LIMIARES_COTA.maio24) {
+					animacaoCotaRef.current = LIMIARES_COTA.maio24;
 					setIsTocandoAnimacao(false);
-					setCotaLocalSlider(32.0);
-					startTransition(() => setCotaSimulada(32.0));
+					setCotaLocalSlider(LIMIARES_COTA.maio24);
+					startTransition(() => setCotaSimulada(LIMIARES_COTA.maio24));
 					return;
 				}
-				const proximo = Math.round((atual + 0.2) * 10) / 10;
+				const proximo = Math.min(LIMIARES_COTA.maio24, Math.round((atual + 0.2) * 10) / 10);
 				animacaoCotaRef.current = proximo;
 				setCotaLocalSlider(proximo);
 				startTransition(() => setCotaSimulada(proximo));

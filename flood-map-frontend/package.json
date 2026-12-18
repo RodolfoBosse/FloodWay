@@ -24,7 +24,8 @@
     "test:operacao": "node tests/operacao-p0.test.mjs",
     "test:marca": "node tests/marca-assets.test.mjs",
     "test:mapa": "node tests/mapa-sem-x.test.mjs",
-    "test:desktop": "node tests/desktop-painel.test.mjs"
+    "test:desktop": "node tests/desktop-painel.test.mjs",
+    "test:simulacao": "node tests/simulacao-teto.test.mjs"
   },
   "dependencies": {
     "axios": "^1.6.0",
