@@ -202,12 +202,13 @@ html,body{overflow-x:clip}
   .leaflet-bottom.leaflet-right .leaflet-control-zoom{margin-bottom:22px}
   /* Modais centrais um pouco mais largos */
   .nc-folha{max-width:520px}
-  /* Guia: duas colunas, hero ocupando a largura, nav centrada */
-  .nc-portal-conteudo{max-width:1180px;display:grid;grid-template-columns:1fr 1fr;gap:16px;align-items:start}
-  .nc-portal-conteudo>*{margin-top:0!important;min-width:0}
-  .nc-portal-conteudo>.nc-hero{grid-column:1/-1}
-  .nc-portal-topo{padding-left:max(16px,calc((100vw - 1180px)/2));padding-right:max(16px,calc((100vw - 1180px)/2))}
-  .nc-nav:not(.nc-nav-mapa){left:50%;right:auto;transform:translateX(-50%);width:min(560px,92vw);border-radius:16px 16px 0 0;gap:24px}
+  /* Guia desktop: coluna editorial única centrada (duas colunas geravam
+     desalinhamento e vazios com cards de alturas distintas); nav em
+     barra inteira no pé, sem flutuar sobre o conteúdo */
+  .nc-portal-conteudo{max-width:880px;width:100%;padding-left:24px;padding-right:24px}
+  .nc-portal-conteudo>*{min-width:0}
+  .nc-portal-topo{padding-left:max(24px,calc((100vw - 880px)/2));padding-right:max(24px,calc((100vw - 880px)/2))}
+  .nc-nav:not(.nc-nav-mapa){left:0;right:0;width:100%;border-radius:0;gap:24px;justify-content:center}
 }
 @media (min-width:1440px){
   :root{--nc-lateral:430px}

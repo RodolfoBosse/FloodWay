@@ -1,5 +1,5 @@
 /** Desktop >=1024px (opção B, 2026-12-18): painel lateral fixo,
- * mapa fora da coluna, zoom visível, Guia em duas colunas.
+ * mapa fora da coluna, zoom visível, Guia em coluna editorial centrada.
  * Mobile intocado: toda regra desktop dentro do media query. */
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -19,7 +19,9 @@ ok('painel vira coluna fixa', /\.nc-painel\{[^}]*width:var\(--nc-lateral\)/.test
 ok('mapa fora da coluna', /\.nc-mapa-root\{margin-left:var\(--nc-lateral\)/.test(blocoDesktop));
 ok('navegacao no pe da coluna', /\.nc-nav\.nc-nav-mapa\{[^}]*width:var\(--nc-lateral\)/.test(blocoDesktop));
 ok('zoom visivel no desktop', /\.leaflet-control-zoom\{display:block!important/.test(blocoDesktop));
-ok('guia em duas colunas', /\.nc-portal-conteudo\{[^}]*grid-template-columns:1fr 1fr/.test(blocoDesktop));
+ok('guia coluna centrada 880', /\.nc-portal-conteudo\{max-width:880px/.test(blocoDesktop));
+ok('guia sem grid duas colunas', !/nc-portal-conteudo\{[^}]*grid-template-columns/.test(blocoDesktop));
+ok('nav guia barra inteira', /\.nc-nav:not\(\.nc-nav-mapa\)\{left:0;right:0;width:100%/.test(blocoDesktop));
 ok('alca de arrasto some no desktop', /\.nc-painel-alca\{display:none!important\}/.test(blocoDesktop));
 // Nada de regra desktop fora do media query: classes novas só aparecem nele
 const antes = css.slice(0, css.indexOf('@media (min-width:1024px)'));
