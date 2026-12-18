@@ -537,7 +537,10 @@ let revalidacaoEmAndamento = null;
  * Sem essas variáveis, a persistência fica por conta do cache CDN de
  * /api/cota (stale longo) e da última leitura guardada no aparelho.
  */
-const chavePersistente = () => `nacota:${process.env.NACOTA_AMBIENTE || (process.env.VERCEL_ENV === 'production' ? 'prod' : process.env.VERCEL_ENV === 'preview' ? 'preview' : 'dev')}:ultima-leitura:${CODIGO_ESTACAO}`;
+export function ambienteCota(env = process.env) {
+  return env.NACOTA_AMBIENTE || (env.VERCEL_ENV === 'production' ? 'prod' : env.VERCEL_ENV === 'preview' ? 'preview' : 'dev');
+}
+const chavePersistente = () => `nacota:${ambienteCota()}:ultima-leitura:${CODIGO_ESTACAO}`;
 
 function configPersistencia() {
   const url = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
@@ -700,6 +703,15 @@ async function aguardarRevalidacaoOuGuardada(origemGuardada, { buscarFonte, time
  */
 export async function buscarCotaOficialComCache(opcoes = {}) {
   const { buscarFonte } = opcoes;
+  // Preview não tem motor programado: os schedules da Vercel
+  // (aquecedor/verificador) só rodam em produção, e a leitura do
+  // preview vive no prefixo nacota:preview: do KV. Servir a guardada
+  // na hora e revalidar em segundo plano congela em serverless —
+  // com visitas espaçadas, o preview mostrou leitura de 2 dias
+  // (2026-12-18) enquanto produção estava fresca. No preview, leitura
+  // velha (>= 30 min) aguarda a fonte antes de servir; produção segue
+  // display instantâneo do motor. Fonte fora/lenta: guardada marcada.
+  const previewSemMotor = (opcoes.ambiente || ambienteCota()) === 'preview';
   if (cacheCota) {
     const epoch = parseDataHoraAna(cacheCota.cota.data_leitura);
     if (epoch !== null && Date.now() - epoch < CACHE_COTA_MAX_IDADE_MS) {
@@ -722,6 +734,9 @@ export async function buscarCotaOficialComCache(opcoes = {}) {
           }
           return comIdadeRecalculada(persistida, 'persistente');
         }
+        if (previewSemMotor && leituraPrecisaRevalidacaoAguardada(cacheCota.cota)) {
+          return aguardarRevalidacaoOuGuardada('memoria_revalidando', opcoes);
+        }
         revalidarCache(buscarFonte);
         return comIdadeRecalculada(cacheCota.cota, 'memoria_revalidando');
       }
@@ -735,6 +750,10 @@ export async function buscarCotaOficialComCache(opcoes = {}) {
     if (epoch !== null && Date.now() - epoch < CACHE_COTA_MAX_IDADE_MS) {
       const buscadoEm = Number(persistida._buscado_em) || epoch;
       cacheCota = { cota: persistida, buscadoEm };
+      if (previewSemMotor && leituraPrecisaRevalidacaoAguardada(persistida)
+          && Date.now() - buscadoEm >= CACHE_COTA_TTL_MS) {
+        return aguardarRevalidacaoOuGuardada('persistente_revalidando', opcoes);
+      }
       if (Date.now() - buscadoEm >= CACHE_COTA_TTL_MS) {
         revalidarCache(buscarFonte);
         return comIdadeRecalculada(persistida, 'persistente_revalidando');
