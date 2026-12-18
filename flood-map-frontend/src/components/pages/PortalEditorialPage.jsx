@@ -523,7 +523,7 @@ export default function PortalEditorialPage({
       </header>
 
       {/* CONTEÚDO PRINCIPAL (LAYOUT CLEAN, CARD COM BORDAS ARREDONDADAS E SOMBRA LEVE) */}
-      <main className="w-full max-w-2xl px-4 py-5 space-y-4">
+      <main className="nc-portal-conteudo w-full max-w-2xl px-4 py-5 space-y-4">
 
         {/* CARD PRINCIPAL DE STATUS DO RIO (MESMO ESTILO DO METRICS BOTTOM SHEET) */}
         <section className="nc-hero p-4 min-[360px]:p-6 space-y-4">

@@ -12,11 +12,12 @@ const BottomNavigation = ({
   usuario = null,
   isSimulando = false,
   painelRotaAberto = false,
+  className = "",
 }) => {
   return (
     <div
       style={{ zIndex: 1200 }}
-      className="nc-nav fixed bottom-0 left-0 right-0 px-2 flex justify-around sm:justify-center sm:gap-10 items-center pointer-events-auto"
+      className={`nc-nav fixed bottom-0 left-0 right-0 px-2 flex justify-around sm:justify-center sm:gap-10 items-center pointer-events-auto ${className}`}
     >
       {/* 1. Mapa */}
       <button

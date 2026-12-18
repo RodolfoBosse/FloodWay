@@ -7,6 +7,7 @@ import {
 	Marker,
 	Popup,
 	useMap,
+	ZoomControl,
 } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import L from "leaflet";
@@ -1355,7 +1356,7 @@ const MapaInterativo = ({
 	}
 
 	return (
-		<div className="w-full flex flex-col font-sans select-none relative overflow-hidden bg-[#e9e4d2]" style={{ height: "100dvh" }}>
+		<div className="nc-mapa-root w-full flex flex-col font-sans select-none relative overflow-hidden bg-[#e9e4d2]" style={{ height: "100dvh" }}>
 			{/* MODAL: MINHAS ROTAS SALVAS */}
 			{modalRotasSalvasAberto && (
 				<div
@@ -1795,6 +1796,8 @@ const MapaInterativo = ({
 					style={{ width: "100%", height: "100%" }}
 					minZoom={10}
 					maxZoom={19}>
+					{/* Zoom +/− só no desktop (CSS esconde <1024px) */}
+					<ZoomControl position="bottomright" />
 					<CapturadorDeCliques
 						modoSelecao={modoSelecaoEfetivo}
 						onPontoSelecionado={selecionarPontoNoMapa}
