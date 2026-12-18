@@ -200,13 +200,6 @@ const CamadaRuasOtimizada = React.memo(({ segmentosBase, nivelAtivo, toqueAtivo 
 	return null;
 });
 // Ícones Customizados
-const iconeBloqueio = new L.DivIcon({
-	html: '<div style="background-color: #b42318; color: white; border-radius: 50%; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: bold; border: 2px solid white; box-shadow: 0 2px 4px rgba(0,0,0,0.35);">×</div>',
-	className: "custom-barrier-icon",
-	iconSize: [22, 22],
-	iconAnchor: [11, 11],
-});
-
 const iconeCasa = new L.DivIcon({
 	html: `
 		<div style="position: relative; width: 36px; height: 46px; display: flex; flex-direction: column; align-items: center; cursor: grab; filter: drop-shadow(0 4px 8px rgba(0,0,0,0.4));">
@@ -1080,26 +1073,7 @@ const MapaInterativo = ({
 		return segs;
 	}, [listaRuas]);
 
-	// Barricadas exibidas no mapa (amostra dos trechos bloqueados).
-	// Sem leitura do rio não há bloqueio afirmado nem rua "livre".
-	const barricadas = React.useMemo(() => {
-		const lista = [];
-		if (nivelAtivo === null || nivelAtivo === undefined || !Number.isFinite(Number(nivelAtivo))) {
-			return lista;
-		}
-		for (const seg of segmentosBase) {
-			if (seg.cota === null || seg.cota === undefined) continue;
-			if (seg.cota - nivelAtivo <= 0 && seg.sIdx === 0 && lista.length < 35) {
-				lista.push({
-					pos: seg.coords[0],
-					rua: seg.nome,
-					cota: seg.cota,
-					lamina: Math.max(nivelAtivo - seg.cota, 0.1).toFixed(1),
-				});
-			}
-		}
-		return lista;
-	}, [segmentosBase, nivelAtivo]);
+	// Trechos bloqueados aparecem só como rua vermelha (decisão do Rodolfo em 2026-12-18): sem marcadores X sobre o mapa.
 
 	// Seleção de lugar salvo vem do App (conta fechada, mapa captura).
 	const modoSelecaoEfetivo = selecaoLugarAtiva ? "lugar" : modoSelecao;
@@ -2083,9 +2057,6 @@ const MapaInterativo = ({
 						<Marker position={pontoDestino} icon={iconeDestino} />
 					)}
 
-					{barricadas.map((b, bIdx) => (
-						<Marker key={`b-${bIdx}`} position={b.pos} icon={iconeBloqueio} />
-					))}
 				</MapContainer>
 			</div>
 		</div>
