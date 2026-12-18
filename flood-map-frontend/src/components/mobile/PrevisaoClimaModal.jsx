@@ -3,6 +3,7 @@ import {
   CloudRain, Sun, Cloud, CloudLightning, Wind, Droplets, Calendar,
   X, AlertTriangle, Clock, Waves, Radio, ExternalLink, Compass, ShieldAlert
 } from '../icons';
+import { analisarClimaBacia } from '../../services/climaBacia';
 
 export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosClimaBacia }) {
   const [abaAtiva, setAbaAtiva] = useState('geral'); // 'geral' | 'cabeceiras' | 'satelite'
@@ -67,65 +68,20 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
     return lista;
   }, [hourly]);
 
-  // Cálculo dinâmico do Risco Hidrológico nas Cabeceiras
-  const analiseCabeceiras = useMemo(() => {
-    const calcPonto = (dados, nome, subtitulo, tempoTransito) => {
-      const d = dados?.daily;
-      if (!d?.precipitation_sum) {
-        return { nome, subtitulo, tempoTransito, hoje: 0, prox48h: 0, total7d: 0 };
-      }
-      const hoje = d.precipitation_sum[0] || 0;
-      const amanha = d.precipitation_sum[1] || 0;
-      const total7d = d.precipitation_sum.reduce((acc, v) => acc + (v || 0), 0);
-      return {
-        nome,
-        subtitulo,
-        tempoTransito,
-        hoje: Number(hoje.toFixed(1)),
-        prox48h: Number((hoje + amanha).toFixed(1)),
-        total7d: Number(total7d.toFixed(1)),
-      };
-    };
-
-    const pontos = [
-      calcPonto(dadosClimaBacia?.lajeado || dadosClima, 'Lajeado', 'Baixo Taquari (Local)', 'Drenagem urbana imediata'),
-      calcPonto(dadosClimaBacia?.santaTereza, 'Santa Tereza / Bento', 'Rio das Antas', ''),
-      calcPonto(dadosClimaBacia?.guapore, 'Guaporé / Carreiro', 'Cabeceira norte', ''),
-    ];
-
-    const maxCabeceira48h = Math.max(pontos[1].prox48h, pontos[2].prox48h);
-    let nivelRisco = {
-      label: 'Chuva prevista',
-      cor: 'bg-[#e6f2e4] border-[#a9d3ae] text-nc-normal',
-      badge: 'bg-nc-normal text-nc-branco',
-      desc: 'Previsão de chuva rio acima (Open-Meteo). Não é previsão de nível do rio — acompanhe a leitura no mapa.'
-    };
-
-    if (maxCabeceira48h >= 100) {
-      nivelRisco = {
-        label: 'Muita chuva prevista',
-        cor: 'bg-[#f9e2dc] border-[#e8a598] text-nc-inundacao',
-        badge: 'bg-nc-inundacao text-nc-branco',
-        desc: 'Mais de 100 mm previstos hoje + amanhã rio acima. Acompanhe o nível no mapa.'
-      };
-    } else if (maxCabeceira48h >= 65) {
-      nivelRisco = {
-        label: 'Chuva forte prevista',
-        cor: 'bg-[#f9e8d8] border-nc-alerta text-nc-alerta',
-        badge: 'bg-nc-alerta text-nc-branco',
-        desc: 'Entre 65 e 100 mm previstos hoje + amanhã rio acima. Acompanhe o nível no mapa.'
-      };
-    } else if (maxCabeceira48h >= 35) {
-      nivelRisco = {
-        label: 'Chuva prevista',
-        cor: 'bg-[#f7ead2] border-nc-latao text-nc-atencao',
-        badge: 'bg-nc-atencao text-nc-branco',
-        desc: 'Entre 35 e 65 mm previstos hoje + amanhã rio acima. Acompanhe o nível no mapa.'
-      };
-    }
-
-    return { pontos, nivelRisco, maxCabeceira48h };
-  }, [dadosClima, dadosClimaBacia]);
+  // Chuva na bacia em duas seções (onde nasce / o que vem descendo) e
+  // selo pela mediana das sub-bacias — lógica em services/climaBacia.js.
+  const analiseCabeceiras = useMemo(
+    () => analisarClimaBacia(dadosClimaBacia),
+    [dadosClimaBacia]
+  );
+  const estiloSelo = {
+    'sem-dado': { cor: 'bg-nc-papel border-nc-filete text-nc-sec', badge: 'bg-nc-sec text-nc-branco' },
+    pouca: { cor: 'bg-[#e6f2e4] border-[#a9d3ae] text-nc-normal', badge: 'bg-nc-normal text-nc-branco' },
+    prevista: { cor: 'bg-[#f7ead2] border-nc-latao text-nc-atencao', badge: 'bg-nc-atencao text-nc-branco' },
+    forte: { cor: 'bg-[#f9e8d8] border-nc-alerta text-nc-alerta', badge: 'bg-nc-alerta text-nc-branco' },
+    muita: { cor: 'bg-[#f9e2dc] border-[#e8a598] text-nc-inundacao', badge: 'bg-nc-inundacao text-nc-branco' },
+  }[analiseCabeceiras.selo.chave];
+  const fmtMm = (v) => (v === null || v === undefined ? 'sem dado' : `${v.toFixed(1).replace('.', ',')} mm`);
 
   if (!isOpen) return null;
 
@@ -375,57 +331,58 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
           </div>
         )}
 
-        {/* ABA 2: CABECEIRAS (IMPACTO NO RIO TAQUARI) */}
+        {/* ABA 2: CABECEIRAS (CHUVA NA BACIA DO TAQUARI-ANTAS) */}
         {abaAtiva === 'cabeceiras' && (
-          <div className="mt-3 space-y-3 animate-in fade-in duration-200">
-            {/* Termômetro de Risco Hidrológico */}
-            <div className={`p-3.5 rounded-2xl border ${analiseCabeceiras.nivelRisco.cor}`}>
-              <div className="flex items-center justify-between mb-1.5">
+          <div className="mt-3 space-y-4 animate-in fade-in duration-200">
+            {/* Selo de resumo: mediana das sub-bacias, não o máximo isolado */}
+            <div className={`p-3.5 rounded-xl border ${estiloSelo.cor}`}>
+              <div className="flex items-center justify-between gap-2 mb-1.5">
                 <span className="text-xs font-bold flex items-center gap-1.5">
-                  <Waves size={15} />
-                  Chuva prevista rio acima (hoje + amanhã)
+                  <Waves size={15} className="shrink-0" />
+                  Chuva rio acima (hoje + amanhã)
                 </span>
-                <span className={`px-2 py-0.5 rounded-md border border-nc-tinta text-[10px] font-extrabold ${analiseCabeceiras.nivelRisco.badge}`}>
-                  {analiseCabeceiras.nivelRisco.label}
+                <span className={`shrink-0 px-2 py-0.5 rounded border border-nc-tinta text-[10px] font-extrabold ${estiloSelo.badge}`}>
+                  {analiseCabeceiras.selo.label}
                 </span>
               </div>
-              <p className="text-[11px] leading-relaxed opacity-90">
-                {analiseCabeceiras.nivelRisco.desc}
+              <p className="text-[11px] leading-relaxed opacity-90 tabular-nums">
+                {analiseCabeceiras.selo.desc}
               </p>
             </div>
 
-            {/* Comparativo dos 3 pontos da Bacia */}
-            <div className="space-y-2.5">
-              {analiseCabeceiras.pontos.map((pt) => (
-                <div key={pt.nome} className="p-3 rounded-xl bg-nc-papel border border-nc-filete/80">
-                  <div className="flex justify-between items-start mb-2">
-                    <div>
-                      <h5 className="text-xs font-bold text-nc-tinta">{pt.nome}</h5>
-                      <p className="text-[10px] text-nc-sec">{pt.subtitulo} • {pt.tempoTransito}</p>
-                    </div>
-                    <span className="text-[11px] font-bold text-nc-rio bg-[#e0efe7] px-2 py-0.5 rounded-md border border-[#9fc6bc]/60">
-                      7 dias: {pt.total7d} mm
-                    </span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-2 text-[11px]">
-                    <div className="bg-nc-branco rounded-lg p-2 border border-nc-filete/60 flex justify-between">
-                      <span className="text-nc-sec">Hoje:</span>
-                      <span className="font-bold text-nc-tinta">{pt.hoje} mm</span>
-                    </div>
-                    <div className="bg-nc-branco rounded-lg p-2 border border-nc-filete/60 flex justify-between">
-                      <span className="text-nc-sec">Hoje + amanhã:</span>
-                      <span className={`font-bold ${pt.prox48h >= 40 ? 'text-nc-atencao' : 'text-nc-tinta'}`}>
-                        {pt.prox48h} mm
-                      </span>
-                    </div>
-                  </div>
+            {analiseCabeceiras.secoes.map((secao) => (
+              <section key={secao.id} aria-label={secao.titulo}>
+                <h4 className="text-[13px] font-extrabold text-nc-tinta">{secao.titulo}</h4>
+                <p className="text-[10px] text-nc-sec leading-snug mt-0.5 mb-1">{secao.descricao}</p>
+                <div className="flex items-baseline gap-1 text-[9px] font-bold text-nc-sec border-b border-nc-filete pb-1">
+                  <span className="flex-1 min-w-0">Cidade · rio</span>
+                  <span className="w-14 text-right">Hoje</span>
+                  <span className="w-[4.5rem] text-right">Hoje + amanhã</span>
+                  <span className="w-14 text-right">7 dias</span>
                 </div>
-              ))}
-            </div>
+                <ul className="divide-y divide-nc-filete/70">
+                  {secao.pontos.map((pt) => (
+                    <li key={pt.id} className="flex items-baseline gap-1 py-2">
+                      <span className="flex-1 min-w-0">
+                        <span className="block text-xs font-bold text-nc-tinta leading-tight">{pt.nome}</span>
+                        <span className="block text-[10px] text-nc-sec leading-tight">{pt.rio}</span>
+                      </span>
+                      <span className="w-14 text-right text-[11px] text-nc-sec tabular-nums">{fmtMm(pt.hoje)}</span>
+                      <span className={`w-[4.5rem] text-right text-xs font-bold tabular-nums ${pt.prox48h !== null && pt.prox48h >= 40 ? 'text-nc-atencao' : 'text-nc-tinta'}`}>
+                        {fmtMm(pt.prox48h)}
+                      </span>
+                      <span className="w-14 text-right text-[11px] text-nc-rio tabular-nums">{fmtMm(pt.total7d)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
 
-            <div className="p-3 bg-[#f7ead2]/80 border border-nc-latao/70 rounded-xl text-[10px] text-nc-atencao leading-relaxed">
-              <strong>Como funciona:</strong> A chuva que cai em Lajeado afeta principalmente a drenagem urbana. Já as enchentes do Rio Taquari são causadas pelo volume acumulado na Serra Gaúcha (Santa Tereza, Guaporé e Antas), que leva de <strong>12 a 24 horas</strong> para chegar até aqui.
-            </div>
+            <p className="text-[10px] text-nc-sec leading-relaxed border-t border-nc-filete pt-2">
+              Previsão de chuva por cidade (Open-Meteo), alinhada às estações rio acima do Guia.
+              Chuva prevista não é previsão de nível: quem diz a cota é a leitura oficial no mapa.
+              Ponto sem resposta aparece como “sem dado”.
+            </p>
           </div>
         )}
 

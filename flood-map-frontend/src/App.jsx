@@ -23,6 +23,7 @@ import { IconeGPS, IconeLegenda } from './components/icons';
 import { normalizarTendencia, comIdadeRecalculada, deveRecarregarAoRetomar, atrasoNovaTentativaCotaMs, FETCH_COTA_TIMEOUT_MS, parseDataLeitura, LIMIARES_COTA, statusCota, formatarMargemFaixa } from "./services/cotas";
 import { registrarWebPushServerSide, observarConcessaoNotificacao, dispararAlertaLocal } from "./services/notificationService";
 import { decidirSincronizacaoSessao, usuarioCacheValido, limparSessaoLocal } from "./services/sessao";
+import { urlClimaBacia, interpretarRespostaClima } from "./services/climaBacia";
 
 function App() {
 	const [cotaAtual, setCotaAtual] = useState(null);
@@ -200,22 +201,15 @@ function App() {
 
 	const carregarClima = async () => {
 		try {
-			// Consulta em lote na Open-Meteo: Lajeado (Baixo Taquari), Santa Tereza (Rio das Antas) e Guaporé (Cabeceira Norte)
-			const resp = await fetch(
-				"https://api.open-meteo.com/v1/forecast?latitude=-29.4669,-29.1700,-28.8400&longitude=-51.9611,-51.7300,-51.8900&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m&hourly=temperature_2m,precipitation,precipitation_probability,weather_code&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max&timezone=America%2FSao_Paulo"
-			);
+			// Consulta em lote na Open-Meteo: sub-bacias (Antas, Carreiro,
+			// Guaporé, Forqueta) + Muçum, Encantado e Lajeado — pontos e
+			// coordenadas em services/climaBacia.js.
+			const resp = await fetch(urlClimaBacia());
 			if (resp.ok) {
 				const json = await resp.json();
-				if (Array.isArray(json) && json.length >= 3) {
-					setDadosClima(json[0]); // Lajeado mantém compatibilidade com o restante do app
-					setDadosClimaBacia({
-						lajeado: json[0],
-						santaTereza: json[1],
-						guapore: json[2],
-					});
-				} else {
-					setDadosClima(json);
-				}
+				const porId = interpretarRespostaClima(json);
+				setDadosClima(porId.lajeado); // Lajeado mantém compatibilidade com o restante do app
+				setDadosClimaBacia(porId);
 			}
 		} catch (e) {
 			console.warn("Erro ao buscar dados de previsão meteorológica:", e);
