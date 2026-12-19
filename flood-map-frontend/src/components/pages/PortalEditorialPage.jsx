@@ -10,6 +10,7 @@ import {
 } from "../icons";
 import GoogleAdSenseBlock from "../common/GoogleAdSenseBlock";
 import { LIMIARES_COTA, REGUA_NIVEL, pctReguaNivel, parseDataLeitura, statusCota, textoFonteHorario } from "../../services/cotas";
+import { detectarAppWidgetInstalado } from "../../services/avisoWidget";
 
 /* ------------------------------------------------------------------ */
 /* Formatação pt-BR e leitura defensiva dos contratos da API          */
@@ -466,8 +467,19 @@ export default function PortalEditorialPage({
   onAbrirPolitica,
   onAbrirTermos,
   onAbrirAnalytics,
-  onAbrirAlertas
+  onAbrirAlertas,
+  onAbrirWidget
 }) {
+  // App do widget já instalado: o card de divulgação some do Guia.
+  const [widgetInstalado, setWidgetInstalado] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    detectarAppWidgetInstalado(navigator).then((instalado) => {
+      if (vivo && instalado) setWidgetInstalado(true);
+    });
+    return () => { vivo = false; };
+  }, []);
+
   const nivelRio = numero(cotaAtual?.nivel);
   const statusRio = nivelRio === null ? "Sem leitura" : statusCota(nivelRio);
   const classeStatusRio =
@@ -707,6 +719,35 @@ export default function PortalEditorialPage({
                 <span>Ativar alertas no celular</span>
                 <ArrowRight size={16} />
               </button>
+            )}
+
+            {/* WIDGET ANDROID: botão claro para a página própria /widget */}
+            {onAbrirWidget && !widgetInstalado && (
+              <section
+                aria-label="Widget Android do Na Cota"
+                className="bg-[#04303f] text-white rounded-2xl border-[1.5px] border-[#04303f] shadow-[3px_3px_0_rgba(4,48,63,.45)] p-4 min-[360px]:p-5"
+              >
+                <div className="flex items-start gap-3">
+                  <LogoNaCota size={44} />
+                  <div className="min-w-0">
+                    <h2 className="font-extrabold text-base leading-tight">
+                      O rio na tela inicial do celular
+                    </h2>
+                    <p className="text-[12.5px] text-[#bfe3da] leading-snug mt-1">
+                      Widget Android com nível, velocidade de subida, clima
+                      de hoje e chuva em Lajeado e nas cabeceiras — sem abrir
+                      o app, com o horário da leitura sempre visível.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={onAbrirWidget}
+                  className="nc-btn-primario w-full mt-4 active:scale-[0.98] text-sm py-3 px-4 flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <span>Conhecer o widget</span>
+                  <ArrowRight size={16} />
+                </button>
+              </section>
             )}
 
             {/* ESTAÇÕES A MONTANTE */}
