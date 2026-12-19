@@ -710,6 +710,35 @@ export default function PortalEditorialPage({
               </button>
             )}
 
+            {/* WIDGET ANDROID: botão claro para a página própria /widget */}
+            {onAbrirWidget && (
+              <section
+                aria-label="Widget Android do Na Cota"
+                className="bg-[#04303f] text-white rounded-2xl border-[1.5px] border-[#04303f] shadow-[3px_3px_0_rgba(4,48,63,.45)] p-4 min-[360px]:p-5"
+              >
+                <div className="flex items-start gap-3">
+                  <LogoNaCota size={44} />
+                  <div className="min-w-0">
+                    <h2 className="font-extrabold text-base leading-tight">
+                      O rio na tela inicial do celular
+                    </h2>
+                    <p className="text-[12.5px] text-[#bfe3da] leading-snug mt-1">
+                      Widget Android com nível, velocidade de subida, clima
+                      de hoje e chuva em Lajeado e nas cabeceiras — sem abrir
+                      o app, com o horário da leitura sempre visível.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={onAbrirWidget}
+                  className="nc-btn-primario w-full mt-4 active:scale-[0.98] text-sm py-3 px-4 flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <span>Conhecer o widget</span>
+                  <ArrowRight size={16} />
+                </button>
+              </section>
+            )}
+
             {/* ESTAÇÕES A MONTANTE */}
             <SecaoMontante />
 
@@ -825,14 +854,6 @@ export default function PortalEditorialPage({
             <button onClick={onIniciarNavegacao} className="hover:text-[#0b7a6b] underline transition cursor-pointer">
               Mapa
             </button>
-            {onAbrirWidget && (
-              <>
-                <span>•</span>
-                <button onClick={onAbrirWidget} className="hover:text-[#0b7a6b] underline transition cursor-pointer">
-                  Widget Android
-                </button>
-              </>
-            )}
           </div>
           <span className="text-[11px] text-[#8a958c]">
             © 2026 Na Cota • sempre de olho na cota — Lajeado e Estrela

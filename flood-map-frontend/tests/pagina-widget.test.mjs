@@ -22,7 +22,7 @@ ok('App importa WidgetPage', app.includes('import WidgetPage from "./components/
 ok('URL /widget abre a página', app.includes('if (path.includes("widget")) return "widget"'));
 ok('navegação interna registra /widget', app.includes('widget: "/widget"'));
 ok('render da página widget existe', app.includes('if (paginaAtiva === "widget")'));
-ok('link no rodapé do Guia', guia.includes('Widget Android') && guia.includes('onAbrirWidget'));
+ok('botão/card claro no Guia (sem link de rodapé)', guia.includes('Conhecer o widget') && guia.includes('onClick={onAbrirWidget}'));
 ok('App passa onAbrirWidget ao Guia', app.includes('onAbrirWidget={() => irParaPagina("widget")}'));
 ok('noscript do index linka /widget', index.includes('href="/widget"'));
 

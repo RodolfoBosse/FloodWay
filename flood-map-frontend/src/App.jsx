@@ -10,6 +10,7 @@ import PrevisaoClimaModal from "./components/mobile/PrevisaoClimaModal";
 import InstallPWABanner from "./components/mobile/InstallPWABanner";
 import AutoUpdateNotifier from "./components/common/AutoUpdateNotifier";
 import CookieConsentBanner from "./components/common/CookieConsentBanner";
+import AvisoWidget from "./components/common/AvisoWidget";
 import AlertaSimulacaoAtiva from "./components/common/AlertaSimulacaoAtiva";
 import AnalyticsDashboard from "./components/admin/AnalyticsDashboard";
 import PoliticaPrivacidadePage from "./components/pages/PoliticaPrivacidadePage";
@@ -622,9 +623,10 @@ function App() {
 					/>
 				</div>
 				<CookieConsentBanner onAbrirPolitica={() => irParaPagina("politica")} />
-				{/* A barra inferior continua no Widget, igual ao Guia */}
+				{/* Página própria: a barra continua, mas nenhum item acende
+				    (o widget não é parte do Guia — decisão de 19/12/2026) */}
 				<BottomNavigation
-					abaAtiva="info"
+					abaAtiva="widget"
 					usuario={usuario}
 					isSimulando={isSimulando}
 					painelRotaAberto={false}
@@ -786,8 +788,9 @@ function App() {
 				{!buscaAberta && (
 				<div className="flex items-start gap-2">
 					{/* Slot de banners: empilham em fluxo, nunca sobrepostos.
-					    Prioridade: simulação > atualização > cookies > instalação.
-					    Instalação some durante simulação e emergência. */}
+					    Prioridade: simulação > atualização > cookies > widget > instalação.
+					    O aviso do widget espera o consentimento e some em
+					    Atenção/Alerta/Inundação e leitura desatualizada. */}
 					<div className="flex-1 min-w-0 flex flex-col gap-2">
 						{simulacaoAtiva && cotaReal !== null && cotaSimulada !== null && Math.abs(cotaSimulada - cotaReal) > 0.05 && (
 							<AlertaSimulacaoAtiva
@@ -804,6 +807,9 @@ function App() {
 						)}
 						<AutoUpdateNotifier />
 						<CookieConsentBanner emFluxo onAbrirPolitica={() => irParaPagina("politica")} />
+						{!simulacaoAtiva && (
+							<AvisoWidget cotaAtual={cotaAtual} onAbrirWidget={() => irParaPagina("widget")} />
+						)}
 						{!simulacaoAtiva && <InstallPWABanner />}
 					</div>
 					{/* Trilho de ações do mapa: GPS e legenda, quadrados de 48px */}
