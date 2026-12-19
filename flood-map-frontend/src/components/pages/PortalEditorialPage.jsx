@@ -10,6 +10,7 @@ import {
 } from "../icons";
 import GoogleAdSenseBlock from "../common/GoogleAdSenseBlock";
 import { LIMIARES_COTA, REGUA_NIVEL, pctReguaNivel, parseDataLeitura, statusCota, textoFonteHorario } from "../../services/cotas";
+import { detectarAppWidgetInstalado } from "../../services/avisoWidget";
 
 /* ------------------------------------------------------------------ */
 /* Formatação pt-BR e leitura defensiva dos contratos da API          */
@@ -469,6 +470,16 @@ export default function PortalEditorialPage({
   onAbrirAlertas,
   onAbrirWidget
 }) {
+  // App do widget já instalado: o card de divulgação some do Guia.
+  const [widgetInstalado, setWidgetInstalado] = useState(false);
+  useEffect(() => {
+    let vivo = true;
+    detectarAppWidgetInstalado(navigator).then((instalado) => {
+      if (vivo && instalado) setWidgetInstalado(true);
+    });
+    return () => { vivo = false; };
+  }, []);
+
   const nivelRio = numero(cotaAtual?.nivel);
   const statusRio = nivelRio === null ? "Sem leitura" : statusCota(nivelRio);
   const classeStatusRio =
@@ -711,7 +722,7 @@ export default function PortalEditorialPage({
             )}
 
             {/* WIDGET ANDROID: botão claro para a página própria /widget */}
-            {onAbrirWidget && (
+            {onAbrirWidget && !widgetInstalado && (
               <section
                 aria-label="Widget Android do Na Cota"
                 className="bg-[#04303f] text-white rounded-2xl border-[1.5px] border-[#04303f] shadow-[3px_3px_0_rgba(4,48,63,.45)] p-4 min-[360px]:p-5"

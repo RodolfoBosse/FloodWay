@@ -791,10 +791,14 @@ function App() {
 					    O aviso do widget vem PRIMEIRO, logo abaixo da busca:
 					    na v1 ele nasceu atrás de atualização/cookies/instalação
 					    e do painel inferior (66% da tela) e não foi visto no
-					    teste real. Ele continua esperando o consentimento
-					    (some enquanto o banner de cookies está na tela) e some
-					    em simulação, Atenção+ e leitura desatualizada. */}
-					<div className="flex-1 min-w-0 flex flex-col gap-2">
+					    teste real. Ele espera o consentimento para nascer e
+					    some em simulação e Atenção+; uma vez exibido, fica
+					    até fechar/abrir a página (trava de sessão no
+					    componente). A pilha tem teto e rola por dentro, com
+					    o aviso fixo no topo dela: banner novo entra embaixo
+					    e rola, nunca empurra o aviso para fora da tela nem
+					    o desmonta (teste real de 19/12). */}
+					<div className="flex-1 min-w-0 flex flex-col gap-2 max-h-[calc(100dvh-190px)] overflow-y-auto overscroll-contain pointer-events-auto pr-0.5 pb-0.5">
 						{!simulacaoAtiva && (
 							<AvisoWidget cotaAtual={cotaAtual} onAbrirWidget={() => irParaPagina("widget")} />
 						)}

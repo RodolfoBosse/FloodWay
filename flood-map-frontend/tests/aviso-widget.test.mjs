@@ -11,6 +11,8 @@ import { fileURLToPath } from 'node:url';
 import {
   AVISO_WIDGET_KEY,
   AVISO_WIDGET_VERSAO,
+  PACOTE_APP_WIDGET,
+  detectarAppWidgetInstalado,
   deveMostrarAvisoWidget,
   lerDispensaAvisoWidget,
   salvarDispensaAvisoWidget,
@@ -40,6 +42,36 @@ ok('sem nenhuma leitura: suprime', deveMostrarAvisoWidget({ ...base, nivel: null
 ok('sem leitura e desatualizada: suprime', deveMostrarAvisoWidget({ ...base, nivel: null, leituraDesatualizada: true }) === false);
 ok('nível inválido: suprime', deveMostrarAvisoWidget({ ...base, nivel: 'abc' }) === false);
 
+// Trava de sessão (19/12): aviso visível -> chega outro popup /
+// estado transitório -> continua, sem recarregar; só fecha no X,
+// abrindo a página, em emergência conhecida ou se o app já existe.
+ok('já exibido + consentimento relido pendente: continua', deveMostrarAvisoWidget({ ...base, jaExibido: true, consentimentoDecidido: false }) === true);
+ok('já exibido + leitura transitória sem número (retomada): continua', deveMostrarAvisoWidget({ ...base, jaExibido: true, nivel: null }) === true);
+ok('já exibido + outro popup na pilha (estado inalterado): continua', deveMostrarAvisoWidget({ ...base, jaExibido: true }) === true);
+ok('já exibido mas Atenção conhecida: suprime (emergência vence)', deveMostrarAvisoWidget({ ...base, jaExibido: true, nivel: 15.2 }) === false);
+ok('já exibido mas dispensado no X: não volta', deveMostrarAvisoWidget({ ...base, jaExibido: true, dispensado: true }) === false);
+ok('app do widget já instalado: não divulga', deveMostrarAvisoWidget({ ...base, appInstalado: true }) === false);
+ok('app instalado detectado depois de exibido: some', deveMostrarAvisoWidget({ ...base, jaExibido: true, appInstalado: true }) === false);
+
+// Detecção de app instalado (getInstalledRelatedApps)
+ok('pacote do app do widget', PACOTE_APP_WIDGET === 'br.com.nacota.app');
+ok('detectado: true', await detectarAppWidgetInstalado({ getInstalledRelatedApps: async () => [{ platform: 'play', id: 'br.com.nacota.app' }] }) === true);
+ok('outro app instalado: false', await detectarAppWidgetInstalado({ getInstalledRelatedApps: async () => [{ platform: 'play', id: 'com.outro.app' }] }) === false);
+ok('nenhum app: false', await detectarAppWidgetInstalado({ getInstalledRelatedApps: async () => [] }) === false);
+ok('sem API: false, sem quebrar', await detectarAppWidgetInstalado({}) === false);
+ok('sem navigator: false, sem quebrar', await detectarAppWidgetInstalado(null) === false);
+ok('API rejeitando: false, sem quebrar', await detectarAppWidgetInstalado({ getInstalledRelatedApps: async () => { throw new Error('negado'); } }) === false);
+
+// Manifest + assetlinks declaram o app para a detecção funcionar
+const manifest = JSON.parse(ler('public/manifest.json'));
+ok('manifest declara related_applications do widget',
+  manifest.related_applications?.some((a) => a.platform === 'play' && a.id === 'br.com.nacota.app'));
+ok('manifest não prefere o app nativo (PWA segue instalável)', manifest.prefer_related_applications === false);
+const assetlinks = JSON.parse(ler('public/.well-known/assetlinks.json'));
+ok('assetlinks declara pacote e fingerprint do APK atual',
+  assetlinks[0]?.target?.package_name === 'br.com.nacota.app' &&
+  assetlinks[0]?.target?.sha256_cert_fingerprints?.[0] === '7A:F7:8A:A0:87:5B:42:DD:BC:76:E8:87:2A:BD:52:1F:16:56:EC:00:80:BF:A5:BA:56:46:32:5B:80:48:8F:51');
+
 // Dispensa persiste no aparelho, em chave versionada
 const memoria = new Map();
 const storage = {
@@ -64,6 +96,11 @@ ok('botão Ver o widget', aviso.includes('Ver o widget'));
 ok('abrir a página também dispensa (não insiste)', /const abrir = \(\) => \{\s*\/\/[^\n]*\n\s*dispensar\(\);/.test(aviso));
 ok('espera cookie_consent_changed', aviso.includes('cookie_consent_changed'));
 ok('idade recalculada antes de decidir', aviso.includes('comIdadeRecalculada'));
+ok('trava de sessão no componente (jaExibido)', aviso.includes('jaExibido') && aviso.includes('setJaExibido(true)'));
+ok('aviso fixo no topo da pilha rolável (sticky)', aviso.includes('sticky top-0'));
+ok('componente detecta app instalado', aviso.includes('detectarAppWidgetInstalado(navigator)'));
+ok('pilha de banners tem teto e rola por dentro', app.includes('max-h-[calc(100dvh-190px)] overflow-y-auto'));
+ok('Guia some com o card se widget instalado', guia.includes('!widgetInstalado') && guia.includes('detectarAppWidgetInstalado(navigator)'));
 
 // App: aviso no slot de banners, fora de simulação; nav sem destaque
 ok('App importa AvisoWidget', app.includes('import AvisoWidget from "./components/common/AvisoWidget"'));

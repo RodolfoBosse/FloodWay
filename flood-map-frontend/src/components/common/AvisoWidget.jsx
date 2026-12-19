@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { ArrowRight, IconeFechar, LogoNaCota } from "../icons";
 import {
+  detectarAppWidgetInstalado,
   deveMostrarAvisoWidget,
   lerDispensaAvisoWidget,
   salvarDispensaAvisoWidget,
@@ -24,13 +25,24 @@ export default function AvisoWidget({ cotaAtual, onAbrirWidget }) {
     typeof window === "undefined" ? false : Boolean(lerConsentimento(localStorage))
   );
   const [pronto, setPronto] = useState(false);
+  // Trava de sessão: uma vez exibido, fica até fechar ou abrir a
+  // página — outro popup chegando não desmonta o aviso (19/12).
+  const [jaExibido, setJaExibido] = useState(false);
+  const [appInstalado, setAppInstalado] = useState(false);
 
   useEffect(() => {
     // Mapa e cota primeiro; o aviso entra logo depois da abertura.
     const timer = setTimeout(() => setPronto(true), 1200);
     const aoDecidirCookies = () => setConsentimentoDecidido(true);
     window.addEventListener("cookie_consent_changed", aoDecidirCookies);
+    // Já tem o app do widget? Então nem divulga. Sem a API
+    // (fora do Chrome/Android) segue o fluxo normal.
+    let vivo = true;
+    detectarAppWidgetInstalado(navigator).then((instalado) => {
+      if (vivo && instalado) setAppInstalado(true);
+    });
     return () => {
+      vivo = false;
       clearTimeout(timer);
       window.removeEventListener("cookie_consent_changed", aoDecidirCookies);
     };
@@ -43,7 +55,13 @@ export default function AvisoWidget({ cotaAtual, onAbrirWidget }) {
       dispensado,
       consentimentoDecidido,
       nivel: cota?.nivel ?? null,
+      jaExibido,
+      appInstalado,
     });
+
+  useEffect(() => {
+    if (mostrar) setJaExibido(true);
+  }, [mostrar]);
 
   if (!mostrar) return null;
 
@@ -62,7 +80,7 @@ export default function AvisoWidget({ cotaAtual, onAbrirWidget }) {
     <div
       role="complementary"
       aria-label="Widget Android do Na Cota"
-      className="pointer-events-auto bg-[#04303f] text-white p-3 rounded-2xl border-[1.5px] border-[#04303f] shadow-[3px_3px_0_rgba(4,48,63,.5)] animate-in slide-in-from-top duration-300"
+      className="pointer-events-auto sticky top-0 z-10 shrink-0 bg-[#04303f] text-white p-3 rounded-2xl border-[1.5px] border-[#04303f] shadow-[3px_3px_0_rgba(4,48,63,.5)] animate-in slide-in-from-top duration-300"
     >
       {/* Compacto de propósito: primeiro da pilha, logo abaixo da busca,
           inteiro na primeira tela mesmo com o painel inferior aberto. */}
