@@ -1,6 +1,6 @@
 /** Página /widget (19/12/2026): widget Android em versão de teste por APK
- * direto do site, mockups do desenho com valores de exemplo declarados e
- * espaço reservado da Google Play sem selo/link falso. O APK servido tem
+ * direto do site (canal oficial, sem loja por enquanto — decisão de
+ * 19/12/2026), mockups com valores de exemplo declarados. O APK servido tem
  * que ser byte a byte o anunciado (versão, tamanho, SHA-256). */
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -70,17 +70,20 @@ ok('valores de exemplo declarados', (pagina.match(/valores de exemplo/gi) || [])
 // Instalação honesta da versão de teste
 for (const trecho of [
   'Versão de teste',
-  'Ainda não está na Google Play',
+  'canal oficial do widget',
+  'caminho',
   'Permitir desta fonte',
   'Instalar mesmo assim',
   'Widgets',
   'Baixa só daqui',
 ]) ok(`instalação declara: ${trecho}`, pagina.includes(trecho));
 
-// Google Play: espaço reservado, sem selo nem link falso
-ok('espaço reservado da Google Play declarado', pagina.includes('Google Play: em preparação'));
+// Sem loja por enquanto: nenhuma promessa de Google Play na página
+ok('página não menciona Google Play', !pagina.includes('Google Play'));
+ok('página não promete loja em preparação', !pagina.includes('em preparação'));
 ok('sem link para a Play Store', !/play\.google\.com/.test(pagina));
 ok('sem selo/badge da loja', !/google-play-badge|badge.*play|play.*badge/i.test(pagina));
+ok('download direto declarado caminho oficial', pagina.includes('caminho') && pagina.includes('oficial de instalação'));
 
 // APK: anunciado na página == constante do build == arquivo versionado
 const SHA = 'ba75cb990a34588e48c5c7b3de0b416322a6a56a8803fa75d189ce8a88398165';

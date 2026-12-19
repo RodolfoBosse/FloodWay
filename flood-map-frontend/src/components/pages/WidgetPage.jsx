@@ -2,8 +2,8 @@ import React from "react";
 import { ArrowRight, LogoNaCota, Map as MapIcon } from "../icons";
 
 /* Página /widget — widget Android do Na Cota.
- * Versão de teste por APK direto do site; Google Play ainda não existe,
- * então o espaço fica reservado e declarado, sem selo nem link falso.
+ * Distribuição só pelo download direto do APK nesta página (decisão de
+ * 19/12/2026: sem loja de aplicativos por enquanto). É o canal oficial.
  * Imagens são os mockups do desenho aprovado, com valores de exemplo. */
 
 export const APK_WIDGET_PAGINA = {
@@ -46,8 +46,8 @@ const TAMANHOS = [
 const PASSOS_INSTALAR = [
   "Baixa o APK pelo botão desta página, no próprio celular Android.",
   "Abre o arquivo baixado — pela notificação de download ou pelo app Arquivos, na pasta Downloads.",
-  "O Android avisa que o app veio de fora da loja. Toca em Configurações na tela do aviso e ativa Permitir desta fonte. É a permissão para o navegador ou o Arquivos instalar; dá para desativar depois.",
-  "Volta e toca em Instalar. Se o Play Protect perguntar, toca em Mais detalhes e depois em Instalar mesmo assim — é o comportamento normal para APK fora da loja.",
+  "O Android avisa que o app veio de fora de uma loja de aplicativos. Toca em Configurações na tela do aviso e ativa Permitir desta fonte. É a permissão para o navegador ou o Arquivos instalar; dá para desativar depois.",
+  "Volta e toca em Instalar. Se o Play Protect perguntar, toca em Mais detalhes e depois em Instalar mesmo assim — é o comportamento normal para APK baixado direto do site.",
   "Abre o app Na Cota uma vez, para ele buscar a primeira leitura.",
 ];
 
@@ -129,8 +129,9 @@ export default function WidgetPage({ onIniciarNavegacao, onAbrirGuia, onAbrirPol
               <div className="pt-1">
                 <BotaoDownload className="w-full sm:w-auto" />
                 <p className="text-[11px] text-[#bfe3da] font-semibold mt-2 leading-relaxed">
-                  Versão de teste {APK_WIDGET_PAGINA.versao}, direto daqui. Ainda não está na Google Play —
-                  o Android vai pedir uma permissão manual para instalar, e o passo a passo está logo abaixo.
+                  Versão de teste {APK_WIDGET_PAGINA.versao}. O download é direto daqui — esta página é o
+                  canal oficial do widget. O Android vai pedir uma permissão manual para instalar, e o
+                  passo a passo está logo abaixo.
                 </p>
               </div>
             </div>
@@ -225,10 +226,10 @@ export default function WidgetPage({ onIniciarNavegacao, onAbrirGuia, onAbrirPol
           <div>
             <h2 className="text-lg font-black text-[#04303f] leading-snug">Instalar a versão de teste</h2>
             <p className="text-xs sm:text-sm text-[#5d6b60] leading-relaxed mt-1">
-              Por enquanto o widget é distribuído como APK direto desta página, para teste. Não é a versão da
-              loja: o Android vai avisar que o app veio de fora da Google Play e pedir uma permissão manual.
-              Isso é esperado — e é justamente por isso que o arquivo, a versão e o código de conferência
-              estão declarados aqui embaixo.
+              O widget é distribuído como APK direto desta página, em versão de teste — esse é o caminho
+              oficial de instalação. Como o arquivo vem do site e não de uma loja de aplicativos, o Android
+              vai avisar e pedir uma permissão manual. Isso é esperado — e é justamente por isso que o
+              arquivo, a versão e o código de conferência estão declarados aqui embaixo.
             </p>
           </div>
 
@@ -297,18 +298,6 @@ export default function WidgetPage({ onIniciarNavegacao, onAbrirGuia, onAbrirPol
           </dl>
         </section>
 
-        {/* Espaço reservado: Google Play ainda não existe */}
-        <section
-          aria-label="Google Play em preparação"
-          className="border-[1.5px] border-dashed border-[#b98a2f] rounded-[16px] p-4 min-[360px]:p-6 bg-[#fffdf4]"
-        >
-          <h2 className="text-base font-black text-[#04303f] leading-snug">Google Play: em preparação</h2>
-          <p className="text-xs sm:text-sm text-[#5d6b60] leading-relaxed mt-1">
-            Este espaço fica reservado para o botão da loja. O app ainda não foi publicado na Google Play,
-            então não há selo nem link para clicar — quando publicar, o botão entra aqui e a instalação vira
-            a comum, sem permissão manual. Até lá, vale a versão de teste acima.
-          </p>
-        </section>
       </main>
 
       <footer className="w-full border-t border-[#ddd3ba]/80 bg-white py-6 px-4 mt-6 text-center text-xs text-[#5d6b60]">
