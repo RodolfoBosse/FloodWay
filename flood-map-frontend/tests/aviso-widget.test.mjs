@@ -94,6 +94,12 @@ ok('aviso tem X com aria-label', aviso.includes('aria-label="Fechar aviso do wid
 ok('aviso diz O rio na tela inicial', aviso.includes('O rio na tela inicial'));
 ok('botão Ver o widget', aviso.includes('Ver o widget'));
 ok('abrir a página também dispensa (não insiste)', /const abrir = \(\) => \{\s*\/\/[^\n]*\n\s*dispensar\(\);/.test(aviso));
+ok('botão Já tenho o widget presente', aviso.includes('Já tenho o widget'));
+ok('Já tenho o widget dispensa pelo mesmo caminho do X (persiste, não volta)',
+  /onClick=\{dispensar\}[\s\S]{0,300}Já tenho o widget/.test(aviso) &&
+  aviso.includes('salvarDispensaAvisoWidget(localStorage)'));
+ok('Já tenho o widget é discreto (texto sublinhado, sem botão primário)',
+  /text-\[11px\][^"]*underline[^"]*"[^>]*>\s*Já tenho o widget/.test(aviso));
 ok('espera cookie_consent_changed', aviso.includes('cookie_consent_changed'));
 ok('idade recalculada antes de decidir', aviso.includes('comIdadeRecalculada'));
 ok('trava de sessão no componente (jaExibido)', aviso.includes('jaExibido') && aviso.includes('setJaExibido(true)'));

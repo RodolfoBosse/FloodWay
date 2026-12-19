@@ -111,6 +111,16 @@ export default function AvisoWidget({ cotaAtual, onAbrirWidget }) {
         <span>Ver o widget</span>
         <ArrowRight size={14} />
       </button>
+      {/* Para quem já instalou e a detecção automática não enxergou
+          (APK por fora da loja, outro navegador): dispensa para
+          sempre neste aparelho, mesmo caminho do X. */}
+      <button
+        type="button"
+        onClick={dispensar}
+        className="w-full mt-1 py-1 text-[11px] font-semibold text-[#8fb8ad] underline underline-offset-2 hover:text-white transition"
+      >
+        Já tenho o widget
+      </button>
     </div>
   );
 }
