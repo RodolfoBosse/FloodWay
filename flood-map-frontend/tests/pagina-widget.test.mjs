@@ -1,4 +1,4 @@
-/** Página /widget (19/12/2026): widget Android em versão de teste por APK
+/** Página /widget (19/12/2026): widget Android por APK
  * direto do site (canal oficial, sem loja por enquanto — decisão de
  * 19/12/2026), mockups com valores de exemplo declarados. O APK servido tem
  * que ser byte a byte o anunciado (versão, tamanho, SHA-256). */
@@ -67,9 +67,10 @@ for (const img of imagens) {
 }
 ok('valores de exemplo declarados', (pagina.match(/valores de exemplo/gi) || []).length >= 4);
 
-// Instalação honesta da versão de teste
+// Instalação honesta, sem linguagem de teste/protótipo
 for (const trecho of [
-  'Versão de teste',
+  'Baixar o widget',
+  'Instalar o widget',
   'canal oficial do widget',
   'caminho',
   'Permitir desta fonte',
@@ -89,10 +90,11 @@ ok('download direto declarado caminho oficial', pagina.includes('caminho') && pa
 const SHA = 'ba75cb990a34588e48c5c7b3de0b416322a6a56a8803fa75d189ce8a88398165';
 ok('página anuncia SHA-256', pagina.includes(SHA));
 ok('build guarda o mesmo SHA-256', script.includes(SHA));
-ok('página anuncia versão 0.1.4-prototipo', pagina.includes('0.1.4-prototipo'));
+ok('página anuncia versão 0.1.4 limpa', pagina.includes('versao: "0.1.4"'));
+ok('página sem menção a protótipo/teste', !/prot[oó]tipo|de teste|versão de teste/i.test(pagina));
 ok('página anuncia versionCode 5', /versionCode:\s*5/.test(pagina) && /versionCode:\s*5/.test(script));
-ok('download aponta para o próprio site', pagina.includes('href: "/widget/nacota-widget-prototipo.apk"'));
-const apkB64 = join(raiz, 'assets-src/widget/nacota-widget-prototipo.apk.b64');
+ok('download aponta para o próprio site', pagina.includes('href: "/widget/nacota-widget.apk"'));
+const apkB64 = join(raiz, 'assets-src/widget/nacota-widget.apk.b64');
 ok('APK versionado em assets-src/widget', existsSync(apkB64));
 if (existsSync(apkB64)) {
   const dados = Buffer.from(readFileSync(apkB64, 'utf8').replace(/\s/g, ''), 'base64');
@@ -107,7 +109,7 @@ ok('build falha se o APK não conferir', script.includes('APK do widget não con
 
 // Nenhum asset estranho na pasta do widget
 const naPasta = readdirSync(join(raiz, 'assets-src/widget')).sort();
-const esperados = [...imagens, 'nacota-widget-prototipo.apk'].map((n) => `${n}.b64`).sort();
+const esperados = [...imagens, 'nacota-widget.apk'].map((n) => `${n}.b64`).sort();
 ok('assets-src/widget só tem mockups + APK', JSON.stringify(naPasta) === JSON.stringify(esperados));
 
 console.log(`\npagina-widget: ${passou} passaram, ${falhou} falharam`);

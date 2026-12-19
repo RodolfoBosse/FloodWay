@@ -788,10 +788,16 @@ function App() {
 				{!buscaAberta && (
 				<div className="flex items-start gap-2">
 					{/* Slot de banners: empilham em fluxo, nunca sobrepostos.
-					    Prioridade: simulação > atualização > cookies > widget > instalação.
-					    O aviso do widget espera o consentimento e some em
-					    Atenção/Alerta/Inundação e leitura desatualizada. */}
+					    O aviso do widget vem PRIMEIRO, logo abaixo da busca:
+					    na v1 ele nasceu atrás de atualização/cookies/instalação
+					    e do painel inferior (66% da tela) e não foi visto no
+					    teste real. Ele continua esperando o consentimento
+					    (some enquanto o banner de cookies está na tela) e some
+					    em simulação, Atenção+ e leitura desatualizada. */}
 					<div className="flex-1 min-w-0 flex flex-col gap-2">
+						{!simulacaoAtiva && (
+							<AvisoWidget cotaAtual={cotaAtual} onAbrirWidget={() => irParaPagina("widget")} />
+						)}
 						{simulacaoAtiva && cotaReal !== null && cotaSimulada !== null && Math.abs(cotaSimulada - cotaReal) > 0.05 && (
 							<AlertaSimulacaoAtiva
 								cotaSimulada={cotaSimulada}
@@ -807,9 +813,6 @@ function App() {
 						)}
 						<AutoUpdateNotifier />
 						<CookieConsentBanner emFluxo onAbrirPolitica={() => irParaPagina("politica")} />
-						{!simulacaoAtiva && (
-							<AvisoWidget cotaAtual={cotaAtual} onAbrirWidget={() => irParaPagina("widget")} />
-						)}
 						{!simulacaoAtiva && <InstallPWABanner />}
 					</div>
 					{/* Trilho de ações do mapa: GPS e legenda, quadrados de 48px */}

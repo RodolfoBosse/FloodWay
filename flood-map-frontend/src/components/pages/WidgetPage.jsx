@@ -7,9 +7,9 @@ import { ArrowRight, LogoNaCota, Map as MapIcon } from "../icons";
  * Imagens são os mockups do desenho aprovado, com valores de exemplo. */
 
 export const APK_WIDGET_PAGINA = {
-  href: "/widget/nacota-widget-prototipo.apk",
-  arquivo: "nacota-widget-prototipo.apk",
-  versao: "0.1.4-prototipo",
+  href: "/widget/nacota-widget.apk",
+  arquivo: "nacota-widget.apk",
+  versao: "0.1.4",
   versionCode: 5,
   tamanho: "1.078.801 bytes (cerca de 1,03 MB)",
   sha256: "ba75cb990a34588e48c5c7b3de0b416322a6a56a8803fa75d189ce8a88398165",
@@ -83,7 +83,7 @@ function BotaoDownload({ className = "" }) {
       download={APK_WIDGET_PAGINA.arquivo}
       className={`nc-btn-primario inline-flex items-center justify-center gap-2 text-sm px-5 py-3.5 cursor-pointer ${className}`}
     >
-      <span>Baixar o APK de teste</span>
+      <span>Baixar o widget</span>
       <ArrowRight size={16} />
     </a>
   );
@@ -129,7 +129,7 @@ export default function WidgetPage({ onIniciarNavegacao, onAbrirGuia, onAbrirPol
               <div className="pt-1">
                 <BotaoDownload className="w-full sm:w-auto" />
                 <p className="text-[11px] text-[#bfe3da] font-semibold mt-2 leading-relaxed">
-                  Versão de teste {APK_WIDGET_PAGINA.versao}. O download é direto daqui — esta página é o
+                  Versão {APK_WIDGET_PAGINA.versao}. O download é direto daqui — esta página é o
                   canal oficial do widget. O Android vai pedir uma permissão manual para instalar, e o
                   passo a passo está logo abaixo.
                 </p>
@@ -221,12 +221,12 @@ export default function WidgetPage({ onIniciarNavegacao, onAbrirGuia, onAbrirPol
           </div>
         </section>
 
-        {/* Instalação da versão de teste */}
+        {/* Instalação */}
         <section className="nc-secao p-4 min-[360px]:p-6 space-y-4">
           <div>
-            <h2 className="text-lg font-black text-[#04303f] leading-snug">Instalar a versão de teste</h2>
+            <h2 className="text-lg font-black text-[#04303f] leading-snug">Instalar o widget</h2>
             <p className="text-xs sm:text-sm text-[#5d6b60] leading-relaxed mt-1">
-              O widget é distribuído como APK direto desta página, em versão de teste — esse é o caminho
+              O widget é distribuído como APK direto desta página — esse é o caminho
               oficial de instalação. Como o arquivo vem do site e não de uma loja de aplicativos, o Android
               vai avisar e pedir uma permissão manual. Isso é esperado — e é justamente por isso que o
               arquivo, a versão e o código de conferência estão declarados aqui embaixo.
@@ -280,7 +280,7 @@ export default function WidgetPage({ onIniciarNavegacao, onAbrirGuia, onAbrirPol
               <dd className="font-semibold break-all">{APK_WIDGET_PAGINA.arquivo}</dd>
             </div>
             <div className="flex flex-wrap gap-x-2">
-              <dt className="font-bold text-[#d8f651]">Versão de teste</dt>
+              <dt className="font-bold text-[#d8f651]">Versão</dt>
               <dd className="font-semibold tabular-nums">
                 {APK_WIDGET_PAGINA.versao} (versionCode {APK_WIDGET_PAGINA.versionCode})
               </dd>

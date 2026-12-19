@@ -40,12 +40,12 @@ const storage = {
   getItem: (k) => (memoria.has(k) ? memoria.get(k) : null),
   setItem: (k, v) => memoria.set(k, String(v)),
 };
-ok('chave versionada v1', AVISO_WIDGET_KEY === 'nacota_aviso_widget_v1' && AVISO_WIDGET_VERSAO === 1);
+ok('chave versionada v2 (reapresenta após v1 enterrada)', AVISO_WIDGET_KEY === 'nacota_aviso_widget_v2' && AVISO_WIDGET_VERSAO === 2);
 ok('sem registro: não dispensado', lerDispensaAvisoWidget(storage) === false);
 salvarDispensaAvisoWidget(storage, new Date('2026-12-19T13:00:00Z'));
 ok('fechou: dispensa lida de volta', lerDispensaAvisoWidget(storage) === true);
-ok('registro guarda versão e data', JSON.parse(memoria.get(AVISO_WIDGET_KEY)).versao === 1);
-memoria.set(AVISO_WIDGET_KEY, JSON.stringify({ versao: 0, dispensado: true }));
+ok('registro guarda versão e data', JSON.parse(memoria.get(AVISO_WIDGET_KEY)).versao === 2);
+memoria.set(AVISO_WIDGET_KEY, JSON.stringify({ versao: 1, dispensado: true }));
 ok('versão antiga não dispensa a nova', lerDispensaAvisoWidget(storage) === false);
 memoria.set(AVISO_WIDGET_KEY, 'lixo');
 ok('registro corrompido não quebra', lerDispensaAvisoWidget(storage) === false);
@@ -62,6 +62,10 @@ ok('idade recalculada antes de decidir', aviso.includes('comIdadeRecalculada'));
 // App: aviso no slot de banners, fora de simulação; nav sem destaque
 ok('App importa AvisoWidget', app.includes('import AvisoWidget from "./components/common/AvisoWidget"'));
 ok('aviso renderizado com cota e navegação', app.includes('<AvisoWidget cotaAtual={cotaAtual} onAbrirWidget={() => irParaPagina("widget")} />'));
+ok('aviso é o primeiro da pilha de banners (não nasce enterrado)',
+  app.indexOf('<AvisoWidget') < app.indexOf('<AutoUpdateNotifier') &&
+  app.indexOf('<AvisoWidget') < app.indexOf('<CookieConsentBanner emFluxo') &&
+  app.indexOf('<AvisoWidget') < app.indexOf('<InstallPWABanner'));
 ok('aviso fora de simulação', app.includes('{!simulacaoAtiva && (\n\t\t\t\t\t\t\t<AvisoWidget'));
 const trechoWidget = app.slice(app.indexOf('if (paginaAtiva === "widget")'), app.indexOf('if (paginaAtiva === "analytics")'));
 ok('/widget não acende o Guia na barra', trechoWidget.includes('abaAtiva="widget"') && !trechoWidget.includes('abaAtiva="info"'));

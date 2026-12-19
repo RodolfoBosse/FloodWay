@@ -6,12 +6,12 @@ import { fileURLToPath } from 'node:url';
 const raiz = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const origem = join(raiz, 'assets-src');
 
-// APK de teste do widget publicado em /widget: o build só materializa o
+// APK do widget publicado em /widget: o build só materializa o
 // arquivo se o SHA-256 decodificado for exatamente o anunciado na página.
 // Se o APK mudar, a página (versão + hash) e esta constante mudam juntas.
 export const APK_WIDGET = {
-  nome: 'nacota-widget-prototipo.apk',
-  versao: '0.1.4-prototipo',
+  nome: 'nacota-widget.apk',
+  versao: '0.1.4',
   versionCode: 5,
   bytes: 1078801,
   sha256: 'ba75cb990a34588e48c5c7b3de0b416322a6a56a8803fa75d189ce8a88398165',
@@ -61,7 +61,7 @@ export function escreverIcones(destino = join(raiz, 'dist')) {
     writeFileSync(join(destino, nome), dados);
   }
 
-  // Página /widget: mockups do desenho + APK de teste, servidos em
+  // Página /widget: mockups do desenho + APK do widget, servidos em
   // /widget/<arquivo>. Mesmo transporte textual dos assets de marca.
   const origemWidget = join(origem, 'widget');
   if (existsSync(origemWidget)) {

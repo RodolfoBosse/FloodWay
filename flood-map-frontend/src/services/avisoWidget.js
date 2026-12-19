@@ -14,8 +14,11 @@
  */
 import { LIMIARES_COTA } from "./cotas.js";
 
-export const AVISO_WIDGET_KEY = "nacota_aviso_widget_v1";
-export const AVISO_WIDGET_VERSAO = 1;
+// v2 (19/12): a v1 nasceu enterrada sob os outros banners e não foi
+// vista no teste real; a chave nova reapresenta o aviso uma vez, já
+// no topo da pilha e compacto.
+export const AVISO_WIDGET_KEY = "nacota_aviso_widget_v2";
+export const AVISO_WIDGET_VERSAO = 2;
 
 export function lerDispensaAvisoWidget(storage) {
   if (!storage) return false;
