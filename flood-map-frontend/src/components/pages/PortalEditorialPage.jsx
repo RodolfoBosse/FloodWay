@@ -466,7 +466,8 @@ export default function PortalEditorialPage({
   onAbrirPolitica,
   onAbrirTermos,
   onAbrirAnalytics,
-  onAbrirAlertas
+  onAbrirAlertas,
+  onAbrirWidget
 }) {
   const nivelRio = numero(cotaAtual?.nivel);
   const statusRio = nivelRio === null ? "Sem leitura" : statusCota(nivelRio);
@@ -824,6 +825,14 @@ export default function PortalEditorialPage({
             <button onClick={onIniciarNavegacao} className="hover:text-[#0b7a6b] underline transition cursor-pointer">
               Mapa
             </button>
+            {onAbrirWidget && (
+              <>
+                <span>•</span>
+                <button onClick={onAbrirWidget} className="hover:text-[#0b7a6b] underline transition cursor-pointer">
+                  Widget Android
+                </button>
+              </>
+            )}
           </div>
           <span className="text-[11px] text-[#8a958c]">
             © 2026 Na Cota • sempre de olho na cota — Lajeado e Estrela
