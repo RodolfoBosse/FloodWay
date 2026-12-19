@@ -7,8 +7,14 @@
  * versão da chave e o aviso volta uma vez, por decisão expressa.
  *
  * O aviso nunca compete com o rio nem com o consentimento:
- * - situação Atenção/Alerta/Inundação ou leitura desatualizada/sem
- *   leitura suprime o aviso (nessas horas a tela é do rio);
+ * - situação Atenção/Alerta/Inundação ou nenhuma leitura suprime o
+ *   aviso (nessas horas a tela é do rio);
+ * - leitura desatualizada em situação Normal NÃO suprime: a ANA/SGB
+ *   publica de hora em hora, então a leitura passa boa parte do
+ *   tempo "velha" e o aviso quase nunca apareceria (foi o que
+ *   aconteceu no teste real de 19/12). O aviso é divulgação, não
+ *   informação de segurança; quem declara a idade da leitura é a
+ *   faixa da cota;
  * - sem decisão de cookies, o consentimento vem primeiro e o aviso
  *   espera a decisão (um de cada vez).
  */
@@ -53,15 +59,13 @@ export function deveMostrarAvisoWidget({
   dispensado = false,
   consentimentoDecidido = false,
   nivel = null,
-  leituraDesatualizada = false,
-  estacaoOffline = false,
 } = {}) {
   if (dispensado) return false;
   if (!consentimentoDecidido) return false;
   const n = nivel === null || nivel === undefined || nivel === "" ? NaN : Number(nivel);
-  // Sem leitura conhecida não dá para afirmar que é hora de divulgar.
+  // Sem nenhuma leitura não dá para afirmar que é hora de divulgar.
+  // Leitura conhecida em Normal mostra mesmo desatualizada/offline.
   if (!Number.isFinite(n)) return false;
-  if (leituraDesatualizada || estacaoOffline) return false;
   if (n >= LIMIARES_COTA.atencao) return false;
   return true;
 }

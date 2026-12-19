@@ -1,7 +1,10 @@
 /** Aviso de entrada do widget + botão no Guia (19/12/2026):
- * aparece uma vez, X dispensa para sempre (chave versionada), some em
- * Atenção/Alerta/Inundação e leitura desatualizada, espera o
- * consentimento de cookies, e a página /widget não acende o Guia. */
+ * aparece uma vez, X dispensa para sempre (chave versionada), some só
+ * em Atenção/Alerta/Inundação e sem nenhuma leitura, espera o
+ * consentimento de cookies, e a página /widget não acende o Guia.
+ * Leitura desatualizada em Normal MOSTRA: a fonte publica de hora em
+ * hora e suprimir por idade escondia o aviso quase sempre (teste
+ * real de 19/12, leitura das 10:45 às 11:38). */
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,9 +32,12 @@ ok('Atenção (15,00): suprime', deveMostrarAvisoWidget({ ...base, nivel: 15 }) 
 ok('logo abaixo da Atenção (14,99): mostra', deveMostrarAvisoWidget({ ...base, nivel: 14.99 }) === true);
 ok('Alerta (17,50): suprime', deveMostrarAvisoWidget({ ...base, nivel: 17.5 }) === false);
 ok('Inundação (20,00): suprime', deveMostrarAvisoWidget({ ...base, nivel: 20 }) === false);
-ok('leitura desatualizada: suprime', deveMostrarAvisoWidget({ ...base, leituraDesatualizada: true }) === false);
-ok('estação offline: suprime', deveMostrarAvisoWidget({ ...base, estacaoOffline: true }) === false);
-ok('sem leitura: suprime', deveMostrarAvisoWidget({ ...base, nivel: null }) === false);
+ok('leitura desatualizada em Normal: mostra (fonte é horária)', deveMostrarAvisoWidget({ ...base, leituraDesatualizada: true }) === true);
+ok('estação offline com última leitura Normal: mostra', deveMostrarAvisoWidget({ ...base, estacaoOffline: true }) === true);
+ok('Atenção fresca continua suprimindo', deveMostrarAvisoWidget({ ...base, nivel: 15.4, leituraDesatualizada: false }) === false);
+ok('Atenção desatualizada também suprime', deveMostrarAvisoWidget({ ...base, nivel: 15.4, leituraDesatualizada: true }) === false);
+ok('sem nenhuma leitura: suprime', deveMostrarAvisoWidget({ ...base, nivel: null }) === false);
+ok('sem leitura e desatualizada: suprime', deveMostrarAvisoWidget({ ...base, nivel: null, leituraDesatualizada: true }) === false);
 ok('nível inválido: suprime', deveMostrarAvisoWidget({ ...base, nivel: 'abc' }) === false);
 
 // Dispensa persiste no aparelho, em chave versionada

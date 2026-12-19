@@ -10,9 +10,11 @@ import { comIdadeRecalculada } from "../../services/cotas";
 
 /**
  * Card de entrada do widget: aparece uma vez, fecha no X e não volta
- * (dispensa persistida no aparelho). Suprimido em Atenção/Alerta/
- * Inundação, com leitura desatualizada e enquanto o consentimento de
+ * (dispensa persistida no aparelho). Suprimido só em Atenção/Alerta/
+ * Inundação, sem nenhuma leitura e enquanto o consentimento de
  * cookies não foi decidido — consentimento primeiro, um de cada vez.
+ * Leitura desatualizada em Normal não suprime (a fonte publica de
+ * hora em hora; a idade é declarada na faixa da cota).
  */
 export default function AvisoWidget({ cotaAtual, onAbrirWidget }) {
   const [dispensado, setDispensado] = useState(() =>
@@ -41,8 +43,6 @@ export default function AvisoWidget({ cotaAtual, onAbrirWidget }) {
       dispensado,
       consentimentoDecidido,
       nivel: cota?.nivel ?? null,
-      leituraDesatualizada: Boolean(cota?.leitura_desatualizada),
-      estacaoOffline: Boolean(cota?.estacao_offline),
     });
 
   if (!mostrar) return null;
