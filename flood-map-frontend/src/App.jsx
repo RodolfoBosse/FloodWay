@@ -10,12 +10,14 @@ import PrevisaoClimaModal from "./components/mobile/PrevisaoClimaModal";
 import InstallPWABanner from "./components/mobile/InstallPWABanner";
 import AutoUpdateNotifier from "./components/common/AutoUpdateNotifier";
 import CookieConsentBanner from "./components/common/CookieConsentBanner";
+import AvisoWidget from "./components/common/AvisoWidget";
 import AlertaSimulacaoAtiva from "./components/common/AlertaSimulacaoAtiva";
 import AnalyticsDashboard from "./components/admin/AnalyticsDashboard";
 import PoliticaPrivacidadePage from "./components/pages/PoliticaPrivacidadePage";
 import SobrePage from "./components/pages/SobrePage";
 import TermosUsoPage from "./components/pages/TermosUsoPage";
 import PortalEditorialPage from "./components/pages/PortalEditorialPage";
+import WidgetPage from "./components/pages/WidgetPage";
 import { estimarCotaTerreno, carregarRuasCalibradasLajeado } from "./services/locaisLajeado";
 import { montarLugarDoMapa } from "./services/selecaoMapa";
 import { trackPageView, trackSimulacao } from "./services/telemetryTracker";
@@ -43,6 +45,7 @@ function App() {
 				// Ativação via URL /teste
 				return "mapa";
 			}
+			if (path.includes("widget")) return "widget";
 			if (path.includes("portal") || path.includes("guia")) return "portal";
 			if (path === "/mapa" || path === "/") return null;
 		}
@@ -486,6 +489,7 @@ function App() {
 		if (typeof window !== "undefined") {
 			const rotas = {
 				portal: "/portal",
+				widget: "/widget",
 				sobre: "/sobre",
 				politica: "/politica-de-privacidade",
 				termos: "/termos-de-uso",
@@ -541,6 +545,7 @@ function App() {
 							setMotivoAuth("alertas");
 							setModalAuthAberto(true);
 						}}
+						onAbrirWidget={() => irParaPagina("widget")}
 					/>
 				</div>
 				<CookieConsentBanner onAbrirPolitica={() => irParaPagina("politica")} />
@@ -595,6 +600,81 @@ function App() {
 				onSelecionarNoMapa={iniciarSelecaoLugarNoMapa}
 				pontoSelecionadoMapa={pontoLugarMapa}
 				onConsumirPontoMapa={() => setPontoLugarMapa(null)}
+					onAbrirPolitica={() => irParaPagina("politica")}
+					onAbrirSobre={() => irParaPagina("sobre")}
+					onAbrirTermos={() => irParaPagina("termos")}
+					onAbrirAnalytics={() => irParaPagina("analytics")}
+					onAtivarModoTeste={() => atualizarCotaSimulada(24.5)}
+				/>
+			</>
+		);
+	}
+
+	if (paginaAtiva === "widget") {
+		return (
+			<>
+				{/* Respiro no fim da página para a barra inferior não cobrir conteúdo */}
+				<div className="nc-portal-moldura" style={{ paddingBottom: "calc(var(--nc-nav-total, 64px) + 16px)" }}>
+					<WidgetPage
+						onIniciarNavegacao={() => irParaPagina(null)}
+						onAbrirGuia={() => irParaPagina("portal")}
+						onAbrirPolitica={() => irParaPagina("politica")}
+						onAbrirTermos={() => irParaPagina("termos")}
+					/>
+				</div>
+				<CookieConsentBanner onAbrirPolitica={() => irParaPagina("politica")} />
+				{/* Página própria: a barra continua, mas nenhum item acende
+				    (o widget não é parte do Guia — decisão de 19/12/2026) */}
+				<BottomNavigation
+					abaAtiva="widget"
+					usuario={usuario}
+					isSimulando={isSimulando}
+					painelRotaAberto={false}
+					onMapaClick={() => {
+						setPainelRotaAberto(false);
+						setIsSimulando(false);
+						irParaPagina(null);
+					}}
+					onRotasClick={() => {
+						irParaPagina(null);
+						setPainelRotaAberto(true);
+						setIsSimulando(false);
+					}}
+					onSimularClick={() => {
+						irParaPagina(null);
+						setPainelRotaAberto(false);
+						setIsSimulando(true);
+					}}
+					onInfoClick={() => irParaPagina("portal")}
+					onContaClick={() => {
+						if (usuario) setModalPerfilAberto(true);
+						else setModalAuthAberto(true);
+					}}
+					onGraficosClick={() => {}}
+				/>
+				<AuthLGPDModal
+					isOpen={modalAuthAberto}
+					motivo={motivoAuth}
+					onClose={() => setModalAuthAberto(false)}
+					onLoginSucesso={(novoUser) => {
+						setUsuario(novoUser);
+						if (!novoUser?.residencia) setModalCasaAberto(true);
+					}}
+				/>
+				<PerfilLGPDModal
+					isOpen={modalPerfilAberto}
+					onClose={() => setModalPerfilAberto(false)}
+					usuario={usuario}
+					onLogout={() => setUsuario(null)}
+					onUsuarioAtualizado={(atualizado) => setUsuario(atualizado)}
+					onAbrirConfigCasa={() => {
+						irParaPagina(null);
+						setModalCasaAberto(true);
+					}}
+					cotaAtual={cotaAtual?.nivel ?? cotaReal ?? null}
+					onSelecionarNoMapa={iniciarSelecaoLugarNoMapa}
+					pontoSelecionadoMapa={pontoLugarMapa}
+					onConsumirPontoMapa={() => setPontoLugarMapa(null)}
 					onAbrirPolitica={() => irParaPagina("politica")}
 					onAbrirSobre={() => irParaPagina("sobre")}
 					onAbrirTermos={() => irParaPagina("termos")}
@@ -708,9 +788,20 @@ function App() {
 				{!buscaAberta && (
 				<div className="flex items-start gap-2">
 					{/* Slot de banners: empilham em fluxo, nunca sobrepostos.
-					    Prioridade: simulação > atualização > cookies > instalação.
-					    Instalação some durante simulação e emergência. */}
-					<div className="flex-1 min-w-0 flex flex-col gap-2">
+					    O aviso do widget vem PRIMEIRO, logo abaixo da busca:
+					    na v1 ele nasceu atrás de atualização/cookies/instalação
+					    e do painel inferior (66% da tela) e não foi visto no
+					    teste real. Ele espera o consentimento para nascer e
+					    some em simulação e Atenção+; uma vez exibido, fica
+					    até fechar/abrir a página (trava de sessão no
+					    componente). A pilha tem teto e rola por dentro, com
+					    o aviso fixo no topo dela: banner novo entra embaixo
+					    e rola, nunca empurra o aviso para fora da tela nem
+					    o desmonta (teste real de 19/12). */}
+					<div className="flex-1 min-w-0 flex flex-col gap-2 max-h-[calc(100dvh-190px)] overflow-y-auto overscroll-contain pointer-events-auto pr-0.5 pb-0.5">
+						{!simulacaoAtiva && (
+							<AvisoWidget cotaAtual={cotaAtual} onAbrirWidget={() => irParaPagina("widget")} />
+						)}
 						{simulacaoAtiva && cotaReal !== null && cotaSimulada !== null && Math.abs(cotaSimulada - cotaReal) > 0.05 && (
 							<AlertaSimulacaoAtiva
 								cotaSimulada={cotaSimulada}
