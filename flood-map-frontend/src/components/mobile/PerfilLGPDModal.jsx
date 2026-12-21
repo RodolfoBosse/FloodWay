@@ -73,6 +73,7 @@ export default function PerfilLGPDModal({
   // Novo Ponto de Interesse
   const [adicionandoPonto, setAdicionandoPonto] = useState(false);
   const [novoCep, setNovoCep] = useState('');
+  const [novaCidade, setNovaCidade] = useState('');
   const [buscandoCepPonto, setBuscandoCepPonto] = useState(false);
   const [novoNome, setNovoNome] = useState('');
   const [novoEndereco, setNovoEndereco] = useState('');
@@ -104,6 +105,9 @@ export default function PerfilLGPDModal({
 
   const handleBuscarCepPonto = async (cepDigitado) => {
     setNovoCep(cepDigitado);
+    setNovasCoords(null);
+    setNovaCota('');
+    setNovaCidade('');
     const cepLimpo = (cepDigitado || '').replace(/\D/g, '');
     if (cepLimpo.length === 8) {
       setBuscandoCepPonto(true);
@@ -112,17 +116,23 @@ export default function PerfilLGPDModal({
         if (resp.ok) {
           const data = await resp.json();
           if (!data.erro) {
+            if (data.localidade) setNovaCidade(data.localidade);
             const end = data.logradouro ? `${data.logradouro}${data.bairro ? ` - ${data.bairro}` : ''}` : '';
             if (end) {
               setNovoEndereco(end);
               if (!novoNome) {
                 setNovoNome(data.logradouro);
               }
-              // Tenta localizar coordenadas e cota na base calibrada
-              const res = await buscarDestinosCalibrados(data.logradouro);
-              if (res && res.length > 0) {
-                if (res[0].coords) setNovasCoords(res[0].coords);
-                if (res[0].cota) setNovaCota(res[0].cota.toFixed(1));
+              // Coordenada/cota só de resultado da cidade do CEP: logradouro
+              // homônimo de Lajeado não empresta ponto nem cota a Teutônia.
+              const termo = [data.logradouro, data.bairro, data.localidade].filter(Boolean).join(', ');
+              const res = await buscarDestinosCalibrados(termo);
+              const norm = (t) => (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+              const compativel = (res || []).find((r) => r.coords &&
+                (!r.cidade || norm(r.cidade) === norm(data.localidade)));
+              if (compativel) {
+                setNovasCoords(compativel.coords);
+                if (compativel.cota) setNovaCota(compativel.cota.toFixed(1));
               }
             }
           }
@@ -175,9 +185,13 @@ export default function PerfilLGPDModal({
     // Se o usuário digitou livremente sem clicar na lista suspensa
     if ((!coordsFinais || isNaN(cotaCalculada)) && enderecoFormatado) {
       try {
-        const busca = await buscarDestinosCalibrados(enderecoFormatado);
-        if (busca && busca.length > 0) {
-          const primeiro = busca[0];
+        const termo = novaCidade && !enderecoFormatado.toLowerCase().includes(novaCidade.toLowerCase())
+          ? `${enderecoFormatado}, ${novaCidade}` : enderecoFormatado;
+        const busca = await buscarDestinosCalibrados(termo);
+        const norm = (t) => (t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+        const primeiro = (busca || []).find((r) => r.coords &&
+          (!novaCidade || !r.cidade || norm(r.cidade) === norm(novaCidade)));
+        if (primeiro) {
           if (!coordsFinais) coordsFinais = primeiro.coords;
           if (isNaN(cotaCalculada) && primeiro.cota) cotaCalculada = primeiro.cota;
         }
@@ -192,6 +206,7 @@ export default function PerfilLGPDModal({
       nome: nomeFinal,
       endereco: enderecoFormatado,
       cep: novoCep ? novoCep.replace(/\D/g, '') : null,
+      cidade: novaCidade || null,
       cota: cotaFinal,
       coords: coordsFinais || null,
     };
@@ -219,6 +234,7 @@ export default function PerfilLGPDModal({
     setNovoNome('');
     setNovoEndereco('');
     setNovoCep('');
+    setNovaCidade('');
     setNovaCota('');
     setNovasCoords(null);
     setSugestoesPonto([]);
