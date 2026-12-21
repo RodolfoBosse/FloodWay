@@ -835,6 +835,99 @@ export default function PortalEditorialPage({
               </div>
             </section>
 
+            {/* ALERTAS OFICIAIS: COMPLEMENTO, NÃO SUBSTITUTO */}
+            <section className="nc-secao p-6 shadow-[0_4px_24px_rgba(0,0,0,0.04)] border border-[#f6f1e3] space-y-3">
+              <div className="flex items-center gap-2 text-[#0b7a6b] font-extrabold text-sm">
+                <AlertTriangle size={18} />
+                <span>Alertas oficiais que complementam o Na Cota</span>
+              </div>
+              <p className="text-xs sm:text-sm text-[#5d6b60] leading-relaxed">
+                O alerta oficial avisa o risco iminente na área. O Na Cota
+                mostra nível, rua, rota e tendência o tempo todo. Um não
+                substitui o outro — e o Na Cota não dispara o alerta
+                oficial. Deixa os dois ligados.
+              </p>
+
+              <div className="space-y-2.5 pt-1 text-xs">
+                <div className="p-3.5 bg-[#fffdf4] rounded-2xl border border-[#f6f1e3] space-y-1.5">
+                  <span className="font-bold text-[#04303f] block text-[13px]">
+                    Defesa Civil Alerta, direto no celular
+                  </span>
+                  <p className="text-[#5d6b60] leading-relaxed">
+                    Chega nos celulares que estão na área de risco, sem
+                    cadastro e sem custo, em aparelhos Android e iPhone
+                    lançados a partir de 2020 com sinal 4G ou 5G. O alerta{" "}
+                    <strong>severo</strong> pede ação preventiva e faz um
+                    “beep”. O <strong>extremo</strong> é risco grave e
+                    iminente: toca como sirene, mesmo no silencioso.
+                  </p>
+                  <p className="text-[#5d6b60] leading-relaxed">
+                    Confere se está ligado no teu aparelho: no{" "}
+                    <strong>Android</strong>, Configurações → Segurança e
+                    emergência → Alertas de emergência sem fio. No{" "}
+                    <strong>iPhone</strong>, Ajustes → Notificações →
+                    Alertas de Governo.
+                  </p>
+                </div>
+
+                <div className="p-3.5 bg-[#fffdf4] rounded-2xl border border-[#f6f1e3] space-y-1.5">
+                  <span className="font-bold text-[#04303f] block text-[13px]">
+                    SMS da Defesa Civil: 40199
+                  </span>
+                  <p className="text-[#5d6b60] leading-relaxed">
+                    Envia um SMS gratuito com o CEP da tua casa para{" "}
+                    <a href="sms:40199" className="font-black text-[#04303f] underline">
+                      40199
+                    </a>{" "}
+                    e recebe a confirmação do cadastro. Dá para cadastrar
+                    mais de um CEP, um por mensagem — casa, trabalho,
+                    casa de quem tu cuida. Para ver o que já está
+                    cadastrado, envia CONSULTAR para o mesmo número.
+                  </p>
+                </div>
+
+                <div className="p-3.5 bg-[#fdf0ee]/60 rounded-2xl border border-[#fbe9e6] space-y-1.5">
+                  <span className="font-bold text-[#b42318] block text-[13px]">
+                    Emergência agora
+                  </span>
+                  <p className="text-[#5d6b60] leading-relaxed">
+                    Liga{" "}
+                    <a href="tel:199" className="font-black text-[#b42318] underline">
+                      199
+                    </a>{" "}
+                    para a Defesa Civil ou{" "}
+                    <a href="tel:193" className="font-black text-[#b42318] underline">
+                      193
+                    </a>{" "}
+                    para os Bombeiros. Não espera o rio baixar para pedir
+                    ajuda.
+                  </p>
+                </div>
+              </div>
+
+              <p className="text-[11px] text-[#8a958c] font-medium leading-relaxed">
+                Fonte: Defesa Civil Nacional, no gov.br —{" "}
+                <a
+                  href="https://www.gov.br/mdr/pt-br/assuntos/protecao-e-defesa-civil/defesa-civil-alerta/alertas-de-emergencia-sem-fio-2013-cellbroadcast"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline"
+                >
+                  Defesa Civil Alerta
+                </a>{" "}
+                e{" "}
+                <a
+                  href="https://www.gov.br/mdr/pt-br/assuntos/protecao-e-defesa-civil/alertas-de-desastres-1"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="underline"
+                >
+                  alertas por SMS
+                </a>
+                .
+              </p>
+            </section>
+
             {/* BOTÃO FINAL INICIAR */}
             <div className="pt-2 text-center">
               <button
