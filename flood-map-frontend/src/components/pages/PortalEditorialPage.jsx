@@ -855,14 +855,19 @@ export default function PortalEditorialPage({
                   </span>
                   <p className="text-[#5d6b60] leading-relaxed">
                     Chega nos celulares que estão na área de risco, sem
-                    cadastro e sem custo, em aparelhos Android e iPhone
-                    lançados a partir de 2020 com sinal 4G ou 5G. O alerta{" "}
-                    <strong>severo</strong> pede ação preventiva e faz um
-                    “beep”. O <strong>extremo</strong> é risco grave e
-                    iminente: toca como sirene, mesmo no silencioso.
+                    cadastro e sem custo. No geral, aparelhos Android e
+                    iPhone lançados a partir de 2020 são compatíveis, desde
+                    que estejam conectados à rede móvel 4G ou 5G — só no
+                    Wi-Fi ou em modo avião, não recebe. O alerta{" "}
+                    <strong>severo</strong> pede medidas de proteção, faz um
+                    “beep” e não soa no modo silencioso. O{" "}
+                    <strong>extremo</strong> é o nível máximo, de risco grave
+                    e iminente: toca como sirene, mesmo no silencioso, e já
+                    vem ativado.
                   </p>
                   <p className="text-[#5d6b60] leading-relaxed">
-                    Confere se está ligado no teu aparelho: no{" "}
+                    Para o severo chegar, confere se está ligado no teu
+                    aparelho: no{" "}
                     <strong>Android</strong>, Configurações → Segurança e
                     emergência → Alertas de emergência sem fio. No{" "}
                     <strong>iPhone</strong>, Ajustes → Notificações →
