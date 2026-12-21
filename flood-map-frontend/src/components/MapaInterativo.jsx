@@ -378,6 +378,7 @@ const MapaInterativo = ({
 	const [casaBairro, setCasaBairro] = useState("");
 	const [casaWhatsapp, setCasaWhatsapp] = useState("");
 	const [casaCoords, setCasaCoords] = useState(null);
+	const [casaCidade, setCasaCidade] = useState("");
 	const [salvandoCasa, setSalvandoCasa] = useState(false);
 
 	// Estado do GPS / Localização Atual do Usuário
@@ -676,9 +677,16 @@ const MapaInterativo = ({
 		if (!user.residencia) setModalCasaAberto(true);
 	};
 
+	const normalizarCidade = (txt) =>
+		(txt || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+
 	const handleBuscarCep = async (cepDigitado) => {
 		const cepLimpo = (cepDigitado || "").replace(/\D/g, "");
 		setCasaCep(cepDigitado);
+		// CEP novo invalida coordenada/cidade do anterior: nada de herdar
+		// ponto de outro endereço ao salvar.
+		setCasaCoords(null);
+		setCasaCidade("");
 
 		if (cepLimpo.length === 8) {
 			setBuscandoCep(true);
@@ -689,16 +697,22 @@ const MapaInterativo = ({
 					if (!data.erro) {
 						if (data.logradouro) setCasaEndereco(data.logradouro);
 						if (data.bairro) setCasaBairro(data.bairro);
+						if (data.localidade) setCasaCidade(data.localidade);
 
-						// ViaCEP só traz nome/bairro/cidade; a coordenada vem da
-						// busca calibrada (geocodificador externo + base local),
-						// desambiguada por bairro e cidade — nunca de match solto.
-						const termoCep = [data.logradouro, data.bairro, data.localidade]
-							.filter(Boolean)
-							.join(", ");
-						const resultadosCep = await buscarDestinosCalibrados(termoCep, listaRuas);
-						if (resultadosCep.length > 0 && resultadosCep[0].coords) {
-							setCasaCoords(resultadosCep[0].coords);
+						// CEP genérico (sem logradouro, ex.: 95890-000 Teutônia)
+						// não vira busca pelo nome da cidade: "Teutônia" casava
+						// com a Rua Teutonia de Estrela e a casa herdava a cota
+						// dela. Sem logradouro, coordenada só do endereço digitado.
+						if (data.logradouro) {
+							const termoCep = [data.logradouro, data.bairro, data.localidade]
+								.filter(Boolean)
+								.join(", ");
+							const resultadosCep = await buscarDestinosCalibrados(termoCep, listaRuas);
+							const compativel = resultadosCep.find((r) => r.coords &&
+								(!r.cidade || normalizarCidade(r.cidade) === normalizarCidade(data.localidade)));
+							if (compativel) {
+								setCasaCoords(compativel.coords);
+							}
 						}
 					}
 				}
@@ -716,27 +730,38 @@ const MapaInterativo = ({
 
 		let coordsFinais = casaCoords;
 		const enderecoCompleto = `${casaEndereco}${casaNumero ? ", " + casaNumero : ""}`;
+		// Cidade do CEP entra na busca e filtra o resultado: endereço de
+		// Teutônia não aceita coordenada de rua homônima de Lajeado/Estrela.
+		const termoBuscaCasa = casaCidade && !normalizarCidade(enderecoCompleto).includes(normalizarCidade(casaCidade))
+			? `${enderecoCompleto}, ${casaCidade}`
+			: enderecoCompleto;
+		const compativelComCidade = (r) => r?.coords &&
+			(!casaCidade || !r.cidade || normalizarCidade(r.cidade) === normalizarCidade(casaCidade));
 
 		// Se o usuário informou o número da casa (ex: 145), refinamos as coordenadas
 		// ao longo da extensão métrica calibrada da rua
 		if (casaEndereco && (casaNumero || !coordsFinais)) {
 			try {
-				const busca = await buscarDestinosCalibrados(enderecoCompleto, listaRuas);
-				if (busca && busca.length > 0 && busca[0].coords) {
-					coordsFinais = busca[0].coords;
+				const busca = await buscarDestinosCalibrados(termoBuscaCasa, listaRuas);
+				const achado = (busca || []).find(compativelComCidade);
+				if (achado) {
+					coordsFinais = achado.coords;
 				}
 			} catch (_) {}
 		}
 
 		if (!coordsFinais && casaEndereco) {
 			try {
-				const busca = await buscarDestinosCalibrados(enderecoCompleto, listaRuas);
-				if (busca && busca.length > 0) {
-					coordsFinais = busca[0].coords;
+				const busca = await buscarDestinosCalibrados(termoBuscaCasa, listaRuas);
+				const achado = (busca || []).find(compativelComCidade);
+				if (achado) {
+					coordsFinais = achado.coords;
 				}
 			} catch (_) {}
 
-			if (!coordsFinais) {
+			// Fallback local (locais/ruas de Lajeado) só sem cidade declarada
+			// ou com cidade da cobertura: fora dela, homônima não empresta ponto.
+			if (!coordsFinais && (!casaCidade || ["lajeado", "estrela"].includes(normalizarCidade(casaCidade)))) {
 				const termoNorm = casaEndereco
 					.toLowerCase()
 					.normalize("NFD")
@@ -781,10 +806,12 @@ const MapaInterativo = ({
 				casaEndereco.replace(/,\s*\d+.*$/, "").replace(/\d+/g, ""),
 			);
 
-			const ruaEncontrada = listaRuas.find((r) => {
-				const n = normalizar(r.nome || r.name || (r.tags && r.tags.name) || "");
-				return n.length > 2 && (n.includes(endLimpo) || endLimpo.includes(n));
-			});
+			const ruaEncontrada = casaCidade && !["lajeado", "estrela"].includes(normalizarCidade(casaCidade))
+				? null
+				: listaRuas.find((r) => {
+					const n = normalizar(r.nome || r.name || (r.tags && r.tags.name) || "");
+					return n.length > 2 && (n.includes(endLimpo) || endLimpo.includes(n));
+				});
 
 			if (ruaEncontrada) {
 				if (ruaEncontrada.latitude_inicio && ruaEncontrada.longitude_inicio) {
@@ -806,7 +833,8 @@ const MapaInterativo = ({
 			coordsFinais[0],
 			coordsFinais[1],
 			enderecoCompleto,
-			listaRuas
+			listaRuas,
+			casaCidade || null
 		);
 
 		try {
@@ -832,6 +860,7 @@ const MapaInterativo = ({
 				...usuario,
 				residencia: {
 					endereco: enderecoCompleto,
+					cidade: casaCidade || null,
 					bairro: casaBairro,
 					whatsapp: casaWhatsapp,
 					coords: coordsFinais,
@@ -847,6 +876,7 @@ const MapaInterativo = ({
 				...usuario,
 				residencia: {
 					endereco: enderecoCompleto,
+					cidade: casaCidade || null,
 					bairro: casaBairro,
 					whatsapp: casaWhatsapp,
 					coords: coordsFinais,
@@ -868,7 +898,8 @@ const MapaInterativo = ({
 			novasCoords[0],
 			novasCoords[1],
 			usuario.residencia?.endereco || "",
-			listaRuas
+			listaRuas,
+			usuario.residencia?.cidade || null
 		);
 
 		try {
@@ -890,7 +921,7 @@ const MapaInterativo = ({
 
 			const data = await resp.json();
 			const cotaNova =
-				data?.perfil?.cota_terreno ?? cotaEstimadaArrasto ?? usuario.residencia?.cota ?? null;
+				data?.perfil?.cota_terreno ?? cotaEstimadaArrasto ?? null;
 
 			const usuarioAtualizado = {
 				...usuario,
@@ -1344,7 +1375,7 @@ const MapaInterativo = ({
 	};
 
 	// CÁLCULO PREDITIVO DO SENTINELA (RESIDÊNCIA)
-	const margemCasa = usuario?.residencia
+	const margemCasa = usuario?.residencia && Number.isFinite(Number(usuario.residencia.cota)) && usuario.residencia.cota !== null
 		? Number((usuario.residencia.cota - nivelAtivo).toFixed(1))
 		: null;
 	const casaEmRisco = margemCasa !== null && margemCasa <= 0.0;
@@ -1497,7 +1528,7 @@ const MapaInterativo = ({
 										</p>
 										<p className="text-[11px] text-[#5d6b60]">
 											{usuario.residencia
-												? `${usuario.residencia.endereco || "Casa"} • Cota: ${usuario.residencia.cota}m`
+												? `${usuario.residencia.endereco || "Casa"} • Cota: ${usuario.residencia.cota ?? "sem dado"}${usuario.residencia.cota != null ? "m" : ""}`
 												: "Monitore a altitude do seu terreno"}
 										</p>
 									</div>
@@ -1656,6 +1687,7 @@ const MapaInterativo = ({
 										value={casaEndereco}
 										onChange={(e) => {
 											setCasaEndereco(e.target.value);
+											setCasaCoords(null);
 											buscarDestinos(e.target.value, setSugestoesCasa);
 										}}
 										className="flex-1 text-xs p-2.5 bg-[#fffdf4] border border-[#ddd3ba] rounded-xl focus:bg-white focus:border-[#04303f] outline-none transition"
@@ -1957,7 +1989,7 @@ const MapaInterativo = ({
 										<p className="text-[#17251f]">
 											Altitude do Solo:{" "}
 											<strong className="text-[#0b7a6b]">
-												{usuario.residencia.cota}m
+												{usuario.residencia.cota != null ? `${usuario.residencia.cota}m` : "sem dado"}
 											</strong>
 										</p>
 										<p className="text-[#17251f]">
@@ -1970,7 +2002,7 @@ const MapaInterativo = ({
 															? "text-[#a85b06]"
 															: "text-[#b42318]"
 												}>
-												{margemCasa > 0
+												{margemCasa === null ? "Sem cota calibrada para este endereço" : margemCasa > 0
 													? `Margem estimada ${formatarMargemFaixa(usuario.residencia.cota, nivelAtivo)}`
 													: `Submerso por ${Math.abs(margemCasa)}m`}
 											</strong>

@@ -1,4 +1,4 @@
-import { converterElevacaoDemParaRegua } from "./cotas";
+import { converterElevacaoDemParaRegua } from "./cotas.js";
 /**
  * MOTOR DE BUSCA GEOGRÁFICA INTELIGENTE DE LAJEADO E VALE DO TAQUARI
  * Modelo híbrido estilo Google Maps:
@@ -8,6 +8,11 @@ import { converterElevacaoDemParaRegua } from "./cotas";
  *    com viés restrito em Lajeado e região do Vale do Taquari)
  * 4. Nominatim OpenStreetMap (Fallback complementar com bounding-box estrita)
  */
+
+/** Cidades com malha de cotas calibrada. Fora daqui: sem dado, nunca herdado. */
+export const CIDADES_COBERTURA_COTA = ["lajeado", "estrela"];
+/** Cidades vizinhas reconhecidas na busca para não casarem com rua homônima da cobertura. */
+const CIDADES_VIZINHAS_SEM_COTA = ["Teutônia", "Colinas", "Imigrante", "Bom Retiro do Sul", "Venâncio Aires"];
 
 export const LOCAIS_OFICIAIS_LAJEADO = [
 	// --- EDUCAÇÃO (UNIVERSIDADES E ESCOLAS) ---
@@ -367,6 +372,9 @@ export function estimarCotaTerreno(lat, lon, nomeRua = "", listaRuas = [], cidad
 	if (!Number.isFinite(Number(lat)) || !Number.isFinite(Number(lon))) return null;
 
 	const cidadeNorm = cidade ? normalizarTexto(cidade) : null;
+	// Cidade declarada fora da malha calibrada (ex.: Teutônia): sem dado.
+	// Coordenada errada/herdada não pode emprestar cota de Lajeado/Estrela.
+	if (cidadeNorm && !CIDADES_COBERTURA_COTA.includes(cidadeNorm)) return null;
 	const ruasEfetivas = (Array.isArray(listaRuas) && listaRuas.length > 0
 		? listaRuas
 		: (_cacheRuasCalibradas || []))
@@ -491,18 +499,25 @@ async function buscarPhoton(termo, { cidadeDetectada = null, numPredial = null, 
 		const consulta = normalizarTexto(termo).includes(normalizarTexto(cidadeConsulta))
 			? termo
 			: `${termo}, ${cidadeConsulta}, RS`;
-		// bbox do Vale do Taquari (Lajeado/Estrela e entorno): minLon,minLat,maxLon,maxLat
-		const url = `https://photon.komoot.io/api/?q=${encodeURIComponent(
-			consulta
-		)}&bbox=-52.05,-29.55,-51.85,-29.38&lat=-29.4669&lon=-51.9611&limit=10`;
+		// bbox do Vale do Taquari (Lajeado/Estrela e entorno): minLon,minLat,maxLon,maxLat.
+		// Cidade declarada fora da cobertura (ex.: Teutônia, a leste da bbox):
+		// busca sem bbox/viés de Lajeado e só aceita resultado daquela cidade.
+		const foraDaCobertura = cidadeDetectada &&
+			!CIDADES_COBERTURA_COTA.includes(normalizarTexto(cidadeDetectada));
+		const url = foraDaCobertura
+			? `https://photon.komoot.io/api/?q=${encodeURIComponent(consulta)}&limit=10`
+			: `https://photon.komoot.io/api/?q=${encodeURIComponent(
+				consulta
+			)}&bbox=-52.05,-29.55,-51.85,-29.38&lat=-29.4669&lon=-51.9611&limit=10`;
 		const resp = await fetch(url);
 		if (!resp.ok) return [];
 
 		const json = await resp.json();
 		const features = json.features || [];
-		const cidadesAceitas = ["lajeado", "estrela", "arroio do meio", "cruzeiro do sul", "bom retiro do sul", "colinas", "imigrante", "venancio aires"];
+		const cidadesAceitas = ["lajeado", "estrela", "arroio do meio", "cruzeiro do sul", "bom retiro do sul", "colinas", "imigrante", "venancio aires", "teutonia"];
+		const tokensCidadeDetectada = cidadeDetectada ? tokensIdentidade(cidadeDetectada) : [];
 		const tokensBusca = tokensIdentidade(removerNumeroPredial(termo, numPredial))
-			.filter((t) => !["lajeado", "estrela", "arroio", "meio", "cruzeiro", "sul", "rs", "bairro"].includes(t));
+			.filter((t) => t !== "rs" && t !== "bairro" && !tokensCidadeDetectada.includes(t));
 
 		const resultados = [];
 		for (const f of features) {
@@ -811,11 +826,12 @@ export async function buscarDestinosCalibrados(termo, listaRuas = []) {
 
 	const tNorm = normalizarTexto(termo);
 	const numPredial = extrairNumeroPredial(termo);
-	// Preserva números do nome da rua ("7 de Setembro"); remove só o predial.
-	const tSemNumero = normalizarTexto(removerNumeroPredial(termo, numPredial))
-		.replace(/\b(arroio do meio|cruzeiro do sul|lajeado|estrela|rs)\b/g, "").replace(/\s+/g, " ").trim();
 	// Base de estabelecimentos cobre tambem Arroio do Meio/Cruzeiro do Sul
 	// (rotulo por malha IBGE; malha de cotas segue so Lajeado/Estrela).
+	// Cidade vizinha declarada (ex.: Teutônia) também é detectada: sem isso,
+	// "Rua X, 766, Teutônia" casava com a Rua Teutonia de Lajeado/Estrela.
+	const cidadeVizinha = CIDADES_VIZINHAS_SEM_COTA.find((c) =>
+		new RegExp(`\\b${normalizarTexto(c)}\\b`).test(tNorm));
 	const cidadeDetectada = /\bArroio do Meio\b/i.test(termo)
 		? "Arroio do Meio"
 		: /\bCruzeiro do Sul\b/i.test(termo)
@@ -824,7 +840,20 @@ export async function buscarDestinosCalibrados(termo, listaRuas = []) {
 				? "Estrela"
 				: /\bLajeado\b/i.test(termo)
 					? "Lajeado"
-					: null;
+					: cidadeVizinha || null;
+	// Preserva números do nome da rua ("7 de Setembro"); remove só o predial
+	// e a cidade detectada (última ocorrência: "Rua Teutonia, Estrela" mantém
+	// o nome da rua; remover toda cidade conhecida apagava a busca).
+	let tSemNumero = normalizarTexto(removerNumeroPredial(termo, numPredial))
+		.replace(/\brs\b/g, "").replace(/\s+/g, " ").trim();
+	if (cidadeDetectada) {
+		const fraseCidade = normalizarTexto(cidadeDetectada);
+		const idx = tSemNumero.lastIndexOf(fraseCidade);
+		if (idx >= 0) {
+			tSemNumero = `${tSemNumero.slice(0, idx)} ${tSemNumero.slice(idx + fraseCidade.length)}`
+				.replace(/\s+/g, " ").trim();
+		}
+	}
 	const tokensBusca = tokensIdentidade(tSemNumero).filter((t) => t !== "bairro");
 	// Busca de endereço = começa com tipo de via ou traz número predial.
 	// Nesse caso só vale quem confere rua (+número), nunca POI pelo nome.
@@ -960,6 +989,9 @@ export async function buscarDestinosCalibrados(termo, listaRuas = []) {
 		}
 	}
 	for (const rua of ruasParaBuscar) {
+		// Cidade declarada fora da cobertura: rua local (Lajeado/Estrela)
+		// nunca é o endereço, mesmo homônima ou sem cidade rotulada.
+		if (cidadeDetectada && !CIDADES_COBERTURA_COTA.includes(normalizarTexto(cidadeDetectada))) break;
 		if (cidadeDetectada && rua.cidade && normalizarTexto(rua.cidade) !== normalizarTexto(cidadeDetectada)) continue;
 		const tokensRua = tokensIdentidade(rua.nome || "");
 		if (!tokensRua.length || !tokensBusca.length) continue;
