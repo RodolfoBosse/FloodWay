@@ -185,6 +185,26 @@ export function larguraBarraMm(mm, maiorMm) {
 }
 
 /**
+ * Rótulos de chuva do card: precipitação do MOMENTO (current.precipitation)
+ * e total PREVISTO do dia (daily.precipitation_sum[0]) são medidas
+ * diferentes — o card nomeia as duas para não parecer contradição com a
+ * lista de 7 dias (pedido de Rodolfo em 22/12/2026: 0 mm agora x 11,8 mm
+ * no dia). Sem dado vira "sem dado", nunca zero fingido.
+ */
+export function rotulosChuvaCard({ chuvaAgoraMm, chuvaHojeMm } = {}) {
+	const fmt = (v) => {
+		const n = numero(v);
+		return n === null ? "sem dado" : `${n.toFixed(1).replace(".", ",")} mm`;
+	};
+	return {
+		rotuloAgora: "Chuva agora",
+		valorAgora: fmt(chuvaAgoraMm),
+		rotuloHoje: "Chuva hoje",
+		valorHoje: numero(chuvaHojeMm) === null ? "sem dado" : `${fmt(chuvaHojeMm)} previstos`,
+	};
+}
+
+/**
  * Direção do vento: wind_direction_10m é DE ONDE o vento vem (graus).
  * A agulha aponta para essa origem e o rótulo diz "de NE" — sem inverter.
  */

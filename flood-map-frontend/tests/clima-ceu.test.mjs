@@ -16,6 +16,7 @@ import {
 	linhasDeChuva,
 	larguraBarraMm,
 	direcaoVento,
+	rotulosChuvaCard,
 } from "../src/services/climaCeu.js";
 import { urlClimaBacia } from "../src/services/climaBacia.js";
 
@@ -193,6 +194,27 @@ teste("CSS: reduced-motion desliga a cena; sem canvas/flash no modal", () => {
 	assert.match(modal, /veredito\.texto/);
 	assert.match(modal, /carimbo/);
 	assert.match(modal, /Sem dado de clima agora/);
+});
+
+teste("rótulos de chuva do card: agora x hoje, sem confundir com 7 dias", () => {
+	// Caso real de 22/12/2026: 0 mm no momento, 11,8 mm previstos no dia.
+	assert.deepEqual(rotulosChuvaCard({ chuvaAgoraMm: 0, chuvaHojeMm: 11.8 }), {
+		rotuloAgora: "Chuva agora",
+		valorAgora: "0,0 mm",
+		rotuloHoje: "Chuva hoje",
+		valorHoje: "11,8 mm previstos",
+	});
+	// Sem dado nunca vira zero fingido, em nenhuma das duas medidas.
+	const sem = rotulosChuvaCard({ chuvaAgoraMm: null, chuvaHojeMm: undefined });
+	assert.equal(sem.valorAgora, "sem dado");
+	assert.equal(sem.valorHoje, "sem dado");
+	// Modal usa os rótulos separados e o total do dia (daily[0]).
+	const modal = readFileSync(new URL("../src/components/mobile/PrevisaoClimaModal.jsx", import.meta.url), "utf8");
+	assert.match(modal, /rotulosChuvaCard/);
+	assert.match(modal, /chuvaCard\.rotuloAgora/);
+	assert.match(modal, /chuvaCard\.rotuloHoje/);
+	assert.match(modal, /daily\.precipitation_sum\[0\]/);
+	assert.doesNotMatch(modal, /<span>Chuva<\/span>/);
 });
 
 console.log(`\n${passaram} testes do céu de instrumento passaram.`);

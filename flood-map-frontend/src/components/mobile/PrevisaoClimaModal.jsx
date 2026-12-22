@@ -7,7 +7,7 @@ import {
 import { analisarClimaBacia, resumoPonto } from '../../services/climaBacia';
 import {
   descreverCodigoClima, carimboAtualizado, vereditoClima, cenaCeu,
-  linhasDeChuva, larguraBarraMm, direcaoVento
+  linhasDeChuva, larguraBarraMm, direcaoVento, rotulosChuvaCard
 } from '../../services/climaCeu';
 
 export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosClimaBacia, nivelRioM }) {
@@ -106,6 +106,12 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
     chuvaCabeceirasMm: analiseCabeceiras.selo.mediana48h,
   });
   const vento = direcaoVento(current.wind_direction_10m);
+  // Chuva do momento x total previsto do dia: medidas diferentes, rótulos
+  // separados no card para não confundir com a lista de 7 dias.
+  const chuvaCard = rotulosChuvaCard({
+    chuvaAgoraMm: current.precipitation,
+    chuvaHojeMm: Array.isArray(daily.precipitation_sum) ? daily.precipitation_sum[0] : null,
+  });
   const maiorMm7d = Array.isArray(daily.precipitation_sum)
     ? Math.max(0, ...daily.precipitation_sum.filter((v) => typeof v === 'number'))
     : 0;
@@ -279,10 +285,13 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
               <div className="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-[#9fc6bc]/30 text-center relative z-10 text-xs">
                 <div className="bg-nc-tinta2 rounded-xl border border-[#9fc6bc]/25 py-2 px-1">
                   <div className="flex items-center justify-center gap-1 text-[#9fc6bc] mb-0.5">
-                    <CloudRain size={12} />
-                    <span>Chuva</span>
+                    <CloudRain size={12} className="shrink-0" />
+                    <span className="leading-tight">{chuvaCard.rotuloAgora}</span>
                   </div>
-                  <span className="font-semibold text-xs text-nc-branco">{typeof current.precipitation === 'number' ? `${String(current.precipitation).replace('.', ',')} mm` : 'sem dado'}</span>
+                  <span className="font-semibold text-xs text-nc-branco">{chuvaCard.valorAgora}</span>
+                  <span className="block text-[9px] leading-tight text-[#9fc6bc] mt-0.5">
+                    {chuvaCard.rotuloHoje}: {chuvaCard.valorHoje}
+                  </span>
                 </div>
                 <div className="bg-nc-tinta2 rounded-xl border border-[#9fc6bc]/25 py-2 px-1">
                   <div className="flex items-center justify-center gap-1 text-[#9fc6bc] mb-0.5">
