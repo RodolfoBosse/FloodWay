@@ -30,7 +30,8 @@
     "test:widget-pagina": "node tests/pagina-widget.test.mjs",
     "test:widget-aviso": "node tests/aviso-widget.test.mjs",
     "test:guia-alertas": "node tests/guia-alertas-oficiais.test.mjs",
-    "test:cobertura": "node tests/cota-cobertura.test.mjs"
+    "test:cobertura": "node tests/cota-cobertura.test.mjs",
+    "test:clima-ceu": "node tests/clima-ceu.test.mjs"
   },
   "dependencies": {
     "axios": "^1.6.0",

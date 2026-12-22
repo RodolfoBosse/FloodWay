@@ -56,8 +56,8 @@ export function urlClimaBacia(pontos = PONTOS_CLIMA) {
 	const lon = pontos.map((p) => p.lon).join(",");
 	return (
 		`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
-		"&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,wind_speed_10m,wind_gusts_10m,wind_direction_10m" +
-		"&hourly=temperature_2m,precipitation,precipitation_probability,weather_code" +
+		"&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,is_day,wind_speed_10m,wind_gusts_10m,wind_direction_10m" +
+		"&hourly=temperature_2m,precipitation,precipitation_probability,weather_code,is_day" +
 		"&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max" +
 		"&timezone=America%2FSao_Paulo"
 	);
