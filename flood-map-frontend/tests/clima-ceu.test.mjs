@@ -17,8 +17,10 @@ import {
 	larguraBarraMm,
 	direcaoVento,
 	rotulosChuvaCard,
+	legendaSatelite,
+	textoAtualizacaoSatelite,
 } from "../src/services/climaCeu.js";
-import { urlClimaBacia } from "../src/services/climaBacia.js";
+import { urlClimaBacia, horarioDadoBacia, analisarClimaBacia } from "../src/services/climaBacia.js";
 
 let passaram = 0;
 const teste = (nome, fn) => {
@@ -215,6 +217,49 @@ teste("rótulos de chuva do card: agora x hoje, sem confundir com 7 dias", () =>
 	assert.match(modal, /chuvaCard\.rotuloHoje/);
 	assert.match(modal, /daily\.precipitation_sum\[0\]/);
 	assert.doesNotMatch(modal, /<span>Chuva<\/span>/);
+});
+
+
+teste("cabeceiras: barra de mm, maior ponto e carimbo do dado", () => {
+	// Carimbo vem do horário real da chamada em lote; sem ponto, null.
+	assert.equal(horarioDadoBacia({ lajeado: { current: { time: "2026-12-22T10:15" } } }), "2026-12-22T10:15");
+	assert.equal(horarioDadoBacia(null), null);
+	assert.equal(horarioDadoBacia({ lajeado: null }), null);
+	// Maior ponto do selo é o das sub-bacias com mais mm hoje+amanhã.
+	const dados = {};
+	for (const id of ["santa-tereza", "guapore", "serafina-correa", "arvorezinha"]) {
+		dados[id] = { daily: { precipitation_sum: [1, 1, 0, 0, 0, 0, 0] } };
+	}
+	dados["guapore"] = { daily: { precipitation_sum: [20, 25, 0, 0, 0, 0, 0] } };
+	const analise = analisarClimaBacia(dados);
+	assert.equal(analise.selo.maior.id, "guapore");
+	assert.equal(analise.selo.maior.prox48h, 45);
+	// Barra proporcional na mesma escala; sem dado, sem barra.
+	assert.equal(larguraBarraMm(45, 45), 100);
+	assert.equal(larguraBarraMm(null, 45), null);
+	const modal = readFileSync(new URL("../src/components/mobile/PrevisaoClimaModal.jsx", import.meta.url), "utf8");
+	assert.match(modal, /maiorMmCabeceiras/);
+	assert.match(modal, /maior rio acima/);
+	assert.match(modal, /carimboCabeceiras/);
+	assert.match(modal, /horarioDadoBacia\(dadosClimaBacia\)/);
+});
+
+teste("satélite: legenda por camada, carimbo honesto e estado sem imagem", () => {
+	assert.match(legendaSatelite("EXTENT3"), /raios detectados/);
+	assert.match(legendaSatelite("EXTENT3"), /tempestade ativa/);
+	assert.match(legendaSatelite("GEOCOLOR"), /Nuvens/);
+	assert.notEqual(legendaSatelite("EXTENT3"), legendaSatelite("GEOCOLOR"));
+	// Nunca finge imagem "de agora": cadência da fonte + hora do aparelho.
+	const texto = textoAtualizacaoSatelite(new Date(2026, 11, 22, 10, 5));
+	assert.match(texto, /mais recente da NOAA/);
+	assert.match(texto, /carregada neste aparelho às 10:05/);
+	assert.doesNotMatch(textoAtualizacaoSatelite(null), /carregada/);
+	const modal = readFileSync(new URL("../src/components/mobile/PrevisaoClimaModal.jsx", import.meta.url), "utf8");
+	assert.match(modal, /Sem imagem do satélite agora/);
+	assert.match(modal, /Tentar de novo/);
+	assert.match(modal, /onError=/);
+	assert.match(modal, /legendaSatelite\(camadaSatelite\)/);
+	assert.match(modal, /textoAtualizacaoSatelite\(sateliteEstado\.carregadaEm\)/);
 });
 
 console.log(`\n${passaram} testes do céu de instrumento passaram.`);

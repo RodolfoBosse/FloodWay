@@ -215,3 +215,29 @@ export function direcaoVento(graus) {
 	const dirs = ["N", "NE", "L", "SE", "S", "SO", "O", "NO"];
 	return { rotulo: dirs[Math.round(normalizado / 45) % 8], grausAgulha: normalizado };
 }
+
+/**
+ * Legenda de uma linha por camada do satélite GOES-19: o que olhar e o
+ * que significa para o Vale do Taquari. Sem promessa além da imagem.
+ */
+export function legendaSatelite(camada) {
+	if (camada === "GEOCOLOR") {
+		return "Nuvens como o olho veria do espaço: branco denso sobre o Vale do Taquari indica nuvem alta de tempestade.";
+	}
+	return "Pontos coloridos são raios detectados pelo satélite: concentração sobre o Vale do Taquari indica tempestade ativa.";
+}
+
+/**
+ * Texto honesto de atualização da imagem do satélite: a NOAA serve
+ * "latest.jpg" sem expor o horário da captura nesta URL, então a tela
+ * declara a cadência da fonte e a hora em que ESTE aparelho carregou —
+ * nunca finge que a imagem é "de agora".
+ */
+export function textoAtualizacaoSatelite(carregadaEm) {
+	const base = "Imagem mais recente da NOAA, atualizada a cada ~10 min";
+	const d = carregadaEm instanceof Date ? carregadaEm : null;
+	if (!d || Number.isNaN(d.getTime())) return `${base}.`;
+	const hh = String(d.getHours()).padStart(2, "0");
+	const mm = String(d.getMinutes()).padStart(2, "0");
+	return `${base} · carregada neste aparelho às ${hh}:${mm}.`;
+}

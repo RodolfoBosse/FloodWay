@@ -159,3 +159,18 @@ export function analisarClimaBacia(dadosPorId) {
 	const nasce = secoes.find((s) => s.id === "nasce")?.pontos ?? [];
 	return { secoes, selo: seloChuvaRioAcima(nasce) };
 }
+
+/**
+ * Horário real do dado da bacia (current.time de um ponto com resposta),
+ * para o carimbo "atualizado às HH:MM" da aba Cabeceiras — o mesmo
+ * horário da chamada em lote. Sem nenhum ponto válido, null (a tela não
+ * inventa carimbo).
+ */
+export function horarioDadoBacia(dadosPorId) {
+	if (!dadosPorId || typeof dadosPorId !== "object") return null;
+	for (const ponto of PONTOS_CLIMA) {
+		const tempo = dadosPorId[ponto.id]?.current?.time;
+		if (typeof tempo === "string" && /T\d{2}:\d{2}/.test(tempo)) return tempo;
+	}
+	return null;
+}

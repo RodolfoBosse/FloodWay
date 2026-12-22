@@ -4,16 +4,20 @@ import {
   X, Clock, Waves, Radio, ExternalLink, Compass, ShieldAlert,
   Moon, CloudSun, CloudMoon, CloudFog, CloudDrizzle, Snowflake, IconeClimaNeutro
 } from '../icons';
-import { analisarClimaBacia, resumoPonto } from '../../services/climaBacia';
+import { analisarClimaBacia, resumoPonto, horarioDadoBacia } from '../../services/climaBacia';
 import {
   descreverCodigoClima, carimboAtualizado, vereditoClima, cenaCeu,
-  linhasDeChuva, larguraBarraMm, direcaoVento, rotulosChuvaCard
+  linhasDeChuva, larguraBarraMm, direcaoVento, rotulosChuvaCard,
+  legendaSatelite, textoAtualizacaoSatelite
 } from '../../services/climaCeu';
 
 export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosClimaBacia, nivelRioM }) {
   const [abaAtiva, setAbaAtiva] = useState('geral'); // 'geral' | 'cabeceiras' | 'satelite'
   const [camadaSatelite, setCamadaSatelite] = useState('EXTENT3'); // 'EXTENT3' (Raios GLM) | 'GEOCOLOR'
   const [alertasInmet, setAlertasInmet] = useState([]);
+  // Satélite: carregando | ok | erro, com hora real do carregamento.
+  const [sateliteEstado, setSateliteEstado] = useState({ status: 'carregando', carregadaEm: null });
+  const [sateliteTentativa, setSateliteTentativa] = useState(0);
 
   // Busca alertas oficiais do INMET para o RS ao abrir o modal
   useEffect(() => {
@@ -88,6 +92,13 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
     muita: { cor: 'bg-[#f9e2dc] border-[#e8a598] text-nc-inundacao', badge: 'bg-nc-inundacao text-nc-branco' },
   }[analiseCabeceiras.selo.chave];
   const fmtMm = (v) => (v === null || v === undefined ? 'sem dado' : `${v.toFixed(1).replace('.', ',')} mm`);
+  // Barra de mm comparável entre as duas seções (mesma escala) e carimbo
+  // do dado da bacia, igual ao da aba Hoje.
+  const maiorMmCabeceiras = Math.max(0, ...analiseCabeceiras.secoes.flatMap((secao) =>
+    secao.pontos.map((pt) => (typeof pt.prox48h === 'number' ? pt.prox48h : 0))));
+  const maiorPontoId = analiseCabeceiras.selo.maior && analiseCabeceiras.selo.maior.prox48h > 0
+    ? analiseCabeceiras.selo.maior.id : null;
+  const carimboCabeceiras = carimboAtualizado(horarioDadoBacia(dadosClimaBacia));
 
   // Céu de instrumento + veredito (lógica pura em services/climaCeu.js).
   const temDadoAtual = typeof current.temperature_2m === 'number' || typeof current.weather_code === 'number';
@@ -143,9 +154,14 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
     }
   };
 
-  const sateliteUrl = camadaSatelite === 'EXTENT3'
+  const sateliteUrlBase = camadaSatelite === 'EXTENT3'
     ? 'https://cdn.star.nesdis.noaa.gov/GOES19/GLM/SECTOR/ssa/EXTENT3/latest.jpg'
     : 'https://cdn.star.nesdis.noaa.gov/GOES19/ABI/SECTOR/ssa/GEOCOLOR/latest.jpg';
+  const sateliteUrl = sateliteTentativa > 0 ? `${sateliteUrlBase}?tentativa=${sateliteTentativa}` : sateliteUrlBase;
+  const trocarCamadaSatelite = (camada) => {
+    setCamadaSatelite(camada);
+    setSateliteEstado({ status: 'carregando', carregadaEm: null });
+  };
 
   return (
     <div style={{ zIndex: 3500 }} className="fixed inset-0 bg-nc-tinta/70 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-in fade-in duration-200">
@@ -424,6 +440,9 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
               <p className="text-[11px] leading-relaxed opacity-90 tabular-nums">
                 {analiseCabeceiras.selo.desc}
               </p>
+              {carimboCabeceiras && (
+                <p className="text-[10px] font-semibold opacity-80 mt-1">{carimboCabeceiras}</p>
+              )}
             </div>
 
             {analiseCabeceiras.secoes.map((secao) => (
@@ -437,19 +456,33 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
                   <span className="w-14 text-right">7 dias</span>
                 </div>
                 <ul className="divide-y divide-nc-filete/70">
-                  {secao.pontos.map((pt) => (
-                    <li key={pt.id} className="flex items-baseline gap-1 py-2">
-                      <span className="flex-1 min-w-0">
-                        <span className="block text-xs font-bold text-nc-tinta leading-tight">{pt.nome}</span>
-                        <span className="block text-[10px] text-nc-sec leading-tight">{pt.rio}</span>
-                      </span>
-                      <span className="w-14 text-right text-[11px] text-nc-sec tabular-nums">{fmtMm(pt.hoje)}</span>
-                      <span className={`w-[4.5rem] text-right text-xs font-bold tabular-nums ${pt.prox48h !== null && pt.prox48h >= 40 ? 'text-nc-atencao' : 'text-nc-tinta'}`}>
-                        {fmtMm(pt.prox48h)}
-                      </span>
-                      <span className="w-14 text-right text-[11px] text-nc-rio tabular-nums">{fmtMm(pt.total7d)}</span>
+                  {secao.pontos.map((pt) => {
+                    const largura = larguraBarraMm(pt.prox48h, maiorMmCabeceiras);
+                    const ehMaior = pt.id === maiorPontoId;
+                    return (
+                    <li key={pt.id} className={`py-2 ${ehMaior ? 'bg-[#f7ead2]/60 -mx-2 px-2 rounded-lg border-l-[3px] border-nc-latao' : ''}`}>
+                      <div className="flex items-baseline gap-1">
+                        <span className="flex-1 min-w-0">
+                          <span className="block text-xs font-bold text-nc-tinta leading-tight">
+                            {pt.nome}
+                            {ehMaior && <span className="block min-[360px]:inline min-[360px]:ml-1.5 text-[9px] font-extrabold uppercase tracking-wide text-nc-atencao whitespace-nowrap">maior rio acima</span>}
+                          </span>
+                          <span className="block text-[10px] text-nc-sec leading-tight">{pt.rio}</span>
+                        </span>
+                        <span className="w-14 text-right text-[11px] text-nc-sec tabular-nums">{fmtMm(pt.hoje)}</span>
+                        <span className={`w-[4.5rem] text-right text-xs font-bold tabular-nums ${pt.prox48h !== null && pt.prox48h >= 40 ? 'text-nc-atencao' : 'text-nc-tinta'}`}>
+                          {fmtMm(pt.prox48h)}
+                        </span>
+                        <span className="w-14 text-right text-[11px] text-nc-rio tabular-nums">{fmtMm(pt.total7d)}</span>
+                      </div>
+                      {largura !== null && (
+                        <div className={`nc-barra-mm mt-1.5 ${pt.prox48h >= 40 ? 'alta' : ''}`} aria-hidden="true">
+                          <span style={{ width: `${largura}%` }} />
+                        </div>
+                      )}
                     </li>
-                  ))}
+                    );
+                  })}
                 </ul>
               </section>
             ))}
@@ -473,14 +506,14 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
               <div className="flex gap-1 bg-nc-papel p-0.5 rounded-lg text-[10px] font-semibold">
                 <button
                   type="button"
-                  onClick={() => setCamadaSatelite('EXTENT3')}
+                  onClick={() => trocarCamadaSatelite('EXTENT3')}
                   className={`px-2 py-1 rounded-md transition ${camadaSatelite === 'EXTENT3' ? 'bg-nc-branco text-nc-tinta shadow-xs' : 'text-nc-sec'}`}
                 >
                   Raios (GLM)
                 </button>
                 <button
                   type="button"
-                  onClick={() => setCamadaSatelite('GEOCOLOR')}
+                  onClick={() => trocarCamadaSatelite('GEOCOLOR')}
                   className={`px-2 py-1 rounded-md transition ${camadaSatelite === 'GEOCOLOR' ? 'bg-nc-branco text-nc-tinta shadow-xs' : 'text-nc-sec'}`}
                 >
                   Nuvens (GeoColor)
@@ -488,15 +521,53 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
               </div>
             </div>
 
+            <p className="text-[11px] leading-relaxed text-nc-texto border-l-[3px] border-nc-latao pl-3">
+              {legendaSatelite(camadaSatelite)}
+            </p>
+
             <div className="rounded-2xl overflow-hidden border border-nc-filete bg-nc-tinta relative">
-              <img
-                src={sateliteUrl}
-                alt="Satélite GOES-19 América do Sul"
-                className="w-full h-56 object-contain bg-[#04303f]"
-                loading="lazy"
-              />
-              <div className="p-2 bg-nc-tinta/90 text-[10px] text-nc-filete flex justify-between items-center">
-                <span>Fonte direta: NOAA / NESDIS STAR (Setor Sul)</span>
+              {sateliteEstado.status === 'erro' ? (
+                <div className="w-full h-56 bg-[#04303f] flex flex-col items-center justify-center gap-2 px-6 text-center">
+                  <p className="text-sm font-bold text-nc-branco">Sem imagem do satélite agora</p>
+                  <p className="text-[11px] text-[#9fc6bc] leading-relaxed">
+                    A fonte da NOAA não respondeu. Isso não diz nada sobre o tempo — é só a imagem que faltou.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSateliteEstado({ status: 'carregando', carregadaEm: null });
+                      setSateliteTentativa((n) => n + 1);
+                    }}
+                    className="mt-1 px-3 py-2 bg-nc-lima text-nc-tinta border border-nc-tinta text-xs font-bold rounded-xl"
+                  >
+                    Tentar de novo
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <img
+                    key={sateliteUrl}
+                    src={sateliteUrl}
+                    alt={camadaSatelite === 'EXTENT3' ? 'Satélite GOES-19: raios detectados na América do Sul' : 'Satélite GOES-19: nuvens na América do Sul'}
+                    className="w-full h-56 object-contain bg-[#04303f]"
+                    loading="lazy"
+                    onLoad={() => setSateliteEstado({ status: 'ok', carregadaEm: new Date() })}
+                    onError={() => setSateliteEstado({ status: 'erro', carregadaEm: null })}
+                  />
+                  {sateliteEstado.status === 'carregando' && (
+                    <p className="absolute inset-x-0 top-3 text-center text-[11px] font-semibold text-[#9fc6bc]">
+                      Carregando imagem do satélite…
+                    </p>
+                  )}
+                </>
+              )}
+              <div className="p-2 bg-nc-tinta/90 text-[10px] text-nc-filete flex justify-between items-center gap-2">
+                <span>
+                  Fonte direta: NOAA / NESDIS STAR (Setor Sul)
+                  {sateliteEstado.status === 'ok' && (
+                    <span className="block text-[#9fc6bc]">{textoAtualizacaoSatelite(sateliteEstado.carregadaEm)}</span>
+                  )}
+                </span>
                 <a
                   href="https://www.star.nesdis.noaa.gov/goes/sector.php?sat=G19&sector=ssa"
                   target="_blank"
