@@ -459,3 +459,52 @@ export const Gauge = base(
     <circle cx="12" cy="14.5" r="1.4" fill="currentColor" stroke="none" />
   </>
 );
+
+/* Céu de instrumento (22/12/2026): dia/noite e condições que faltavam,
+   mesmo sistema de traço. Neutro = sem dado, nunca chuva fingida. */
+export const IconeLua = base(
+  <path d="M19.5 14.5A8.5 8.5 0 1 1 9.5 4.5a7 7 0 0 0 10 10Z" />
+);
+export const IconeNuvemSol = base(
+  <>
+    <circle cx="8" cy="7.5" r="3" />
+    <path d="M8 2.5v1.4M3 7.5h1.4M4.5 4l1 1M11.5 4l-1 1" />
+    <path d="M9.5 20a3.8 3.8 0 1 1 .7-7.5A4.6 4.6 0 0 1 19.4 14 3.2 3.2 0 0 1 18.6 20Z" />
+  </>
+);
+export const IconeNuvemLua = base(
+  <>
+    <path d="M16.5 9.5A5 5 0 1 1 10.5 3.8a4.2 4.2 0 0 0 6 5.7Z" />
+    <path d="M8.5 20.5a3.8 3.8 0 1 1 .7-7.5A4.6 4.6 0 0 1 18.4 14.5a3.2 3.2 0 0 1-.8 6Z" />
+  </>
+);
+export const IconeNevoeiro = base(
+  <>
+    <path d="M7 14.5a4.3 4.3 0 1 1 .8-8.5A5.2 5.2 0 0 1 17.9 8 3.6 3.6 0 0 1 17 14.5Z" />
+    <path d="M5 17.8h14M7.5 21h9" />
+  </>
+);
+export const IconeGaroa = base(
+  <>
+    <path d="M7 14.5a4.3 4.3 0 1 1 .8-8.5A5.2 5.2 0 0 1 17.9 8 3.6 3.6 0 0 1 17 14.5Z" />
+    <path d="M8.5 18h.1M12.5 18h.1M16.5 18h.1M10.5 21h.1M14.5 21h.1" strokeWidth="2.8" />
+  </>
+);
+export const IconeNeve = base(
+  <>
+    <path d="M7 13.5a4.3 4.3 0 1 1 .8-8.5A5.2 5.2 0 0 1 17.9 7 3.6 3.6 0 0 1 17 13.5Z" />
+    <path d="M8.5 17.5v3M7.2 18.2l2.6 1.6M9.8 18.2l-2.6 1.6M15.5 17.5v3M14.2 18.2l2.6 1.6M16.8 18.2l-2.6 1.6" />
+  </>
+);
+export const IconeClimaNeutro = base(
+  <>
+    <circle cx="12" cy="12" r="8.4" strokeDasharray="3.5 3" />
+    <path d="M8.5 12h7" />
+  </>
+);
+export const Moon = IconeLua;
+export const CloudSun = IconeNuvemSol;
+export const CloudMoon = IconeNuvemLua;
+export const CloudFog = IconeNevoeiro;
+export const CloudDrizzle = IconeGaroa;
+export const Snowflake = IconeNeve;

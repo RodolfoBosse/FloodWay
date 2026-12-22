@@ -1,11 +1,16 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   CloudRain, Sun, Cloud, CloudLightning, Wind, Droplets, Calendar,
-  X, AlertTriangle, Clock, Waves, Radio, ExternalLink, Compass, ShieldAlert
+  X, Clock, Waves, Radio, ExternalLink, Compass, ShieldAlert,
+  Moon, CloudSun, CloudMoon, CloudFog, CloudDrizzle, Snowflake, IconeClimaNeutro
 } from '../icons';
-import { analisarClimaBacia } from '../../services/climaBacia';
+import { analisarClimaBacia, resumoPonto } from '../../services/climaBacia';
+import {
+  descreverCodigoClima, carimboAtualizado, vereditoClima, cenaCeu,
+  linhasDeChuva, larguraBarraMm, direcaoVento
+} from '../../services/climaCeu';
 
-export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosClimaBacia }) {
+export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosClimaBacia, nivelRioM }) {
   const [abaAtiva, setAbaAtiva] = useState('geral'); // 'geral' | 'cabeceiras' | 'satelite'
   const [camadaSatelite, setCamadaSatelite] = useState('EXTENT3'); // 'EXTENT3' (Raios GLM) | 'GEOCOLOR'
   const [alertasInmet, setAlertasInmet] = useState([]);
@@ -58,9 +63,10 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
           time: hourly.time[i],
           horaLabel: hourly.time[i].slice(11, 16),
           temp: hourly.temperature_2m?.[i],
-          chuva: hourly.precipitation?.[i] ?? 0,
-          prob: hourly.precipitation_probability?.[i] ?? 0,
-          code: hourly.weather_code?.[i] ?? 3,
+          chuva: hourly.precipitation?.[i] ?? null,
+          prob: hourly.precipitation_probability?.[i] ?? null,
+          code: hourly.weather_code?.[i] ?? null,
+          isDay: hourly.is_day?.[i] ?? null,
         });
         if (lista.length >= 24) break;
       }
@@ -83,32 +89,40 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
   }[analiseCabeceiras.selo.chave];
   const fmtMm = (v) => (v === null || v === undefined ? 'sem dado' : `${v.toFixed(1).replace('.', ',')} mm`);
 
+  // Céu de instrumento + veredito (lógica pura em services/climaCeu.js).
+  const temDadoAtual = typeof current.temperature_2m === 'number' || typeof current.weather_code === 'number';
+  const descricaoAtual = descreverCodigoClima(current.weather_code, current.is_day);
+  const carimbo = carimboAtualizado(current.time);
+  const cena = cenaCeu({
+    codigo: current.weather_code,
+    isDay: current.is_day,
+    precipitacaoMm: current.precipitation,
+    ventoKmh: current.wind_speed_10m,
+    nivelRioM,
+    alertaInmetAtivo: alertasInmet.length > 0,
+  });
+  const veredito = vereditoClima({
+    chuvaLocalMm: resumoPonto(dadosClima).prox48h,
+    chuvaCabeceirasMm: analiseCabeceiras.selo.mediana48h,
+  });
+  const vento = direcaoVento(current.wind_direction_10m);
+  const maiorMm7d = Array.isArray(daily.precipitation_sum)
+    ? Math.max(0, ...daily.precipitation_sum.filter((v) => typeof v === 'number'))
+    : 0;
+
   if (!isOpen) return null;
 
-  const getWeatherIcon = (code, size = 20) => {
-    if (code === 0) return <Sun size={size} className="text-nc-atencao" />;
-    if (code === 1 || code === 2) return <Cloud size={size} className="text-nc-atencao" />;
-    if (code === 3) return <Cloud size={size} className="text-nc-sec" />;
-    if ([51, 53, 55, 61, 63, 65, 80, 81, 82].includes(code)) return <CloudRain size={size} className="text-nc-rio" />;
-    if ([95, 96, 99].includes(code)) return <CloudLightning size={size} className="text-nc-rio" />;
-    return <CloudRain size={size} className="text-nc-rio" />;
+  const ICONES_CLIMA = {
+    sol: Sun, lua: Moon, 'nuvem-sol': CloudSun, 'nuvem-lua': CloudMoon,
+    nuvem: Cloud, nevoeiro: CloudFog, garoa: CloudDrizzle, chuva: CloudRain,
+    neve: Snowflake, tempestade: CloudLightning, neutro: IconeClimaNeutro,
   };
-
-  const getWeatherDescription = (code) => {
-    if (code === 0) return 'Céu limpo';
-    if (code === 1 || code === 2) return 'Parcialmente nublado';
-    if (code === 3) return 'Nublado';
-    if ([51, 53, 55].includes(code)) return 'Garoa leve';
-    if ([61, 63, 65].includes(code)) return 'Chuva';
-    if ([80, 81, 82].includes(code)) return 'Pancadas de chuva';
-    if ([95, 96, 99].includes(code)) return 'Tempestade com trovoadas';
-    return 'Chuvoso';
-  };
-
-  const getWindDirection = (deg) => {
-    if (deg === undefined || deg === null) return '';
-    const dirs = ['N', 'NE', 'L', 'SE', 'S', 'SO', 'O', 'NO'];
-    return dirs[Math.round(deg / 45) % 8];
+  const getWeatherIcon = (code, size = 20, isDay = 'dia') => {
+    const desc = descreverCodigoClima(code, isDay);
+    const Icone = ICONES_CLIMA[desc.icone] || IconeClimaNeutro;
+    const cor = desc.icone === 'sol' || desc.icone === 'nuvem-sol' ? 'text-nc-atencao'
+      : desc.precipitante ? 'text-nc-rio' : 'text-nc-sec';
+    return <Icone size={size} className={cor} />;
   };
 
   const formatDayName = (dateStr) => {
@@ -146,6 +160,11 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
             <X className="w-4 h-4" />
           </button>
         </div>
+
+        {/* Veredito ligado à cota: chuva local x cabeceiras, sem promessa */}
+        <p className="mt-3 text-[13px] leading-relaxed font-semibold text-nc-tinta border-l-[3px] border-nc-latao pl-3">
+          {veredito.texto}
+        </p>
 
         {/* Abas Internas */}
         <div className="grid grid-cols-3 gap-1.5 bg-nc-papel border border-nc-filete p-1 rounded-xl mt-3">
@@ -202,27 +221,57 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
         {abaAtiva === 'geral' && (
           <div className="animate-in fade-in duration-200">
             {/* Card Atual em Destaque */}
-            <div className="mt-3 p-5 rounded-2xl bg-nc-tinta text-nc-branco border-[1.5px] border-nc-tinta shadow-[4px_4px_0_rgba(11,122,107,.8)] relative overflow-hidden">
+            <div className={`nc-ceu nc-ceu--${cena.tema}${cena.animacao ? ` nc-ceu--anim-${cena.animacao}` : ''} mt-3 p-5 rounded-2xl text-nc-branco border-[1.5px] border-nc-tinta shadow-[4px_4px_0_rgba(11,122,107,.8)] relative overflow-hidden`}>
+              {/* Cena do céu (decorativa): só o card muda de material */}
+              <div className="nc-ceu-cena" aria-hidden="true">
+                {(cena.tema === 'limpo-dia' || cena.tema === 'noite') && <span className="nc-ceu-disco" />}
+                {['nublado', 'nevoeiro', 'noite', 'chuva', 'tempestade'].includes(cena.tema) && (
+                  <>
+                    <span className="nc-ceu-nuvem n1" />
+                    <span className="nc-ceu-nuvem n2" />
+                    <span className="nc-ceu-nuvem n3" />
+                  </>
+                )}
+                {cena.animacao === 'chuva' && Array.from({ length: linhasDeChuva(cena.intensidadeChuva) }).map((_, i) => (
+                  <span
+                    key={i}
+                    className="nc-ceu-gota"
+                    style={{ left: `${(i * 37) % 100}%`, animationDelay: `${-(i % 9) * 0.13}s`, opacity: 0.55 + ((i * 29) % 45) / 100 }}
+                  />
+                ))}
+                {cena.animacao === 'fluxo' && (
+                  <>
+                    <span className="nc-ceu-fluxo f1" />
+                    <span className="nc-ceu-fluxo f2" />
+                    <span className="nc-ceu-fluxo f3" />
+                  </>
+                )}
+              </div>
               <div className="flex justify-between items-start relative z-10">
                 <div>
                   <span className="text-xs font-bold text-nc-lima block mb-1">
-                    Temperatura prevista agora em Lajeado
+                    {temDadoAtual ? 'Temperatura prevista agora em Lajeado' : 'Clima em Lajeado'}
                   </span>
                   <div className="flex items-baseline gap-2">
                     <span className="text-6xl font-extrabold tracking-[-0.04em] tabular-nums">
-                      {current.temperature_2m !== undefined ? `${Math.round(current.temperature_2m)}°` : '—'}
+                      {typeof current.temperature_2m === 'number' ? `${Math.round(current.temperature_2m)}°` : '—°'}
                     </span>
-                    <span className="text-xs text-[#9fc6bc] font-semibold">
-                      {current.apparent_temperature !== undefined ? `Sensação ${Math.round(current.apparent_temperature)}°` : 'sem leitura de clima agora'}
-                    </span>
+                    {typeof current.apparent_temperature === 'number' && (
+                      <span className="text-xs text-[#9fc6bc] font-semibold">
+                        Sensação {Math.round(current.apparent_temperature)}°
+                      </span>
+                    )}
                   </div>
                   <p className="text-xs text-nc-filete font-medium mt-1">
-                    {current.weather_code !== undefined ? getWeatherDescription(current.weather_code) : 'Previsão indisponível no momento'}
+                    {temDadoAtual ? descricaoAtual.rotulo : 'Sem dado de clima agora — a previsão não respondeu.'}
                   </p>
+                  {carimbo && (
+                    <p className="text-[11px] text-[#9fc6bc] font-medium mt-0.5">{carimbo}</p>
+                  )}
                 </div>
 
                 <div className="p-3 bg-nc-tinta2 rounded-2xl border border-[#9fc6bc]/40">
-                  {getWeatherIcon(current.weather_code, 28)}
+                  {getWeatherIcon(current.weather_code, 28, current.is_day)}
                 </div>
               </div>
 
@@ -230,18 +279,26 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
               <div className="grid grid-cols-3 gap-2 mt-4 pt-3 border-t border-[#9fc6bc]/30 text-center relative z-10 text-xs">
                 <div className="bg-nc-tinta2 rounded-xl border border-[#9fc6bc]/25 py-2 px-1">
                   <div className="flex items-center justify-center gap-1 text-[#9fc6bc] mb-0.5">
-                    <Droplets size={12} />
+                    <CloudRain size={12} />
                     <span>Chuva</span>
                   </div>
-                  <span className="font-semibold text-xs text-nc-branco">{current.precipitation !== undefined ? `${current.precipitation} mm` : '—'}</span>
+                  <span className="font-semibold text-xs text-nc-branco">{typeof current.precipitation === 'number' ? `${String(current.precipitation).replace('.', ',')} mm` : 'sem dado'}</span>
                 </div>
                 <div className="bg-nc-tinta2 rounded-xl border border-[#9fc6bc]/25 py-2 px-1">
                   <div className="flex items-center justify-center gap-1 text-[#9fc6bc] mb-0.5">
                     <Wind size={12} />
-                    <span>Vento {getWindDirection(current.wind_direction_10m)}</span>
+                    <span>Vento{vento ? ` de ${vento.rotulo}` : ''}</span>
+                    {vento && (
+                      <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true" className="shrink-0">
+                        <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="1.5" opacity="0.5" />
+                        <g transform={`rotate(${vento.grausAgulha} 12 12)`}>
+                          <path d="M12 3.5 L15 13 L12 11 L9 13 Z" fill="currentColor" />
+                        </g>
+                      </svg>
+                    )}
                   </div>
                   <span className="font-semibold text-xs text-nc-branco">
-                    {current.wind_speed_10m !== undefined ? `${Math.round(current.wind_speed_10m)} km/h` : '—'}
+                    {typeof current.wind_speed_10m === 'number' ? `${Math.round(current.wind_speed_10m)} km/h` : 'sem dado'}
                   </span>
                   {current.wind_gusts_10m > 0 && (
                     <span className="block text-[9px] text-[#9fc6bc]">
@@ -251,10 +308,10 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
                 </div>
                 <div className="bg-nc-tinta2 rounded-xl border border-[#9fc6bc]/25 py-2 px-1">
                   <div className="flex items-center justify-center gap-1 text-[#9fc6bc] mb-0.5">
-                    <CloudRain size={12} />
+                    <Droplets size={12} />
                     <span>Umidade</span>
                   </div>
-                  <span className="font-semibold text-xs text-nc-branco">{current.relative_humidity_2m !== undefined ? `${current.relative_humidity_2m}%` : '—'}</span>
+                  <span className="font-semibold text-xs text-nc-branco">{typeof current.relative_humidity_2m === 'number' ? `${current.relative_humidity_2m}%` : 'sem dado'}</span>
                 </div>
               </div>
             </div>
@@ -273,12 +330,14 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
                       className="snap-start shrink-0 w-16 bg-nc-papel border border-nc-filete/80 rounded-xl py-2 px-1.5 flex flex-col items-center text-center"
                     >
                       <span className="text-[10px] font-semibold text-nc-sec">{h.horaLabel}</span>
-                      <div className="my-1">{getWeatherIcon(h.code, 18)}</div>
+                      <div className="my-1">{getWeatherIcon(h.code, 18, h.isDay)}</div>
                       <span className="text-xs font-bold text-nc-tinta tabular-nums">
-                        {h.temp !== undefined ? Math.round(h.temp) : '--'}°
+                        {typeof h.temp === 'number' ? `${Math.round(h.temp)}°` : 'sem dado'}
                       </span>
                       <span className={`text-[9px] font-semibold mt-0.5 ${h.chuva > 0 ? 'text-nc-rio' : 'text-nc-sec'}`}>
-                        {h.chuva > 0 ? `${h.chuva.toFixed(1)}mm` : `${h.prob}%`}
+                        {typeof h.chuva === 'number' && h.chuva > 0
+                          ? `${h.chuva.toFixed(1).replace('.', ',')} mm`
+                          : typeof h.prob === 'number' ? `${h.prob}%` : 'sem dado'}
                       </span>
                     </div>
                   ))}
@@ -295,34 +354,42 @@ export default function PrevisaoClimaModal({ isOpen, onClose, dadosClima, dadosC
 
               <div className="space-y-1.5 divide-y divide-nc-papel">
                 {daily.time && daily.time.map((dia, idx) => {
-                  const chuvaDia = daily.precipitation_sum?.[idx] || 0;
-                  const chuvaAlta = chuvaDia >= 30;
+                  const chuvaDia = typeof daily.precipitation_sum?.[idx] === 'number' ? daily.precipitation_sum[idx] : null;
+                  const chuvaAlta = chuvaDia !== null && chuvaDia >= 30;
+                  const largura = larguraBarraMm(chuvaDia, maiorMm7d);
+                  const prob = daily.precipitation_probability_max?.[idx];
+                  const tMax = daily.temperature_2m_max?.[idx];
+                  const tMin = daily.temperature_2m_min?.[idx];
                   return (
-                    <div key={dia} className={`pt-2 pb-1 flex items-center justify-between text-xs ${chuvaAlta ? 'bg-[#f7ead2]/60 px-2 rounded-lg' : ''}`}>
-                      <div className="w-24 font-semibold text-nc-texto capitalize text-[11px]">
-                        {formatDayName(dia)}
+                    <div key={dia} className={`pt-2 pb-1.5 text-xs ${chuvaAlta ? 'bg-[#f7ead2]/60 px-2 rounded-lg' : ''}`}>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="w-24 shrink-0 font-semibold text-nc-texto capitalize text-[11px]">
+                          {formatDayName(dia)}
+                        </div>
+                        <div className="flex items-center gap-1.5 text-nc-sec min-w-[52px]">
+                          {getWeatherIcon(daily.weather_code?.[idx], 16)}
+                          <span className="text-[10px] text-nc-rio font-bold">
+                            {typeof prob === 'number' ? `${prob}%` : 'sem dado'}
+                          </span>
+                        </div>
+                        <div className={`text-[11px] w-20 shrink-0 text-right font-medium tabular-nums ${chuvaAlta ? 'text-nc-atencao font-bold' : 'text-nc-sec'}`}>
+                          {chuvaDia === null ? 'sem dado' : chuvaDia > 0 ? `${chuvaDia.toFixed(1).replace('.', ',')} mm` : 'Sem chuva'}
+                        </div>
+                        <div className="flex items-center gap-1 font-mono text-[11px] min-w-[58px] justify-end tabular-nums">
+                          <span className="text-nc-inundacao font-bold">
+                            {typeof tMax === 'number' ? `${Math.round(tMax)}°` : '—'}
+                          </span>
+                          <span className="text-nc-sec">/</span>
+                          <span className="text-nc-rio font-bold">
+                            {typeof tMin === 'number' ? `${Math.round(tMin)}°` : '—'}
+                          </span>
+                        </div>
                       </div>
-
-                      <div className="flex items-center gap-1.5 text-nc-sec min-w-[65px]">
-                        {getWeatherIcon(daily.weather_code[idx], 16)}
-                        <span className="text-[10px] text-nc-rio font-bold">
-                          {daily.precipitation_probability_max?.[idx] > 0 ? `${daily.precipitation_probability_max[idx]}%` : '0%'}
-                        </span>
-                      </div>
-
-                      <div className={`text-[11px] w-16 text-right font-medium ${chuvaAlta ? 'text-nc-atencao font-bold' : 'text-nc-sec'}`}>
-                        {chuvaDia > 0 ? `${chuvaDia.toFixed(1)}mm` : 'Sem chuva'}
-                      </div>
-
-                      <div className="flex items-center gap-2 font-mono text-[11px] min-w-[65px] justify-end">
-                        <span className="text-nc-inundacao font-bold">
-                          {Math.round(daily.temperature_2m_max[idx])}°
-                        </span>
-                        <span className="text-nc-sec">/</span>
-                        <span className="text-nc-rio font-bold">
-                          {Math.round(daily.temperature_2m_min[idx])}°
-                        </span>
-                      </div>
+                      {largura !== null && (
+                        <div className={`nc-barra-mm mt-1.5 ${chuvaAlta ? 'alta' : ''}`} aria-hidden="true">
+                          <span style={{ width: `${largura}%` }} />
+                        </div>
+                      )}
                     </div>
                   );
                 })}

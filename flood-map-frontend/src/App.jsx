@@ -1014,6 +1014,7 @@ function App() {
 				onClose={() => setModalClimaAberto(false)}
 				dadosClima={dadosClima}
 				dadosClimaBacia={dadosClimaBacia}
+				nivelRioM={cotaAtual?.nivel ?? cotaReal ?? null}
 			/>
 		</div>
 	);
