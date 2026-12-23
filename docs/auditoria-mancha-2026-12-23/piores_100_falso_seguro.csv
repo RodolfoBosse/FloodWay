@@ -1,0 +1,101 @@
+rua_id,segmento,nome,bairro,ponte,fonte,comprimento_m,lat,lon,cota_dem,cota_atual_regua,mancha_10pct,mancha_50pct,mancha_90pct,frac_36m,erro_m
+47-t2,0,Avenida Amazonas,Carneiros,False,ANADEM v1 (30 m),95,-29.4400631,-51.9465986,48.92,49.46,28,29,31,1.0,20.46
+530-t2,0,Rua Alcides Pacheco dos Santos,Conservas,False,ANADEM v1 (30 m),13,-29.48176,-51.978385,47.3,47.84,29,29,30,1.0,18.84
+356-t1,0,Rua Mossoró,Universitário,False,ANADEM v1 (30 m),0,-29.4366791,-51.9485445,51.0,51.54,33.67,33.67,33.67,1.0,17.87
+130-t1,0,Rua dos Jasmins,Carneiros,False,ANADEM v1 (30 m),0,-29.4591353,-51.9447698,42.86,43.4,26,26,26,1.0,17.4
+29-t6,0,Rua Esperanto,Carneiros,False,ANADEM v1 (30 m),0,-29.4540763,-51.9428695,48.84,49.38,35,35,35,1.0,14.38
+460-t1,0,Rua São João Bosco,Conservas,False,ANADEM v1 (30 m),77,-29.4754856,-51.9766321,44.41,44.95,28,33,,0.625,11.95
+91,0,Rua José do Patrocínio,Hidráulica,False,ANADEM v1 (30 m),108,-29.4619694,-51.9604901,36.85,37.39,25,26,30,1.0,11.39
+23,31,Rua Alberto Torres,Hidráulica,False,ANADEM v1 (30 m),28,-29.4618351,-51.9602483,37.59,38.13,26,27,29,1.0,11.13
+10,7,Rua João Pessoa,Hidráulica,False,ANADEM v1 (30 m),23,-29.4629931,-51.960456,35.43,35.97,24,25,26,1.0,10.97
+34-t1,65,Avenida Décio Martins Costa,Hidráulica,False,ANADEM v1 (30 m),7,-29.4615585,-51.9610537,31.36,31.9,21,21,21,1.0,10.9
+34-t1,66,Avenida Décio Martins Costa,Hidráulica,False,ANADEM v1 (30 m),13,-29.4614582,-51.9611144,31.19,31.73,21,21,22,1.0,10.73
+23,32,Rua Alberto Torres,Hidráulica,False,ANADEM v1 (30 m),28,-29.4617007,-51.9600065,39.71,40.25,29,30,32,1.0,10.25
+708,6,Rua Edvino Reckziegel,Universitário,False,ANADEM v1 (30 m),14,-29.4366397,-51.9485074,43.23,43.77,33.67,33.67,35,1.0,10.1
+23,30,Rua Alberto Torres,Hidráulica,False,ANADEM v1 (30 m),25,-29.4619694,-51.9604901,33.1,33.64,23,24,26,1.0,9.64
+10,6,Rua João Pessoa,Hidráulica,False,ANADEM v1 (30 m),23,-29.4629205,-51.9602354,38.04,38.58,26,29,30,1.0,9.58
+389-t2,0,Rua Catarina Schmatz,Moinhos,False,ANADEM v1 (30 m),0,-29.4701942,-51.9733888,35.89,36.43,27,27,27,1.0,9.43
+32,32,Rua Coronel João Batista de Mello,Centro,False,ANADEM v1 (30 m),32,-29.46451515,-51.96257115,35.82,36.36,25,27,29,1.0,9.36
+708,5,Rua Edvino Reckziegel,Universitário,False,ANADEM v1 (30 m),22,-29.4366791,-51.9485445,42.36,42.9,33.67,33.67,35,1.0,9.23
+38,4,Rua Rodolfo Germano Hexsel,Hidráulica,False,ANADEM v1 (30 m),25,-29.4637494,-51.9602583,35.65,36.19,25,27,28,1.0,9.19
+23,33,Rua Alberto Torres,Hidráulica,False,ANADEM v1 (30 m),22,-29.4615889,-51.9598155,41.56,42.1,32,33,35,1.0,9.1
+69-t4,1,Rua Carlos von Koseritz,Centro,False,ANADEM v1 (30 m),25,-29.4633589,-51.966114,42.56,43.1,33.67,34,34,1.0,9.1
+69-t4,2,Rua Carlos von Koseritz,Centro,False,ANADEM v1 (30 m),25,-29.4632786,-51.9658708,42.45,42.99,34,34,34,1.0,8.99
+708,7,Rua Edvino Reckziegel,Universitário,False,ANADEM v1 (30 m),64,-29.4359987,-51.948431,44.4,44.94,34,36,,0.571,8.94
+10,5,Rua João Pessoa,Hidráulica,False,ANADEM v1 (30 m),26,-29.462848,-51.9600148,40.33,40.87,30,32,35,1.0,8.87
+724-t2,0,Rua Waldir Vicente Ewald,Carneiros,False,ANADEM v1 (30 m),0,-29.4343981,-51.9497297,44.31,44.85,36,36,36,1.0,8.85
+821,3,Rua Lothar Felipe Christ,Hidráulica,False,ANADEM v1 (30 m),17,-29.4592911,-51.9620469,41.26,41.8,33,33,35,1.0,8.8
+812-t1,18,Avenida Benjamin Constant,Centro,False,ANADEM v1 (30 m),27,-29.4648892,-51.965961,36.03,36.57,28,28,29,1.0,8.57
+335-t1,1,Rua Santos Dumont,Centro,False,ANADEM v1 (30 m),28,-29.4632018,-51.9699775,38.97,39.51,31,31,33.67,1.0,8.51
+rodovia-141,0,ERS-130,Universitário,False,ANADEM v1 (30 m),35,-29.4264615,-51.9672774,41.46,42.0,33.67,33.67,34,1.0,8.33
+10,8,Rua João Pessoa,Hidráulica,False,ANADEM v1 (30 m),23,-29.4630657,-51.9606766,30.78,31.32,23,23,24,1.0,8.32
+23,34,Rua Alberto Torres,Hidráulica,False,ANADEM v1 (30 m),22,-29.4614772,-51.9596245,43.78,44.32,35,36,,0.667,8.32
+68-t2,12,Rua Saldanha Marinho,Centro,False,ANADEM v1 (30 m),27,-29.4625755,-51.9676415,38.67,39.21,31,31,32,1.0,8.21
+34-t1,72,Avenida Décio Martins Costa,Hidráulica,False,ANADEM v1 (30 m),24,-29.4608607,-51.9620736,29.66,30.2,22,22,22,1.0,8.2
+644,0,Rua Alírio Kämmer,Carneiros,False,ANADEM v1 (30 m),118,-29.433678,-51.9489146,40.64,41.18,31,33,36,1.0,8.18
+812-t1,17,Avenida Benjamin Constant,Centro,False,ANADEM v1 (30 m),27,-29.4646634,-51.9660667,36.59,37.13,29,29,29,1.0,8.13
+35-t3,10,Rua Santos Filho,Centro,False,ANADEM v1 (30 m),28,-29.4648892,-51.965961,35.56,36.1,28,28,28,1.0,8.1
+69-t4,3,Rua Carlos von Koseritz,Centro,False,ANADEM v1 (30 m),25,-29.4631982,-51.9656276,41.56,42.1,34,34,34,1.0,8.1
+259-t1,0,Rua 20 de Setembro,Moinhos,False,ANADEM v1 (30 m),0,-29.4655329,-51.9877687,30.52,31.06,23,23,23,1.0,8.06
+812-t6,0,Avenida Benjamin Constant,Centro,False,ANADEM v1 (30 m),28,-29.4651209,-51.9658525,35.47,36.01,28,28,28,1.0,8.01
+38,3,Rua Rodolfo Germano Hexsel,Hidráulica,False,ANADEM v1 (30 m),28,-29.4638296,-51.9605028,30.45,30.99,22,23,25,1.0,7.99
+812-t1,16,Avenida Benjamin Constant,Centro,False,ANADEM v1 (30 m),27,-29.4644377,-51.9661725,37.44,37.98,29,30,31,1.0,7.98
+35-t1,5,Rua Santos Filho,Centro,False,ANADEM v1 (30 m),27,-29.4648892,-51.965961,34.42,34.96,26,27,28,1.0,7.96
+92,6,Rua Erwino Heemann,Hidráulica,False,ANADEM v1 (30 m),29,-29.4644924,-51.9601001,37.42,37.96,30,30,32,1.0,7.96
+702,1,Rua Arno Laidmer,Americano,False,ANADEM v1 (30 m),39,-29.4596712,-51.9640298,35.4,35.94,28,28,29,1.0,7.94
+35-t1,4,Rua Santos Filho,Centro,False,ANADEM v1 (30 m),27,-29.4649782,-51.9662204,32.34,32.88,23,25,26,1.0,7.88
+38,5,Rua Rodolfo Germano Hexsel,Hidráulica,False,ANADEM v1 (30 m),25,-29.4636691,-51.9600139,38.31,38.85,28,31,33,1.0,7.85
+821,1,Rua Lothar Felipe Christ,Hidráulica,False,ANADEM v1 (30 m),18,-29.4596178,-51.9619916,42.31,42.85,35,35,,0.5,7.85
+821,2,Rua Lothar Felipe Christ,Hidráulica,False,ANADEM v1 (30 m),20,-29.4594422,-51.9620231,42.31,42.85,35,35,,0.5,7.85
+821,0,Rua Lothar Felipe Christ,Hidráulica,False,ANADEM v1 (30 m),14,-29.4595248,-51.9621388,40.27,40.81,33,33,35,1.0,7.81
+68-t4,5,Rua Saldanha Marinho,Hidráulica,False,ANADEM v1 (30 m),16,-29.4591925,-51.9619303,40.21,40.75,33,33,33,1.0,7.75
+68-t4,6,Rua Saldanha Marinho,Hidráulica,False,ANADEM v1 (30 m),7,-29.4591527,-51.9618807,40.21,40.75,33,33,33,1.0,7.75
+69-t4,0,Rua Carlos von Koseritz,Centro,False,ANADEM v1 (30 m),25,-29.4634393,-51.9663572,40.87,41.41,33.67,33.67,33.67,1.0,7.74
+35-t1,3,Rua Santos Filho,Centro,False,ANADEM v1 (30 m),27,-29.4650672,-51.9664798,29.16,29.7,22,22,23,1.0,7.7
+69-t3,0,Rua Carlos von Koseritz,Centro,False,ANADEM v1 (30 m),22,-29.4631281,-51.9654207,41.15,41.69,34,34,34,1.0,7.69
+35-t3,9,Rua Santos Filho,Centro,False,ANADEM v1 (30 m),28,-29.4647994,-51.9656951,35.13,35.67,28,28,29,1.0,7.67
+34-t1,71,Avenida Décio Martins Costa,Hidráulica,False,ANADEM v1 (30 m),24,-29.4609776,-51.9618619,29.08,29.62,22,22,23,1.0,7.62
+812-t6,1,Avenida Benjamin Constant,Centro,False,ANADEM v1 (30 m),28,-29.4653525,-51.9657439,35.08,35.62,28,28,29,1.0,7.62
+738,0,Rua Albano Wagner,Carneiros,False,ANADEM v1 (30 m),104,-29.433678,-51.9489146,42.05,42.59,31,35,,0.636,7.59
+92,5,Rua Erwino Heemann,Hidráulica,False,ANADEM v1 (30 m),27,-29.464266,-51.9602412,35.04,35.58,27,28,30,1.0,7.58
+32,29,Rua Coronel João Batista de Mello,Centro,False,ANADEM v1 (30 m),18,-29.4646172,-51.9628743,36.02,36.56,29,29,31,1.0,7.56
+812-t1,15,Avenida Benjamin Constant,Centro,False,ANADEM v1 (30 m),24,-29.4642119,-51.9662782,37.99,38.53,31,31,32,1.0,7.53
+25-t2,3,Rua Pinheiro Machado,Centro,False,ANADEM v1 (30 m),28,-29.463168,-51.9716479,31.93,32.47,24,25,25,1.0,7.47
+90-t4,0,Rua São Pedro,Moinhos,False,ANADEM v1 (30 m),94,-29.4622147,-51.9743186,32.92,33.46,25,26,29,1.0,7.46
+658-t3,2,Rua Thereza Irena Schneider,Campestre,False,ANADEM v1 (30 m),101,-29.4294968,-51.9766907,42.91,43.45,33.67,36,,0.5,7.45
+22-t2,3,Rua Fialho de Vargas,Centro,False,ANADEM v1 (30 m),21,-29.4620201,-51.9648557,36.82,37.36,30,30,31,1.0,7.36
+32,30,Rua Coronel João Batista de Mello,Centro,False,ANADEM v1 (30 m),0,-29.4646172,-51.9628743,35.82,36.36,29,29,29,1.0,7.36
+32,31,Rua Coronel João Batista de Mello,Centro,False,ANADEM v1 (30 m),0,-29.4646172,-51.9628743,35.82,36.36,29,29,29,1.0,7.36
+34-t1,63,Avenida Décio Martins Costa,Hidráulica,False,ANADEM v1 (30 m),11,-29.4617054,-51.9610417,27.81,28.35,21,21,21,1.0,7.35
+34-t1,64,Avenida Décio Martins Costa,Hidráulica,False,ANADEM v1 (30 m),9,-29.4616241,-51.9610406,27.81,28.35,21,21,21,1.0,7.35
+815-t8,21,Rua Bento Rosa,Carneiros,False,ANADEM v1 (30 m),23,-29.4556999,-51.9448056,32.81,33.35,26,26,27,1.0,7.35
+815-t13,0,Rua Bento Rosa,Hidráulica,False,ANADEM v1 (30 m),12,-29.4660466,-51.959859,25.8,26.34,19,19,20,1.0,7.34
+815-t13,23,Rua Bento Rosa,Hidráulica,False,ANADEM v1 (30 m),16,-29.4660401,-51.9597315,25.8,26.34,19,19,20,1.0,7.34
+648,2,Rua Clara Ivone Ruschel,Campestre,False,ANADEM v1 (30 m),146,-29.4282662,-51.9713503,37.77,38.31,29,31,,0.867,7.31
+464-t1,0,Rua Guilhermina Büker,Jardim do Cedro,False,ANADEM v1 (30 m),0,-29.4739505,-51.9830564,41.76,42.3,35,35,35,1.0,7.3
+25-t2,8,Rua Pinheiro Machado,Centro,False,ANADEM v1 (30 m),21,-29.4631497,-51.9704515,40.42,40.96,33,33.67,35,1.0,7.29
+53,1,Rua João Matte Sobrinho,Americano,False,ANADEM v1 (30 m),73,-29.4594231,-51.9642005,42.74,43.28,35,36,,0.5,7.28
+92,4,Rua Erwino Heemann,Hidráulica,False,ANADEM v1 (30 m),27,-29.4640478,-51.960372,32.68,33.22,25,26,27,1.0,7.22
+68-t4,3,Rua Saldanha Marinho,Hidráulica,False,ANADEM v1 (30 m),26,-29.4594679,-51.9622665,37.67,38.21,30,31,33,1.0,7.21
+702,0,Rua Arno Laidmer,Americano,False,ANADEM v1 (30 m),49,-29.4600554,-51.9635926,34.63,35.17,28,28,30,1.0,7.17
+23,6,Rua Alberto Torres,Centro,False,ANADEM v1 (30 m),28,-29.4641169,-51.9660059,37.61,38.15,31,31,31,1.0,7.15
+34-t1,3,Avenida Décio Martins Costa,Centro,False,ANADEM v1 (30 m),14,-29.4607261,-51.9624903,29.6,30.14,23,23,23,1.0,7.14
+702,2,Rua Arno Laidmer,Americano,False,ANADEM v1 (30 m),32,-29.4594231,-51.9642005,37.58,38.12,29,31,35,1.0,7.12
+92,3,Rua Erwino Heemann,Hidráulica,False,ANADEM v1 (30 m),23,-29.4638296,-51.9605028,30.53,31.07,24,24,25,1.0,7.07
+22-t1,0,Rua Fialho de Vargas,Centro,False,ANADEM v1 (30 m),28,-29.4617933,-51.9644212,33.51,34.05,27,27,28,1.0,7.05
+22-t2,4,Rua Fialho de Vargas,Centro,False,ANADEM v1 (30 m),21,-29.461923,-51.9646696,35.44,35.98,28,29,30,1.0,6.98
+815-t13,1,Rua Bento Rosa,Hidráulica,False,ANADEM v1 (30 m),20,-29.4660595,-51.9600655,25.44,25.98,19,19,19,1.0,6.98
+815-t13,22,Rua Bento Rosa,Hidráulica,False,ANADEM v1 (30 m),16,-29.4660788,-51.9598954,25.44,25.98,19,19,19,1.0,6.98
+35-t3,7,Rua Santos Filho,Centro,False,ANADEM v1 (30 m),28,-29.4646197,-51.9651632,36.42,36.96,29,30,32,1.0,6.96
+812-t1,14,Avenida Benjamin Constant,Centro,False,ANADEM v1 (30 m),24,-29.4640101,-51.9663722,38.42,38.96,32,32,33,1.0,6.96
+812-t1,12,Avenida Benjamin Constant,Centro,False,ANADEM v1 (30 m),10,-29.4636064,-51.9665601,39.41,39.95,33,33,33.67,1.0,6.95
+68-t2,11,Rua Saldanha Marinho,Centro,False,ANADEM v1 (30 m),27,-29.462455,-51.9673976,40.07,40.61,32,33.67,36,1.0,6.94
+8-t4,0,Rua Tiradentes,Centro,False,ANADEM v1 (30 m),23,-29.4601305,-51.966129,42.39,42.93,36,36,,0.667,6.93
+34-t1,75,Avenida Décio Martins Costa,Hidráulica,False,ANADEM v1 (30 m),13,-29.4605577,-51.9624766,29.39,29.93,23,23,23,1.0,6.93
+812-t1,10,Avenida Benjamin Constant,Centro,False,ANADEM v1 (30 m),21,-29.4633461,-51.966684,40.39,40.93,34,34,35,1.0,6.93
+708,4,Rua Edvino Reckziegel,Universitário,False,ANADEM v1 (30 m),26,-29.4369631,-51.9486956,42.38,42.92,35,36,36,1.0,6.92
+92,13,Rua Erwino Heemann,Hidráulica,False,ANADEM v1 (30 m),15,-29.4650126,-51.9592297,42.35,42.89,36,36,,0.5,6.89
+23,5,Rua Alberto Torres,Centro,False,ANADEM v1 (30 m),27,-29.4642119,-51.9662782,37.34,37.88,30,31,31,1.0,6.88
+812-t1,11,Avenida Benjamin Constant,Centro,False,ANADEM v1 (30 m),21,-29.4635197,-51.9666004,40.32,40.86,33.67,34,34,1.0,6.86
+23,29,Rua Alberto Torres,Hidráulica,False,ANADEM v1 (30 m),25,-29.4620936,-51.9607063,28.27,28.81,21,22,23,1.0,6.81
+32,8,Rua Coronel João Batista de Mello,Centro,False,ANADEM v1 (30 m),70,-29.465345149999997,-51.96496689999999,37.27,37.81,30,31,33,1.0,6.81

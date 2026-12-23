@@ -1,0 +1,83 @@
+{
+  "segmentos_lajeado": 5091,
+  "pontes": 13,
+  "cobertos_50pct_ate_36m": 1291,
+  "nunca_cobertos_50pct": 3787,
+  "cobertos_ja_a_19m_censurado": 7,
+  "erro_mediana": 3.02,
+  "erro_media": 2.96,
+  "erro_p10": -0.34,
+  "erro_p90": 6.3,
+  "erro_p95": 7.36,
+  "erro_p99": 9.69,
+  "erro_min": -13.46,
+  "erro_max": 20.46,
+  "abs_erro_le_1m": 214,
+  "abs_erro_le_2m": 417,
+  "falso_seguro_erro_gt_1m": 991,
+  "falso_seguro_erro_gt_2m": 828,
+  "falso_seguro_erro_gt_3m": 648,
+  "falso_seguro_erro_gt_5m": 286,
+  "falso_bloqueio_erro_lt_menos1m": 86,
+  "falso_bloqueio_erro_lt_menos2m": 46,
+  "sem_mancha_mas_cota_le_36": 265,
+  "sem_mancha_cota_le_33": 209,
+  "sem_mancha_cota_le_28": 143,
+  "sem_mancha_cota_gt_37": 3497,
+  "por_bairro": {
+    "Americano": {
+      "n": 17,
+      "mediana": 5.4,
+      "p90": 7.21,
+      "max": 7.94
+    },
+    "Campestre": {
+      "n": 10,
+      "mediana": 5.45,
+      "p90": 7.32,
+      "max": 7.45
+    },
+    "Carneiros": {
+      "n": 79,
+      "mediana": 4.49,
+      "p90": 6.8,
+      "max": 20.46
+    },
+    "Centro": {
+      "n": 718,
+      "mediana": 3.19,
+      "p90": 5.85,
+      "max": 9.36
+    },
+    "Conservas": {
+      "n": 92,
+      "mediana": -0.49,
+      "p90": 2.0,
+      "max": 18.84
+    },
+    "Hidráulica": {
+      "n": 225,
+      "mediana": 3.51,
+      "p90": 7.7,
+      "max": 11.39
+    },
+    "Jardim do Cedro": {
+      "n": 21,
+      "mediana": -2.08,
+      "p90": 0.19,
+      "max": 7.3
+    },
+    "Moinhos": {
+      "n": 103,
+      "mediana": 2.15,
+      "p90": 4.4,
+      "max": 9.43
+    },
+    "Universitário": {
+      "n": 13,
+      "mediana": 5.56,
+      "p90": 9.93,
+      "max": 17.87
+    }
+  }
+}
