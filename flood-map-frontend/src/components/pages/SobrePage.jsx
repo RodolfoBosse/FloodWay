@@ -38,7 +38,7 @@ export default function SobrePage({ onVoltar }) {
               O <strong>Na Cota</strong> nasceu com o propósito de transformar dados hidrológicos complexos e cotas de inundação em informações simples, visuais e acessíveis para os moradores, empresários e socorristas da Bacia Hidrográfica do Rio Taquari-Antas, com foco especial na conurbação urbana de Lajeado e Estrela.
             </p>
             <p>
-              Durante eventos de cheias e inundações bruscas, a principal dúvida de um cidadão não é apenas quantos metros o rio subiu na régua da balsa, mas sim: <em>"A água alcançará a minha rua? E por qual caminho seguro consigo sair ou evacuar?"</em>. O Na Cota ajuda nessa decisão cruzando a telemetria oficial da ANA/SGB com a cota estimada de cada trecho de rua — estimativa a partir de modelo de terreno, com margem de cerca de ±1,0 m — e calculando rotas por vias mais altas.
+              Durante eventos de cheias e inundações bruscas, a principal dúvida de um cidadão não é apenas quantos metros o rio subiu na régua da balsa, mas sim: <em>"A água alcançará a minha rua? E por qual caminho seguro consigo sair ou evacuar?"</em>. O Na Cota ajuda nessa decisão cruzando a telemetria oficial da ANA/SGB com a cota estimada de cada trecho de rua — estimativa a partir da mancha oficial de inundação em Lajeado (±0,5 m) e de modelo de terreno fora dela e em Estrela (±1,0 m ou mais) — e calculando rotas por vias mais altas.
             </p>
           </section>
 
@@ -74,7 +74,7 @@ export default function SobrePage({ onVoltar }) {
               <MapPin size={20} className="text-nc-rio" /> Como o Na Cota Calcula as Rotas Seguras?
             </h2>
             <p>
-              Ao traçar uma rota segura pelo Na Cota, o sistema não busca apenas a menor distância geográfica. Ele compara o nível do rio com a <strong>cota estimada de cada trecho de rua</strong> do trajeto (margem de cerca de ±1,0 m). Trechos estimados como bloqueados saem do cálculo, e a rota é desviada por vias mais altas. É uma estimativa de apoio à decisão, não uma garantia de passagem.
+              Ao traçar uma rota segura pelo Na Cota, o sistema não busca apenas a menor distância geográfica. Ele compara o nível do rio com a <strong>cota estimada de cada trecho de rua</strong> do trajeto (±0,5 m na mancha oficial; ±1,0 m ou mais no modelo de terreno). Trechos estimados como bloqueados saem do cálculo, e a rota é desviada por vias mais altas. É uma estimativa de apoio à decisão, não uma garantia de passagem.
             </p>
           </section>
 

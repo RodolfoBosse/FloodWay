@@ -1,0 +1,51 @@
+rua_id,segmento,nome,bairro,ponte,fonte,comprimento_m,lat,lon,cota_dem,cota_atual_regua,mancha_10pct,mancha_50pct,mancha_90pct,frac_36m,erro_m
+852,16,Avenida Beira Rio,Conservas,False,ANADEM v1 (30 m),63,-29.4775379,-51.9756828,14.0,14.54,28,28,30,1.0,-13.46
+852,15,Avenida Beira Rio,Conservas,False,ANADEM v1 (30 m),15,-29.4774069,-51.9756187,14.0,14.54,27,27,28,1.0,-12.46
+852,14,Avenida Beira Rio,Conservas,False,ANADEM v1 (30 m),34,-29.4772091,-51.9754909,14.0,14.54,26,26,27,1.0,-11.46
+852,17,Avenida Beira Rio,Conservas,False,ANADEM v1 (30 m),13,-29.4780402,-51.9759305,19.35,19.89,30,30,30,1.0,-10.11
+129-t1,1,Rua José Bonifácio,Hidráulica,False,ANADEM v1 (30 m),0,-29.4624491,-51.9540668,24.48,25.02,34,34,34,1.0,-8.98
+479-t3,3,Rua Luisa Stein,Jardim do Cedro,False,ANADEM v1 (30 m),6,-29.4700689,-51.987985,21.97,22.51,30,30,30,1.0,-7.49
+461-t2,2,Rua Dois Irmãos,Conservas,False,ANADEM v1 (30 m),129,-29.47411,-51.9748874,17.98,18.52,24,26,27,1.0,-7.48
+461-t2,3,Rua Dois Irmãos,Conservas,False,ANADEM v1 (30 m),55,-29.4738321,-51.9759884,16.73,17.27,24,24,25,1.0,-6.73
+464-t2,4,Rua Guilhermina Büker,Conservas,False,ANADEM v1 (30 m),25,-29.4758688,-51.9801425,25.55,26.09,31,32,33.67,1.0,-5.91
+rodovia-87,0,RSC-453,Jardim do Cedro,False,ANADEM v1 (30 m),34,-29.4642936,-51.9937115,29.86,30.4,35,35,35,1.0,-4.6
+852,1,Avenida Beira Rio,Conservas,False,ANADEM v1 (30 m),19,-29.4734177,-51.9714771,20.87,21.41,26,26,27,1.0,-4.59
+486,1,Rua Armindo Ferrari,Jardim do Cedro,False,ANADEM v1 (30 m),5,-29.4700689,-51.987985,25.67,26.21,30,30,30,1.0,-3.79
+458-t3,3,Rua Delfino dos Santos Costa,Jardim do Cedro,False,ANADEM v1 (30 m),10,-29.4728484,-51.9809418,22.89,23.43,27,27,27,1.0,-3.57
+852,13,Avenida Beira Rio,Conservas,False,ANADEM v1 (30 m),53,-29.4770425,-51.9753496,21.9,22.44,25,26,26,1.0,-3.56
+458-t3,5,Rua Delfino dos Santos Costa,Conservas,False,ANADEM v1 (30 m),17,-29.4733114,-51.9799279,22.95,23.49,27,27,27,1.0,-3.51
+458-t3,0,Rua Delfino dos Santos Costa,Jardim do Cedro,False,ANADEM v1 (30 m),148,-29.4736243,-51.9825062,27.05,27.59,28,31,35,1.0,-3.41
+815-t10,6,Rua Bento Rosa,Hidráulica,False,ANADEM v1 (30 m),23,-29.461967,-51.9466584,22.13,22.67,26,26,26,1.0,-3.33
+852,18,Avenida Beira Rio,Conservas,False,ANADEM v1 (30 m),61,-29.4783226,-51.9761734,26.21,26.75,29,30,31,1.0,-3.25
+458-t3,2,Rua Delfino dos Santos Costa,Jardim do Cedro,False,ANADEM v1 (30 m),20,-29.4728105,-51.9811289,23.36,23.9,27,27,27,1.0,-3.1
+458-t3,4,Rua Delfino dos Santos Costa,Jardim do Cedro,False,ANADEM v1 (30 m),94,-29.473086,-51.9804154,23.38,23.92,27,27,28,1.0,-3.08
+464-t2,5,Rua Guilhermina Büker,Conservas,False,ANADEM v1 (30 m),13,-29.475978,-51.9799588,25.55,26.09,29,29,31,1.0,-2.91
+717,0,Rua Celson Antônio Horn,Jardim do Cedro,False,ANADEM v1 (30 m),97,-29.4738889,-51.9808021,29.56,30.1,28,33,,0.7,-2.9
+458-t3,6,Rua Delfino dos Santos Costa,Conservas,False,ANADEM v1 (30 m),59,-29.4733925,-51.9797818,22.62,23.16,25,26,27,1.0,-2.84
+328-t1,13,Rua Coronel Francisco Oscar Karnal,Centro,False,ANADEM v1 (30 m),21,-29.4679815,-51.9697077,19.65,20.19,22,23,23,1.0,-2.81
+479-t3,1,Rua Luisa Stein,Jardim do Cedro,False,ANADEM v1 (30 m),78,-29.4706846,-51.9881728,31.66,32.2,32,35,36,1.0,-2.8
+815-t10,5,Rua Bento Rosa,Hidráulica,False,ANADEM v1 (30 m),29,-29.4621464,-51.9467742,22.69,23.23,26,26,26,1.0,-2.77
+360-t6,0,Rua Osvaldo Aranha,Centro,False,ANADEM v1 (30 m),208,-29.4697655,-51.95831,19.79,20.33,19,23,25,1.0,-2.67
+461-t2,1,Rua Dois Irmãos,Conservas,False,ANADEM v1 (30 m),54,-29.474187,-51.9741404,23.79,24.33,27,27,27,1.0,-2.67
+464-t2,6,Rua Guilhermina Büker,Conservas,False,ANADEM v1 (30 m),115,-29.4760341,-51.9797442,22.84,23.38,26,26,27,1.0,-2.62
+852,2,Avenida Beira Rio,Conservas,False,ANADEM v1 (30 m),54,-29.4735914,-51.9716736,23.88,24.42,27,27,28,1.0,-2.58
+90-t3,1,Rua São Pedro,Moinhos,False,ANADEM v1 (30 m),0,-29.4644396,-51.9745826,32.92,33.46,36,36,36,1.0,-2.54
+852,42,Avenida Beira Rio,Santo Antônio,False,ANADEM v1 (30 m),41,-29.487475,-51.9830212,21.99,22.53,24,25,25,1.0,-2.47
+328-t1,14,Rua Coronel Francisco Oscar Karnal,Centro,False,ANADEM v1 (30 m),21,-29.4680897,-51.969883,20.05,20.59,23,23,23,1.0,-2.41
+479-t3,0,Rua Luisa Stein,Jardim do Cedro,False,ANADEM v1 (30 m),0,-29.4713501,-51.9884401,33.06,33.6,36,36,36,1.0,-2.4
+595-t1,2,Rua João Avelino Maria,Conservas,False,ANADEM v1 (30 m),28,-29.4796895,-51.9784158,30.22,30.76,30,33,33.67,1.0,-2.24
+815-t9,0,Rua Bento Rosa,Hidráulica,False,ANADEM v1 (30 m),13,-29.4613324,-51.9462419,22.25,22.79,25,25,26,1.0,-2.21
+815-t10,9,Rua Bento Rosa,Hidráulica,False,ANADEM v1 (30 m),23,-29.4614288,-51.9463111,23.29,23.83,26,26,26,1.0,-2.17
+865-t1,1,Rua Italo Reali,Centro,False,ANADEM v1 (30 m),36,-29.470064,-51.9595263,22.29,22.83,25,25,25,1.0,-2.17
+467,2,Rua Ema Bücker,Conservas,False,ANADEM v1 (30 m),34,-29.4755201,-51.9786727,21.33,21.87,24,24,25,1.0,-2.13
+458-t1,2,Rua Delfino dos Santos Costa,Conservas,False,ANADEM v1 (30 m),16,-29.4746687,-51.9769407,26.34,26.88,28,29,29,1.0,-2.12
+331-t1,3,Rua General Osório,Centro,False,ANADEM v1 (30 m),0,-29.4694802,-51.9692496,22.38,22.92,25,25,25,1.0,-2.08
+486,0,Rua Armindo Ferrari,Jardim do Cedro,False,ANADEM v1 (30 m),65,-29.4700009,-51.9880906,29.38,29.92,30,32,35,1.0,-2.08
+852,43,Avenida Beira Rio,Santo Antônio,False,ANADEM v1 (30 m),19,-29.4878477,-51.9830961,22.39,22.93,25,25,26,1.0,-2.07
+33-t2,12,Rua Capitão Leopoldo Heineck,Centro,False,ANADEM v1 (30 m),23,-29.4682569,-51.9591549,20.41,20.95,21,23,24,1.0,-2.05
+487,0,Rua Willi Johann,Jardim do Cedro,False,ANADEM v1 (30 m),201,-29.4683545,-51.9900044,32.44,32.98,33,35,,0.55,-2.02
+461-t2,4,Rua Dois Irmãos,Conservas,False,ANADEM v1 (30 m),65,-29.4736535,-51.9763787,21.45,21.99,23,24,24,1.0,-2.01
+484-t2,2,Rua Eleolino Domingos Zagonel,Jardim do Cedro,False,ANADEM v1 (30 m),89,-29.4695761,-51.9885356,32.49,33.03,33,35,36,1.0,-1.97
+rodovia-196,0,Rodovia Governador Leonel de Moura Brizola,Hidráulica,False,ANADEM v1 (30 m),177,-29.4667495,-51.9546544,28.51,29.05,31,31,32,1.0,-1.95
+764,2,Rua Xenophontes Martinez,Morro Vinte e Cinco,False,ANADEM v1 (30 m),46,-29.4894351,-51.9846252,32.53,33.07,34,35,36,1.0,-1.93
+rodovia-105,0,Rodovia Governador Leonel de Moura Brizola,Hidráulica,False,ANADEM v1 (30 m),169,-29.4682733,-51.9541405,28.53,29.07,31,31,32,1.0,-1.93
