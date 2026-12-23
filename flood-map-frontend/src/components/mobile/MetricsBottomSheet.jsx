@@ -6,7 +6,7 @@ import { buscarDestinosCalibrados, estimarCotaTerreno } from "../../services/loc
 import { API_BASE } from "../../services/config";
 import { dispararAlertaLocal, solicitarPermissaoNotificacao, registrarWebPushServerSide, mensagemPermissao } from "../../services/notificationService";
 import { motivoAuthAposFalhaPush } from "../../services/sessao";
-import { LIMIARES_COTA, REGUA_NIVEL, pctReguaNivel, converterElevacaoDemParaRegua, parseDataLeitura, statusCota, textoFaixaCota, textoFonteHorario } from "../../services/cotas";
+import { LIMIARES_COTA, REGUA_NIVEL, pctReguaNivel, converterElevacaoDemParaRegua, resolverCotaSegmento, parseDataLeitura, statusCota, textoFaixaCota, textoFonteHorario } from "../../services/cotas";
 import { rotuloRota } from "../../services/roteador";
 
 /* ------------------------------------------------------------------ */
@@ -106,7 +106,7 @@ function DadosExpandidosEstrela({ cotaAtual, cotaReal, ruas, emergencia }) {
 	}, [emergencia]);
 
 	// Trechos bloqueados no nível atual, mesma regra do mapa: cota do
-	// segmento convertida para a régua <= nível. Estimativa ±1,0 m (DEM).
+	// segmento na régua (mancha oficial ou DEM) <= nível.
 	const trechosBloqueados = useMemo(() => {
 		const nivel = numeroOuNull(cotaReal);
 		if (nivel === null || !Array.isArray(ruas) || ruas.length === 0) return null;
@@ -118,10 +118,9 @@ function DadosExpandidosEstrela({ cotaAtual, cotaReal, ruas, emergencia }) {
 			}
 			const cotas =
 				Array.isArray(raw) && raw.length > 0 && typeof raw[0] === "object" && !Array.isArray(raw[0]) && raw[0]?.coords
-					? raw.map((seg) => seg?.cota ?? null)
-					: [rua?.cota_bloqueio ?? null];
-			for (const cota of cotas) {
-				const naRegua = converterElevacaoDemParaRegua(cota);
+					? raw.map((seg) => resolverCotaSegmento(seg, rua?.cidade || "lajeado").cota)
+					: [converterElevacaoDemParaRegua(rua?.cota_bloqueio ?? null)];
+			for (const naRegua of cotas) {
 				if (naRegua !== null && naRegua <= nivel) total += 1;
 			}
 		}
@@ -642,7 +641,7 @@ const MetricsBottomSheet = ({
 			}
 			if (!Array.isArray(raw)) continue;
 			for (const seg of raw) {
-				const cota = converterElevacaoDemParaRegua(seg?.cota ?? null);
+				const cota = resolverCotaSegmento(seg, rua?.cidade || "lajeado").cota;
 				if (cota !== null && cota - Number(nivelBanner) <= 0) total++;
 			}
 		}

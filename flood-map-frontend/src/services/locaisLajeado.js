@@ -1,4 +1,4 @@
-import { converterElevacaoDemParaRegua } from "./cotas.js";
+import { converterElevacaoDemParaRegua, resolverCotaSegmento } from "./cotas.js";
 /**
  * MOTOR DE BUSCA GEOGRÁFICA INTELIGENTE DE LAJEADO E VALE DO TAQUARI
  * Modelo híbrido estilo Google Maps:
@@ -353,9 +353,13 @@ function segmentosDaRua(rua) {
 				// Sem dado (cota null) não empresta cota: Number(null)
 				// é 0 e passaria no isFinite como cota de 0 m. Ponte entra
 				// com a cota estimada do tabuleiro (+-3 m).
-				.filter((seg) => Array.isArray(seg.coords) && seg.coords.length > 0 &&
-					(seg.ponte || (seg.cota !== null && seg.cota !== undefined && Number.isFinite(Number(seg.cota)))))
-				.map((seg) => ({ coords: seg.coords, cota: seg.cota === null || seg.cota === undefined ? null : Number(seg.cota), ponte: Boolean(seg.ponte) }));
+				.filter((seg) => Array.isArray(seg.coords) && seg.coords.length > 0)
+				.map((seg) => {
+					const resolvida = resolverCotaSegmento(seg, rua.cidade || "lajeado");
+					return { coords: seg.coords, cota: resolvida.cota, incerteza: resolvida.incerteza,
+						classe: resolvida.classe, fonte: resolvida.fonte, ponte: Boolean(seg.ponte) };
+				})
+				.filter((seg) => seg.cota !== null);
 		}
 	} catch (_) {}
 	_cacheSegmentosRua.set(rua, segmentos);
@@ -382,10 +386,9 @@ export function estimarCotaTerreno(lat, lon, nomeRua = "", listaRuas = [], cidad
 		.filter((rua) => !cidadeNorm || normalizarTexto(rua.cidade || "lajeado") === cidadeNorm);
 	const tokensNome = tokensIdentidade(nomeRua);
 
-	const plausivelPonte = (cotaDem) => {
-		const convertida = converterElevacaoDemParaRegua(cotaDem);
-		return convertida !== null && cotaDem >= 10 && cotaDem <= 130 ? convertida : null;
-	};
+	// Cota do segmento já vem resolvida na régua (mancha ou DEM convertido).
+	const plausivelPonte = (cotaRegua) =>
+		cotaRegua !== null && cotaRegua >= 10 && cotaRegua <= 130 ? cotaRegua : null;
 	const candidatos = [];
 	for (const rua of ruasEfetivas) {
 		const tokensRua = tokensIdentidade(rua.nome || "");
@@ -404,11 +407,8 @@ export function estimarCotaTerreno(lat, lon, nomeRua = "", listaRuas = [], cidad
 		}
 	}
 
-	const plausivel = (cotaDem) => {
-		const convertida = converterElevacaoDemParaRegua(cotaDem);
-		// Faixa da base ANADEM em Lajeado/Estrela (~14–123 m DEM); fora disso é dado quebrado.
-		return convertida !== null && cotaDem >= 10 && cotaDem <= 130 ? convertida : null;
-	};
+	const plausivel = (cotaRegua) =>
+		cotaRegua !== null && cotaRegua >= 10 && cotaRegua <= 130 ? cotaRegua : null;
 
 	// 1. Rua nomeada: segmento da própria rua, próximo, e consistente com os
 	// demais segmentos dela no entorno (senão é trecho/homônima errada).
@@ -420,12 +420,13 @@ export function estimarCotaTerreno(lat, lon, nomeRua = "", listaRuas = [], cidad
 	}
 	if (tokensNome.length > 0 && daRua.length > 0) return null; // rua existe, mas ponto longe dela
 
-	// 2. Proximidade pura (GPS/ponto no mapa): só segmento a ≤60 m, com
-	// mediana dos segmentos igualmente próximos para não herdar um outlier.
+	// 2. Proximidade pura (GPS/ponto no mapa): só segmento a ≤60 m; vale a
+	// cota mais restritiva dos igualmente próximos (sem média inventada
+	// entre degraus da mancha).
 	const proximos = candidatos.filter((c) => c.d <= 60).sort((a, b) => a.d - b.d);
 	if (proximos.length > 0) {
 		const faixa = proximos.filter((c) => c.d <= Math.max(30, proximos[0].d + 15));
-		return plausivel(mediana(faixa.map((c) => c.cota)));
+		return plausivel(Math.min(...faixa.map((c) => c.cota)));
 	}
 
 	// 3. Local oficial (base é de Lajeado) só quando o ponto está nele (≤120 m).
@@ -691,7 +692,7 @@ function estimarCoordenadaECotaPorNumero(rua, numero) {
 			seg.coords.forEach((pt) => {
 				// Ponte conta no comprimento e entra com a cota
 				// estimada do tabuleiro (+-3 m), não a do DEM sob ele.
-				coordsComCota.push({ coord: pt, cota: seg.cota ?? null });
+				coordsComCota.push({ coord: pt, cota: resolverCotaSegmento(seg, rua.cidade || "lajeado").cota });
 			});
 		}
 	});
@@ -794,9 +795,9 @@ function estimarCoordenadaECotaPorNumero(rua, numero) {
 				p1[0] + (p2[0] - p1[0]) * frac,
 				p1[1] + (p2[1] - p1[1]) * frac,
 			];
-			// Só interpola cota entre dois pontos com cota; sem dado
-			// o resultado é null, sem herdar da cabeceira.
-			resCota = c1 !== null && c2 !== null ? c1 + (c2 - c1) * frac : null;
+			// Sem interpolar décimo entre degraus da mancha: vale a
+			// cota mais restritiva dos dois lados; sem dado, null.
+			resCota = c1 !== null && c2 !== null ? Math.min(c1, c2) : null;
 			break;
 		}
 		acc += d;
@@ -805,7 +806,7 @@ function estimarCoordenadaECotaPorNumero(rua, numero) {
 	return {
 		coords: resCoord,
 		// Centroide (sem número) não carrega cota: o meio da rua não é o endereço.
-		cota: numeroAlemDoTrecho || !numero ? null : converterElevacaoDemParaRegua(resCota),
+		cota: numeroAlemDoTrecho || !numero ? null : resCota,
 		precisao: !numero ? "centroide" : numeroAlemDoTrecho ? "aproximada" : "estimada",
 		trechos: trechos.length,
 		comprimentoTrecho: comprimentoEscolhido,

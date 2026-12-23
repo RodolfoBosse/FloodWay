@@ -4,8 +4,14 @@
  * 19 m Inundação. Toda a interface (home, mapa, simulador e alertas) deve
  * usar estes valores para nunca exibir rótulos contraditórios na mesma tela
  * nem divergir do boletim oficial.
- * A simulação de ruas é camada separada: cota do segmento derivada de DEM
- * na referência da régua, com incerteza de ±1,0 m (ver abaixo). O nível de
+ * A simulação de ruas é camada separada: em Lajeado, cota de bloqueio
+ * derivada da mancha oficial HEC-RAS 19–36 m onde ela cobre o trecho
+ * (±0,5 m, degraus de 1 m), DEM como preenchimento fora dela e em
+ * Estrela (auditoria de 23/12/2026: viés mediano de +3,02 m do modelo
+ * DEM/plano horizontal contra a mancha). Classe de confiança por
+ * segmento: A auditado consistente, B divergente moderado/fora da
+ * mancha e alto, C divergente grave/sem mancha baixa/sem auditoria,
+ * D ponte. O nível de
  * 19,8 m em que a Av. Décio Martins Costa começa a alagar é observação de
  * rua/ponto de controle da calibração — não é limiar oficial da régua.
  */
@@ -62,6 +68,48 @@ export const ZERO_REGUA_86879300_M = -0.541;
 
 /** Incerteza adotada para cota derivada de DEM (m). Faixa, não décimo exato. */
 export const INCERTEZA_COTA_DEM_M = 1.0;
+/** Mancha oficial em degraus de 1 m: resolução embutida de ±0,5 m. */
+export const INCERTEZA_COTA_MANCHA_M = 0.5;
+
+export const ROTULO_FONTE_COTA = {
+	"mancha-oficial": "mancha oficial de inundação (HEC-RAS IPH/UFRGS)",
+	"mancha-oficial-revisao": "mancha oficial, trecho em revisão manual",
+	"dem-fora-da-mancha": "modelo de terreno (fora da mancha até 36 m)",
+	"dem-sem-mancha": "modelo de terreno (sem mancha oficial neste trecho)",
+	"dem-estrela": "modelo de terreno (Estrela, sem mancha oficial)",
+	"dem-sem-auditoria": "modelo de terreno (trecho não auditado)",
+	"ponte-tabuleiro": "estimativa do tabuleiro pelas cabeceiras",
+};
+
+/**
+ * Resolve a cota de bloqueio de um segmento da malha, já na régua ANA.
+ * Segmento novo carrega cota_bloqueio_regua/fonte_cota/incerteza_cota_m/
+ * classe_confianca (scripts/aplicar_cotas_mancha.py). Segmento antigo
+ * (malha complementar, fixtures) cai no DEM convertido, rotulado classe
+ * C — nunca herda confiança da mancha sem auditoria.
+ */
+export function resolverCotaSegmento(seg, cidade = null) {
+	if (!seg || typeof seg !== "object") return { cota: null, fonte: null, incerteza: null, classe: null };
+	const direta = seg.cota_bloqueio_regua;
+	if (direta !== null && direta !== undefined && Number.isFinite(Number(direta))) {
+		return {
+			cota: Number(direta),
+			fonte: seg.fonte_cota || "mancha-oficial",
+			incerteza: Number.isFinite(Number(seg.incerteza_cota_m)) ? Number(seg.incerteza_cota_m) : INCERTEZA_COTA_MANCHA_M,
+			classe: seg.classe_confianca || null,
+			revisaoManual: Boolean(seg.revisao_manual),
+		};
+	}
+	const cota = converterElevacaoDemParaRegua(seg.cota ?? null);
+	if (cota === null) return { cota: null, fonte: null, incerteza: null, classe: null };
+	if (seg.ponte) return { cota, fonte: "ponte-tabuleiro", incerteza: 3.0, classe: "D" };
+	return {
+		cota,
+		fonte: cidade === "estrela" ? "dem-estrela" : "dem-sem-auditoria",
+		incerteza: INCERTEZA_COTA_DEM_M,
+		classe: "C",
+	};
+}
 
 /**
  * Converte elevação absoluta de DEM para cota equivalente na régua ANA.
@@ -81,18 +129,15 @@ export function converterElevacaoDemParaRegua(elevacaoDem) {
  * Margem (cota convertida - nível) com faixa de incerteza do DEM.
  * Retorna null quando não há cota — sem dado, sem número inventado.
  */
-export function margemComIncerteza(cotaRegua, nivel) {
+export function margemComIncerteza(cotaRegua, nivel, incerteza = INCERTEZA_COTA_DEM_M) {
 	if (cotaRegua === null || cotaRegua === undefined || cotaRegua === "") return null;
 	if (nivel === null || nivel === undefined || nivel === "") return null;
 	const c = Number(cotaRegua);
 	const n = Number(nivel);
 	if (!Number.isFinite(c) || !Number.isFinite(n)) return null;
 	const margem = c - n;
-	return {
-		margem,
-		min: margem - INCERTEZA_COTA_DEM_M,
-		max: margem + INCERTEZA_COTA_DEM_M,
-	};
+	const inc = Number.isFinite(Number(incerteza)) ? Number(incerteza) : INCERTEZA_COTA_DEM_M;
+	return { margem, min: margem - inc, max: margem + inc };
 }
 
 function fmtM(v) {
@@ -100,8 +145,8 @@ function fmtM(v) {
 }
 
 /** Texto de margem como faixa estimada, ex.: "+1,0 a +3,0 m (estimativa)". */
-export function formatarMargemFaixa(cotaRegua, nivel) {
-	const m = margemComIncerteza(cotaRegua, nivel);
+export function formatarMargemFaixa(cotaRegua, nivel, incerteza = INCERTEZA_COTA_DEM_M) {
+	const m = margemComIncerteza(cotaRegua, nivel, incerteza);
 	if (!m) return "sem dado de cota";
 	return `${fmtM(m.min)} a ${fmtM(m.max)} m (estimativa)`;
 }

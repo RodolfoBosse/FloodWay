@@ -16,7 +16,7 @@
  *   (tabuleiro sobre via alagada não é cruzamento).
  * - Dijkstra com custo = distância × fator de incerteza. Segmento
  *   bloqueado (margem = cota − nível ≤ 0) é excluído. Segmento incerto
- *   (0 < margem ≤ incerteza: ±1,0 m rua, ±3 m ponte, como em cotas.js)
+ *   (0 < margem ≤ incerteza do trecho: ±0,5 m mancha, ±1–2 m DEM, ±3 m ponte)
  *   paga penalidade crescente até 4× o comprimento, então o roteador
  *   prefere desvio seco e só cruza incerto se não houver alternativa
  *   razoável — e aí a rota sai rotulada "com trecho incerto".
@@ -61,6 +61,9 @@ const desprojetar = ({ x, y }) => [
 const distM = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 export function incertezaDe(aresta) {
+	if (Number.isFinite(Number(aresta.incerteza)) && aresta.incerteza !== null && aresta.incerteza !== undefined) {
+		return Number(aresta.incerteza);
+	}
 	return aresta.ponte ? INCERTEZA_PONTE_M : INCERTEZA_RUA_M;
 }
 
@@ -105,6 +108,9 @@ export function construirGrafo(segmentosBase) {
 				a,
 				b,
 				cota: seg.cota ?? null,
+				incerteza: seg.incerteza ?? null,
+				classe: seg.classe || null,
+				fonte: seg.fonte || null,
 				ponte: Boolean(seg.ponte),
 				nome: seg.nome || null,
 			});
@@ -192,6 +198,11 @@ export function construirGrafo(segmentosBase) {
 			vertices.get(k).arestas.add(i);
 		}
 	});
+	const incertezaMaisRestritiva = (indices, extra) => {
+		const vals = [...indices].map((i) => incertezaDe(brutas[i]))
+			.concat(extra === undefined ? [] : [incertezaDe(extra)]);
+		return vals.length ? Math.max(...vals) : null;
+	};
 	const cotaMaisRestritiva = (indices, extra) => {
 		const cotas = [...indices]
 			.map((i) => brutas[i].cota)
@@ -219,6 +230,7 @@ export function construirGrafo(segmentosBase) {
 				a: pt,
 				b: melhor.q,
 				cota: cotaMaisRestritiva(arestas, brutas[melhor.i].cota),
+				incerteza: incertezaMaisRestritiva(arestas, brutas[melhor.i]),
 				ponte: false,
 				nome: null,
 				conector: true,
@@ -245,6 +257,7 @@ export function construirGrafo(segmentosBase) {
 							a: v.pt,
 							b: outro.pt,
 							cota: cotaMaisRestritiva(new Set([...v.arestas, ...outro.arestas])),
+							incerteza: incertezaMaisRestritiva(new Set([...v.arestas, ...outro.arestas])),
 							ponte: false,
 							nome: null,
 							conector: true,
@@ -293,6 +306,9 @@ export function construirGrafo(segmentosBase) {
 		for (let k = 0; k + 1 < dedup.length; k++) {
 			adicionarAresta(dedup[k].pt, dedup[k + 1].pt, {
 				cota: e.cota,
+				incerteza: e.incerteza ?? null,
+				classe: e.classe || null,
+				fonte: e.fonte || null,
 				ponte: e.ponte,
 				nome: e.nome,
 				conector: false,
@@ -300,7 +316,7 @@ export function construirGrafo(segmentosBase) {
 		}
 	});
 	for (const c of conectores) {
-		adicionarAresta(c.a, c.b, { cota: c.cota, ponte: false, nome: null, conector: true });
+		adicionarAresta(c.a, c.b, { cota: c.cota, incerteza: c.incerteza ?? null, ponte: false, nome: null, conector: true });
 	}
 	for (let i = 0; i < nos.length; i++) if (!adj[i]) adj[i] = [];
 
@@ -575,7 +591,7 @@ export function calcularRota(grafo, origem, destino, nivel) {
 					trechoIncerto: incerto,
 					foraCobertura,
 					avisos: incerto
-						? [...avisos, "Rota com trecho incerto: margem dentro da incerteza da cota estimada (±1,0 m; ponte ±3 m)."]
+						? [...avisos, "Rota com trecho incerto: margem dentro da incerteza da cota do trecho (mancha oficial ±0,5 m; modelo de terreno ±1 m ou mais; ponte ±3 m)."]
 						: avisos,
 					pontoParada: null,
 					pontoAncoraSegura: null,

@@ -766,7 +766,7 @@ export default function PortalEditorialPage({
                 Tá quanto o rio? E a tua rua?
               </h2>
               <p className="text-xs sm:text-sm text-[#5d6b60] leading-relaxed">
-                O <strong>Na Cota</strong> junta duas coisas: o nível oficial do Rio Taquari, medido pela ANA/SGB em Porto de Estrela, e a cota estimada de cada trecho de rua em Lajeado e Estrela. Assim dá para ver onde a água tende a fechar a rua e por onde ainda dá para passar. A cota da rua é estimativa, com margem de cerca de ±1,0 m — não é garantia. Consulta e rota são livres, sem cadastro.
+                O <strong>Na Cota</strong> junta duas coisas: o nível oficial do Rio Taquari, medido pela ANA/SGB em Porto de Estrela, e a cota estimada de cada trecho de rua em Lajeado e Estrela. Assim dá para ver onde a água tende a fechar a rua e por onde ainda dá para passar. A cota da rua é estimativa: em Lajeado, derivada da mancha oficial de inundação (±0,5 m) onde ela cobre o trecho; fora dela e em Estrela, de modelo de terreno (±1,0 m ou mais). Não é garantia. Consulta e rota são livres, sem cadastro.
               </p>
 
               <div className="grid grid-cols-2 gap-2.5 pt-2">
@@ -779,7 +779,7 @@ export default function PortalEditorialPage({
                 <div className="bg-[#fffdf4] p-3 rounded-2xl border border-[#f6f1e3]">
                   <span className="text-xs font-bold text-[#04303f] block mb-1">Cota do teu endereço</span>
                   <p className="text-[11px] text-[#5d6b60]">
-                    A que altura a tua casa ou rua está na régua do rio, com margem de cerca de ±1,0 m.
+                    A que altura a tua casa ou rua está na régua do rio, com margem declarada por trecho.
                   </p>
                 </div>
               </div>

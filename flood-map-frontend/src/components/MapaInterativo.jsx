@@ -17,7 +17,7 @@ import AuthLGPDModal from "./mobile/AuthLGPDModal";
 import { IconeCasa, IconeEstrela, IconeSino, IconeRotas, IconeFechar, IconeChevronDireita, IconeLixeira, IconePin } from "./icons";
 
 import { buscarDestinosCalibrados, estimarCotaTerreno, LOCAIS_OFICIAIS_LAJEADO } from "../services/locaisLajeado";
-import { LIMIARES_COTA, converterElevacaoDemParaRegua, formatarMargemFaixa } from "../services/cotas";
+import { LIMIARES_COTA, converterElevacaoDemParaRegua, formatarMargemFaixa, resolverCotaSegmento, ROTULO_FONTE_COTA } from "../services/cotas";
 import { construirGrafo, calcularRota, avaliarRotaExterna, rotuloRota } from "../services/roteador";
 import { registrarWebPushServerSide, mensagemPermissao } from "../services/notificationService";
 import { motivoAuthAposFalhaPush, limparSessaoLocal } from "../services/sessao";
@@ -34,11 +34,12 @@ const ESTILOS_RUA = {
 // Segmento sem cota (sem dado) nunca bloqueia por cota. Ponte tem cota
 // estimada do tabuleiro (cabeceiras, +-3 m): bloqueia só em cheia extrema,
 // como a BR-386 submersa em maio/2024.
-const estadoSegmento = (cota, nivel, ponte = false) => {
+const estadoSegmento = (cota, nivel, ponte = false, incertezaTrecho = null) => {
 	if (nivel === null || nivel === undefined || !Number.isFinite(Number(nivel))) return "semLeitura";
 	if (cota === null || cota === undefined || !Number.isFinite(Number(cota))) return "risco";
 	const margem = Number(cota) - nivel;
-	const incerteza = ponte ? 3.0 : 1.0;
+	const incerteza = Number.isFinite(Number(incertezaTrecho)) && incertezaTrecho !== null
+		? Number(incertezaTrecho) : ponte ? 3.0 : 1.0;
 	return margem <= 0 ? "alagada" : margem <= incerteza ? "risco" : "livre";
 };
 
@@ -51,8 +52,9 @@ const htmlPopupRua = (seg, nv) => {
 	const semLeitura = nv === null || nv === undefined || !Number.isFinite(Number(nv));
 	const m = semCota || semLeitura ? Infinity : seg.cota - nv;
 	const isBloqueado = m <= 0;
-	const isRisco = !isBloqueado && m <= (seg.ponte ? 3.0 : 1.0);
-	const margemStr = semCota || semLeitura ? "" : formatarMargemFaixa(seg.cota, nv);
+	const incertezaSeg = Number.isFinite(Number(seg.incerteza)) && seg.incerteza !== null ? Number(seg.incerteza) : seg.ponte ? 3.0 : 1.0;
+	const isRisco = !isBloqueado && m <= incertezaSeg;
+	const margemStr = semCota || semLeitura ? "" : formatarMargemFaixa(seg.cota, nv, incertezaSeg);
 	const fmt = (v) => Number(v).toFixed(1).replace(".", ",");
 
 	const statusHtml = semLeitura
@@ -69,7 +71,8 @@ const htmlPopupRua = (seg, nv) => {
 		? `<p style="color:#5d6b60;margin:2px 0;">Cota: <strong style="color:#0b7a6b;">sem dado</strong></p>`
 		: seg.ponte
 			? `<p style="color:#5d6b60;margin:2px 0;">Cota estimada da ponte (régua ANA): <strong style="color:#0b7a6b;">${fmt(seg.cota)} m (±3,0 m, estimativa pelas cabeceiras)</strong></p>`
-			: `<p style="color:#5d6b60;margin:2px 0;">Cota estimada (régua ANA): <strong style="color:#0b7a6b;">${fmt(seg.cota)} m (±1,0 m)</strong></p>`;
+			: `<p style="color:#5d6b60;margin:2px 0;">Cota de bloqueio estimada (régua ANA): <strong style="color:#0b7a6b;">${fmt(seg.cota)} m (±${fmt(incertezaSeg)} m)</strong></p>
+			   <p style="color:#5d6b60;margin:2px 0;">Fonte: ${escaparHtml(ROTULO_FONTE_COTA[seg.fonte] || "modelo de terreno")}${seg.classe ? ` · confiança ${escaparHtml(seg.classe)}` : ""}</p>`;
 
 	return `
 		<div style="font-size:12.5px;padding:4px;font-family:'Plus Jakarta Sans',sans-serif;min-width:215px;">
@@ -167,7 +170,7 @@ const CamadaRuasOtimizada = React.memo(({ segmentosBase, nivelAtivo, toqueAtivo 
 
 		const nivel = nivelAtivoRef.current;
 		for (const seg of segmentosBase) {
-			const estado = estadoSegmento(seg.cota, nivel, seg.ponte);
+			const estado = estadoSegmento(seg.cota, nivel, seg.ponte, seg.incerteza);
 			const poly = L.polyline(seg.coords, { ...ESTILOS_RUA[estado], bubblingMouseEvents: false });
 
 			poly.on("click", (e) => {
@@ -175,7 +178,7 @@ const CamadaRuasOtimizada = React.memo(({ segmentosBase, nivelAtivo, toqueAtivo 
 			});
 
 			poly.addTo(group);
-			polylinesRef.current.set(seg.id, { poly, estado, cota: seg.cota, ponte: seg.ponte });
+			polylinesRef.current.set(seg.id, { poly, estado, cota: seg.cota, ponte: seg.ponte, incerteza: seg.incerteza });
 		}
 
 		return () => {
@@ -187,7 +190,7 @@ const CamadaRuasOtimizada = React.memo(({ segmentosBase, nivelAtivo, toqueAtivo 
 	// Atualiza apenas o estilo dos trechos que mudaram de estado durante a simulação
 	useEffect(() => {
 		for (const item of polylinesRef.current.values()) {
-			const novoEstado = estadoSegmento(item.cota, nivelAtivo, item.ponte);
+			const novoEstado = estadoSegmento(item.cota, nivelAtivo, item.ponte, item.incerteza);
 			if (novoEstado !== item.estado) {
 				item.estado = novoEstado;
 				item.poly.setStyle(ESTILOS_RUA[novoEstado]);
@@ -1061,13 +1064,18 @@ const MapaInterativo = ({
 				rawCoords[0]?.coords
 			) {
 				for (const seg of rawCoords) {
+					const resolvida = resolverCotaSegmento(seg, rua.cidade || "lajeado");
 					listaSegmentos.push({
-						// Ponte: cota estimada do tabuleiro; sem dado: null
-						// explícito, sem herdar a cota_bloqueio da rua.
-						cota: seg.cota ?? null,
+						// Cota já na régua: mancha oficial onde cobre,
+						// DEM preenchimento; sem dado: null explícito.
+						cota: resolvida.cota,
+						incerteza: resolvida.incerteza,
+						classe: resolvida.classe,
+						fonte: resolvida.fonte,
 						ponte: Boolean(seg.ponte),
 						coords: seg.coords,
 						calibrado_asfalto: Boolean(seg.calibrado_asfalto),
+						resolvida: true,
 					});
 				}
 			} else if (
@@ -1095,7 +1103,10 @@ const MapaInterativo = ({
 					id: `pista-${rua.id}-${sIdx}`,
 					sIdx,
 					nome: rua.nome,
-					cota: converterElevacaoDemParaRegua(t.cota),
+					cota: t.resolvida ? t.cota : converterElevacaoDemParaRegua(t.cota),
+					incerteza: t.incerteza ?? null,
+					classe: t.classe || null,
+					fonte: t.fonte || null,
 					ponte: Boolean(t.ponte),
 					coords: t.coords,
 					isCalibrado: Boolean(t.calibrado_asfalto),
