@@ -21,7 +21,8 @@ import WidgetPage from "./components/pages/WidgetPage";
 import { estimarCotaTerreno, carregarRuasCalibradasLajeado } from "./services/locaisLajeado";
 import { montarLugarDoMapa } from "./services/selecaoMapa";
 import { trackPageView, trackSimulacao } from "./services/telemetryTracker";
-import { IconeGPS, IconeLegenda } from './components/icons';
+import { IconeGPS, IconeLegenda, IconeMancha } from './components/icons';
+import { estadoMancha, linhasLegendaMancha } from "./services/manchaOficial";
 import { normalizarTendencia, comIdadeRecalculada, deveRecarregarAoRetomar, atrasoNovaTentativaCotaMs, FETCH_COTA_TIMEOUT_MS, parseDataLeitura, LIMIARES_COTA, statusCota, formatarMargemFaixa } from "./services/cotas";
 import { registrarWebPushServerSide, observarConcessaoNotificacao, dispararAlertaLocal } from "./services/notificationService";
 import { decidirSincronizacaoSessao, usuarioCacheValido, limparSessaoLocal } from "./services/sessao";
@@ -156,6 +157,18 @@ function App() {
 	const [pontoLugarMapa, setPontoLugarMapa] = useState(null);
 	const [legendaAberta, setLegendaAberta] = useState(false);
 	const [camadaBase, setCamadaBase] = useState("ruas");
+	// Mancha oficial progressiva: nasce ligada (desenho aprovado), a
+	// preferência da pessoa fica guardada neste aparelho.
+	const [manchaLigada, setManchaLigada] = useState(() => {
+		try { return localStorage.getItem("nc-mancha-oficial") !== "desligada"; }
+		catch { return true; }
+	});
+	const alternarMancha = () => {
+		setManchaLigada((v) => {
+			try { localStorage.setItem("nc-mancha-oficial", v ? "desligada" : "ligada"); } catch { /* sem storage, vale na sessão */ }
+			return !v;
+		});
+	};
 	// Altura real da zona do topo (busca + banners + legenda): o painel
 	// inferior usa para nunca crescer por cima dela.
 	const topoRef = useRef(null);
@@ -729,6 +742,7 @@ function App() {
 				onGpsCapturado={(coords) => setLocalizacaoGPS(coords)}
 				onGpsLoadingChange={(loading) => setObtendoGPS(loading)}
 				camadaBase={camadaBase}
+				manchaLigada={manchaLigada}
 				alturaTopo={alturaTopo}
 				pontoBusca={pontoBusca}
 				localizacaoGPSProp={localizacaoGPS}
@@ -862,6 +876,16 @@ function App() {
 						>
 							<IconeLegenda size={22} />
 						</button>
+						<button
+							type="button"
+							onClick={alternarMancha}
+							className={`nc-topo-btn pointer-events-auto ${manchaLigada ? "ativo" : ""}`}
+							title={manchaLigada ? "Mancha oficial ligada — tocar para desligar" : "Mancha oficial desligada — tocar para ligar"}
+							aria-label="Mancha oficial de inundação"
+							aria-pressed={manchaLigada}
+						>
+							<IconeMancha size={22} />
+						</button>
 					</div>
 				</div>
 				)}
@@ -871,11 +895,40 @@ function App() {
 						<div className="linha"><span className="traco" style={{ background: "#a85b06" }} /> trecho incerto (dentro da margem do trecho)</div>
 						<div className="linha"><span className="traco tracejado" /> bloqueado neste nível</div>
 						<div className="linha"><span className="traco" style={{ background: "#8a958c" }} /> sem dado de cota</div>
+						<div className="mt-2 pt-2 border-t border-[#ddd3ba]">
+							<div className="flex items-center justify-between gap-2">
+								<span className="text-[12px] font-extrabold text-[#17251f]">Mancha oficial</span>
+								<button
+									type="button"
+									onClick={alternarMancha}
+									aria-pressed={manchaLigada}
+									className={`text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg border-[1.5px] ${manchaLigada ? "bg-[#0277bd] text-white border-[#0277bd]" : "bg-white text-[#04303f] border-[#ddd3ba]"}`}
+								>
+									{manchaLigada ? "Ligada" : "Desligada"}
+								</button>
+							</div>
+							{manchaLigada && linhasLegendaMancha(estadoMancha(nivelAtivoBusca), nivelAtivoBusca).map((linha) => (
+								<p key={linha} className="text-[11px] leading-snug text-[#5d6b60] mt-1">{linha}</p>
+							))}
+							{!manchaLigada && (
+								<p className="text-[11px] leading-snug text-[#5d6b60] mt-1">Área alagada oficial (IPH/UFRGS · SGB) oculta. As ruas bloqueadas continuam valendo.</p>
+							)}
+						</div>
 						<div className="mt-2 pt-2 border-t border-[#ddd3ba] flex items-center gap-2">
 							<span className="text-[11px] font-bold text-[#5d6b60]">Mapa:</span>
 							<button type="button" onClick={() => setCamadaBase("ruas")} aria-pressed={camadaBase === "ruas"} className={`text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg border-[1.5px] ${camadaBase === "ruas" ? "bg-[#04303f] text-white border-[#04303f]" : "bg-white text-[#04303f] border-[#ddd3ba]"}`}>Ruas</button>
 							<button type="button" onClick={() => setCamadaBase("topografia")} aria-pressed={camadaBase === "topografia"} className={`text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg border-[1.5px] ${camadaBase === "topografia" ? "bg-[#04303f] text-white border-[#04303f]" : "bg-white text-[#04303f] border-[#ddd3ba]"}`}>Topografia</button>
 						</div>
+					</div>
+				)}
+				{/* Legenda curta da mancha sempre visível quando ela está
+				    desenhada (Atenção+): azul no mapa nunca fica sem explicação. */}
+				{manchaLigada && !legendaAberta && !buscaAberta && ["ativa", "atencao"].includes(estadoMancha(nivelAtivoBusca).modo) && (
+					<div className="nc-legenda pointer-events-auto" aria-label="Legenda da mancha oficial">
+						{linhasLegendaMancha(estadoMancha(nivelAtivoBusca), nivelAtivoBusca).slice(0, 2).map((linha) => (
+							<p key={linha} className="text-[11px] leading-snug text-[#17251f]">{linha}</p>
+						))}
+						<p className="text-[10px] leading-snug text-[#5d6b60] mt-0.5">Mancha oficial IPH/UFRGS · SGB, degraus de 1 m{simulacaoAtiva ? " · simulação" : ""}. Detalhes na legenda.</p>
 					</div>
 				)}
 			</div>

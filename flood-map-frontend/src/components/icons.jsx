@@ -108,6 +108,15 @@ export const IconeLegenda = base(
   </>
 );
 
+// Mancha oficial: ondas sobre a área alagada.
+export const IconeMancha = base(
+  <>
+    <path d="M3 9c2.2-1.8 4.3-1.8 6.5 0s4.3 1.8 6.5 0 3.7-1.6 5-.6" />
+    <path d="M3 14.5c2.2-1.8 4.3-1.8 6.5 0s4.3 1.8 6.5 0 3.7-1.6 5-.6" />
+    <path d="M3 20c2.2-1.8 4.3-1.8 6.5 0s4.3 1.8 6.5 0 3.7-1.6 5-.6" />
+  </>
+);
+
 export const IconeBusca = base(
   <>
     <circle cx="10.8" cy="10.8" r="6.3" />

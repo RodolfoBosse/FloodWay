@@ -23,6 +23,7 @@ import { nivelApresentacaoRota } from "./rotaApresentacao";
 import { registrarWebPushServerSide, mensagemPermissao } from "../services/notificationService";
 import { motivoAuthAposFalhaPush, limparSessaoLocal } from "../services/sessao";
 import { segmentoMaisProximoDoToque, construirIndiceEspacial, TOLERANCIA_TOQUE_RUA_PX } from "../services/toqueRua";
+import { estadoMancha, degrausNecessarios, COR_MANCHA, COR_MANCHA_BORDA } from "../services/manchaOficial";
 
 const ESTILOS_RUA = {
 	alagada: { color: "#b42318", weight: 5.5, opacity: 1.0, dashArray: "8,4" },
@@ -204,6 +205,139 @@ const CamadaRuasOtimizada = React.memo(({ segmentosBase, nivelAtivo, toqueAtivo 
 
 	return null;
 });
+
+// Mancha oficial progressiva (desenho aprovado em 23/12/2026): polígonos
+// HEC-RAS IPH/UFRGS via SGB, degraus de 1 m de 19 a 36. Degrau fechado
+// cheio, próximo com opacidade da fração do metro — o rio invadindo a
+// cidade conforme a cota sobe, como no My Maps da Prefeitura. Só carrega
+// o degrau atual + o próximo (~50 KB cada, cache na sessão). Fica num pane
+// abaixo das ruas: a mancha explica, a rua bloqueada manda na rota.
+// Não interativa: toque continua sendo da rua.
+const cacheMancha = new Map();
+const carregarDegrauMancha = (degrau) => {
+	if (!cacheMancha.has(degrau)) {
+		cacheMancha.set(
+			degrau,
+			fetch(`/mancha/mancha-${degrau}.json`)
+				.then((r) => (r.ok ? r.json() : null))
+				.catch(() => null)
+		);
+	}
+	return cacheMancha.get(degrau);
+};
+
+const CamadaManchaOficial = React.memo(({ nivelAtivo, ligada = true }) => {
+	const map = useMap();
+	const grupoRef = useRef(null);
+	const camadasRef = useRef(new Map()); // degrau -> L.GeoJSON
+	const estado = ligada ? estadoMancha(nivelAtivo) : { modo: "desligada" };
+	const degraus = degrausNecessarios(estado);
+	const chaveDegraus = degraus.join(",");
+	const nivelAtivoRefMancha = useRef(nivelAtivo);
+	nivelAtivoRefMancha.current = nivelAtivo;
+	const ligadaRefMancha = useRef(ligada);
+	ligadaRefMancha.current = ligada;
+
+
+	// Pane próprio abaixo do overlay das ruas (400) e acima dos tiles (200).
+	useEffect(() => {
+		if (!map.getPane("manchaOficial")) {
+			const pane = map.createPane("manchaOficial");
+			pane.style.zIndex = 350;
+			pane.style.pointerEvents = "none";
+		}
+		if (!grupoRef.current) {
+			grupoRef.current = L.layerGroup().addTo(map);
+		}
+		return () => {
+			grupoRef.current?.remove();
+			grupoRef.current = null;
+			camadasRef.current.clear();
+		};
+	}, [map]);
+
+	// Carrega só os degraus necessários; remove os que saíram de cena.
+	useEffect(() => {
+		let cancelado = false;
+		const grupo = grupoRef.current;
+		if (!grupo) return undefined;
+		for (const [degrau, camada] of camadasRef.current) {
+			if (!degraus.includes(degrau)) {
+				camada.remove();
+				camadasRef.current.delete(degrau);
+			}
+		}
+		for (const degrau of degraus) {
+			if (camadasRef.current.has(degrau)) continue;
+			carregarDegrauMancha(degrau).then((geojson) => {
+				if (cancelado || !geojson || !grupoRef.current) return;
+				if (camadasRef.current.has(degrau)) return;
+				const camada = L.geoJSON(geojson, {
+					pane: "manchaOficial",
+					interactive: false,
+					style: { fillColor: COR_MANCHA, fillOpacity: 0, color: COR_MANCHA_BORDA, weight: 1.2, opacity: 0 },
+				});
+				camada.addTo(grupoRef.current);
+				camadasRef.current.set(degrau, camada);
+				// Aplica o estilo do estado vigente assim que chega.
+				aplicarEstiloMancha(camada, degrau, estadoMancha(nivelAtivoRefMancha.current), ligadaRefMancha.current);
+			});
+		}
+		return () => { cancelado = true; };
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [map, chaveDegraus]);
+
+	// Opacidade acompanha a fração do metro (leitura ou simulação):
+	// trocar opacidade é barato, nenhum polígono novo entra por centímetro.
+	useEffect(() => {
+		for (const [degrau, camada] of camadasRef.current) {
+			aplicarEstiloMancha(camada, degrau, estado, ligada);
+		}
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [nivelAtivo, ligada]);
+
+	return null;
+});
+
+function aplicarEstiloMancha(camada, degrau, estado, ligada) {
+	if (!ligada || !estado || estado.modo === "desligada" || estado.modo === "dormente" || estado.modo === "sem-leitura") {
+		camada.setStyle({ fillOpacity: 0, opacity: 0 });
+		return;
+	}
+	if (estado.modo === "atencao") {
+		// Contorno tracejado da primeira mancha: referência, sem preenchimento.
+		camada.setStyle({
+			fillOpacity: 0,
+			color: COR_MANCHA_BORDA,
+			weight: 1.6,
+			opacity: degrau === estado.contorno ? 0.85 : 0,
+			dashArray: "6,5",
+		});
+		return;
+	}
+	if (degrau === estado.fechada) {
+		camada.setStyle({
+			fillColor: COR_MANCHA,
+			fillOpacity: estado.opacidadeFechada,
+			color: COR_MANCHA_BORDA,
+			weight: 1.2,
+			opacity: 0.9,
+			dashArray: null,
+		});
+	} else if (degrau === estado.entrando) {
+		camada.setStyle({
+			fillColor: COR_MANCHA,
+			fillOpacity: estado.opacidadeEntrando,
+			color: COR_MANCHA_BORDA,
+			weight: 1.2,
+			opacity: Math.min(0.9, estado.fracao + 0.15),
+			dashArray: null,
+		});
+	} else {
+		camada.setStyle({ fillOpacity: 0, opacity: 0 });
+	}
+}
+
 // Ícones Customizados
 const iconeCasa = new L.DivIcon({
 	html: `
@@ -320,6 +454,7 @@ const MapaInterativo = ({
 	onGpsCapturado,
 	onGpsLoadingChange,
 	camadaBase = "ruas",
+	manchaLigada = true,
 	alturaTopo = 120,
 	pontoBusca = null,
 	localizacaoGPSProp = null,
@@ -1801,6 +1936,9 @@ const MapaInterativo = ({
 							maxZoom={19}
 						/>
 					)}
+
+					{/* Mancha oficial progressiva, abaixo das ruas */}
+					<CamadaManchaOficial nivelAtivo={nivelAtivo} ligada={manchaLigada} />
 
 					{/* Ruas (Camada Canvas Imperativa com Atualização Diferencial Zero-Lag) */}
 					<CamadaRuasOtimizada
