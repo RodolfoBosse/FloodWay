@@ -8,7 +8,6 @@ import {
 	estadoMancha,
 	degrausNecessarios,
 	linhasLegendaMancha,
-	linhaCurtaLegendaMancha,
 	OPACIDADE_MANCHA_FECHADA,
 } from "../src/services/manchaOficial.js";
 
@@ -107,17 +106,17 @@ await testeAsync("botão liga/desliga e camada estão ligados no app", async () 
 	assert.match(mapa, /interactive: false/);
 });
 
-teste("legenda curta é uma linha compacta, sem caixa cobrindo o mapa", () => {
-	assert.equal(linhaCurtaLegendaMancha(estadoMancha(32.2), 32.2), "Mancha 32 m · 33 m entrando (20%)");
-	assert.equal(linhaCurtaLegendaMancha(estadoMancha(25), 25), "Mancha de 25 m");
-	assert.equal(linhaCurtaLegendaMancha(estadoMancha(17.2), 17.2), "Tracejado: mancha de 19 m (referência)");
-	assert.equal(linhaCurtaLegendaMancha(estadoMancha(37.5), 37.5), "Mancha de 36 m (última publicada)");
-	assert.equal(linhaCurtaLegendaMancha(estadoMancha(13), 13), null);
-	assert.equal(linhaCurtaLegendaMancha(estadoMancha(null), null), null);
-	for (const n of [15, 19, 25.4, 32.2, 33.67, 36, 37.5]) {
-		const curta = linhaCurtaLegendaMancha(estadoMancha(n), n);
-		assert.ok(curta.length <= 42 && !curta.includes("\n"), curta);
-	}
+await testeAsync("sem pílula sobre o mapa: dado da mancha só na legenda", async () => {
+	const app = await readFile(new URL("../src/App.jsx", import.meta.url), "utf8");
+	assert.ok(!app.includes("nc-mancha-curta"));
+	assert.ok(!app.includes("linhaCurtaLegendaMancha"));
+	const css = await readFile(new URL("../src/styles/nacota.css", import.meta.url), "utf8");
+	assert.ok(!css.includes("nc-mancha-curta"));
+	assert.ok(!css.includes("nc-mancha-ponto"));
+	// O dado continua inteiro na legenda completa.
+	const legenda = linhasLegendaMancha(estadoMancha(21.6), 21.6).join(" ");
+	assert.match(legenda, /Mancha de 21 m — fechada/);
+	assert.match(legenda, /Mancha de 22 m — entrando \(60%\)/);
 });
 
 console.log(`\n${passaram} testes passaram`);

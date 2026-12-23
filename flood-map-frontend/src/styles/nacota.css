@@ -71,15 +71,6 @@ body{
 .nc-legenda .linha{display:flex;align-items:center;gap:6px;padding:1.5px 0}
 .nc-legenda .traco{width:18px;height:4px;border-radius:2px;flex:none}
 .nc-legenda .traco.tracejado{background:repeating-linear-gradient(90deg,var(--inundacao) 0 5px,transparent 5px 8px)!important;height:4px}
-/* Legenda curta da mancha: pílula de uma linha, largura do conteúdo —
-   nunca caixa em largura total cobrindo o mapa no celular. */
-.nc-legenda.nc-mancha-curta{
-  align-self:flex-start;width:fit-content;max-width:100%;
-  display:flex;align-items:center;gap:6px;
-  padding:5px 10px;border-radius:999px;
-  font-size:11.5px;line-height:1.25;white-space:nowrap;
-}
-.nc-mancha-ponto{width:9px;height:9px;border-radius:50%;background:#0277bd;flex:none}
 
 /* ---------- Régua de limiares segmentada (sem gradiente) ---------- */
 .nc-regua{display:flex;width:100%;height:12px;border:1.5px solid var(--tinta);border-radius:4px;overflow:hidden}

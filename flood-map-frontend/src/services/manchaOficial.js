@@ -108,23 +108,4 @@ export function linhasLegendaMancha(estado, nivel) {
 	return linhas;
 }
 
-// Linha curta sobre o mapa: uma linha só, largura do conteúdo, para o
-// azul nunca ficar sem explicação sem cobrir a tela no celular
-// (devolução do Rodolfo em 23/12/2026: a caixa de 3 linhas tomava o
-// mapa). Fonte, interpolação e Estrela ficam na legenda completa.
-export function linhaCurtaLegendaMancha(estado, nivel) {
-	if (!estado) return null;
-	if (estado.modo === "atencao") {
-		return `Tracejado: mancha de ${estado.contorno} m (referência)`;
-	}
-	if (estado.modo !== "ativa") return null;
-	if (estado.entrando && estado.fracao > 0) {
-		return `Mancha ${estado.fechada} m · ${estado.entrando} m entrando (${Math.round(estado.fracao * 100)}%)`;
-	}
-	if (estado.fechada >= MANCHA_MAX_M && Number(nivel) > MANCHA_MAX_M) {
-		return `Mancha de ${MANCHA_MAX_M} m (última publicada)`;
-	}
-	return `Mancha de ${estado.fechada} m`;
-}
-
 export { fmt as formatarNivelMancha };

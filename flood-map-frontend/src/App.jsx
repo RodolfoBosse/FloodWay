@@ -22,7 +22,7 @@ import { estimarCotaTerreno, carregarRuasCalibradasLajeado } from "./services/lo
 import { montarLugarDoMapa } from "./services/selecaoMapa";
 import { trackPageView, trackSimulacao } from "./services/telemetryTracker";
 import { IconeGPS, IconeLegenda, IconeMancha } from './components/icons';
-import { estadoMancha, linhasLegendaMancha, linhaCurtaLegendaMancha } from "./services/manchaOficial";
+import { estadoMancha, linhasLegendaMancha } from "./services/manchaOficial";
 import { normalizarTendencia, comIdadeRecalculada, deveRecarregarAoRetomar, atrasoNovaTentativaCotaMs, FETCH_COTA_TIMEOUT_MS, parseDataLeitura, LIMIARES_COTA, statusCota, formatarMargemFaixa } from "./services/cotas";
 import { registrarWebPushServerSide, observarConcessaoNotificacao, dispararAlertaLocal } from "./services/notificationService";
 import { decidirSincronizacaoSessao, usuarioCacheValido, limparSessaoLocal } from "./services/sessao";
@@ -919,18 +919,6 @@ function App() {
 							<button type="button" onClick={() => setCamadaBase("ruas")} aria-pressed={camadaBase === "ruas"} className={`text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg border-[1.5px] ${camadaBase === "ruas" ? "bg-[#04303f] text-white border-[#04303f]" : "bg-white text-[#04303f] border-[#ddd3ba]"}`}>Ruas</button>
 							<button type="button" onClick={() => setCamadaBase("topografia")} aria-pressed={camadaBase === "topografia"} className={`text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg border-[1.5px] ${camadaBase === "topografia" ? "bg-[#04303f] text-white border-[#04303f]" : "bg-white text-[#04303f] border-[#ddd3ba]"}`}>Topografia</button>
 						</div>
-					</div>
-				)}
-				{/* Legenda curta da mancha: uma linha, largura do conteúdo,
-				    para o azul nunca ficar sem explicação sem cobrir o mapa
-				    no celular. Fonte e detalhes ficam na legenda completa. */}
-				{manchaLigada && !legendaAberta && !buscaAberta && linhaCurtaLegendaMancha(estadoMancha(nivelAtivoBusca), nivelAtivoBusca) && (
-					<div
-						className="nc-legenda nc-mancha-curta pointer-events-auto"
-						aria-label={`Legenda da mancha oficial: ${linhasLegendaMancha(estadoMancha(nivelAtivoBusca), nivelAtivoBusca).join(" ")}`}
-					>
-						<span className="nc-mancha-ponto" aria-hidden="true" />
-						<span className="truncate">{linhaCurtaLegendaMancha(estadoMancha(nivelAtivoBusca), nivelAtivoBusca)}</span>
 					</div>
 				)}
 			</div>
