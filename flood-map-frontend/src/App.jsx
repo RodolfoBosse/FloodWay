@@ -22,7 +22,7 @@ import { estimarCotaTerreno, carregarRuasCalibradasLajeado } from "./services/lo
 import { montarLugarDoMapa } from "./services/selecaoMapa";
 import { trackPageView, trackSimulacao } from "./services/telemetryTracker";
 import { IconeGPS, IconeLegenda, IconeMancha } from './components/icons';
-import { estadoMancha, linhasLegendaMancha } from "./services/manchaOficial";
+import { estadoMancha, linhasLegendaMancha, linhaCurtaLegendaMancha } from "./services/manchaOficial";
 import { normalizarTendencia, comIdadeRecalculada, deveRecarregarAoRetomar, atrasoNovaTentativaCotaMs, FETCH_COTA_TIMEOUT_MS, parseDataLeitura, LIMIARES_COTA, statusCota, formatarMargemFaixa } from "./services/cotas";
 import { registrarWebPushServerSide, observarConcessaoNotificacao, dispararAlertaLocal } from "./services/notificationService";
 import { decidirSincronizacaoSessao, usuarioCacheValido, limparSessaoLocal } from "./services/sessao";
@@ -921,14 +921,16 @@ function App() {
 						</div>
 					</div>
 				)}
-				{/* Legenda curta da mancha sempre visível quando ela está
-				    desenhada (Atenção+): azul no mapa nunca fica sem explicação. */}
-				{manchaLigada && !legendaAberta && !buscaAberta && ["ativa", "atencao"].includes(estadoMancha(nivelAtivoBusca).modo) && (
-					<div className="nc-legenda pointer-events-auto" aria-label="Legenda da mancha oficial">
-						{linhasLegendaMancha(estadoMancha(nivelAtivoBusca), nivelAtivoBusca).slice(0, 2).map((linha) => (
-							<p key={linha} className="text-[11px] leading-snug text-[#17251f]">{linha}</p>
-						))}
-						<p className="text-[10px] leading-snug text-[#5d6b60] mt-0.5">Mancha oficial IPH/UFRGS · SGB, degraus de 1 m{simulacaoAtiva ? " · simulação" : ""}. Detalhes na legenda.</p>
+				{/* Legenda curta da mancha: uma linha, largura do conteúdo,
+				    para o azul nunca ficar sem explicação sem cobrir o mapa
+				    no celular. Fonte e detalhes ficam na legenda completa. */}
+				{manchaLigada && !legendaAberta && !buscaAberta && linhaCurtaLegendaMancha(estadoMancha(nivelAtivoBusca), nivelAtivoBusca) && (
+					<div
+						className="nc-legenda nc-mancha-curta pointer-events-auto"
+						aria-label={`Legenda da mancha oficial: ${linhasLegendaMancha(estadoMancha(nivelAtivoBusca), nivelAtivoBusca).join(" ")}`}
+					>
+						<span className="nc-mancha-ponto" aria-hidden="true" />
+						<span className="truncate">{linhaCurtaLegendaMancha(estadoMancha(nivelAtivoBusca), nivelAtivoBusca)}</span>
 					</div>
 				)}
 			</div>

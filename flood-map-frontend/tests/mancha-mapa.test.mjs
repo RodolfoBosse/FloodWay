@@ -8,6 +8,7 @@ import {
 	estadoMancha,
 	degrausNecessarios,
 	linhasLegendaMancha,
+	linhaCurtaLegendaMancha,
 	OPACIDADE_MANCHA_FECHADA,
 } from "../src/services/manchaOficial.js";
 
@@ -104,6 +105,19 @@ await testeAsync("botão liga/desliga e camada estão ligados no app", async () 
 	const mapa = await readFile(new URL("../src/components/MapaInterativo.jsx", import.meta.url), "utf8");
 	assert.match(mapa, /CamadaManchaOficial/);
 	assert.match(mapa, /interactive: false/);
+});
+
+teste("legenda curta é uma linha compacta, sem caixa cobrindo o mapa", () => {
+	assert.equal(linhaCurtaLegendaMancha(estadoMancha(32.2), 32.2), "Mancha 32 m · 33 m entrando (20%)");
+	assert.equal(linhaCurtaLegendaMancha(estadoMancha(25), 25), "Mancha de 25 m");
+	assert.equal(linhaCurtaLegendaMancha(estadoMancha(17.2), 17.2), "Tracejado: mancha de 19 m (referência)");
+	assert.equal(linhaCurtaLegendaMancha(estadoMancha(37.5), 37.5), "Mancha de 36 m (última publicada)");
+	assert.equal(linhaCurtaLegendaMancha(estadoMancha(13), 13), null);
+	assert.equal(linhaCurtaLegendaMancha(estadoMancha(null), null), null);
+	for (const n of [15, 19, 25.4, 32.2, 33.67, 36, 37.5]) {
+		const curta = linhaCurtaLegendaMancha(estadoMancha(n), n);
+		assert.ok(curta.length <= 42 && !curta.includes("\n"), curta);
+	}
 });
 
 console.log(`\n${passaram} testes passaram`);
