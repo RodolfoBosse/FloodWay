@@ -18,7 +18,8 @@ import { IconeCasa, IconeEstrela, IconeSino, IconeRotas, IconeFechar, IconeChevr
 
 import { buscarDestinosCalibrados, estimarCotaTerreno, LOCAIS_OFICIAIS_LAJEADO } from "../services/locaisLajeado";
 import { LIMIARES_COTA, converterElevacaoDemParaRegua, formatarMargemFaixa, resolverCotaSegmento, ROTULO_FONTE_COTA } from "../services/cotas";
-import { construirGrafo, calcularRota, avaliarRotaExterna, rotuloRota } from "../services/roteador";
+import { construirGrafo, calcularRota, avaliarRotaExterna } from "../services/roteador";
+import { nivelApresentacaoRota } from "./rotaApresentacao";
 import { registrarWebPushServerSide, mensagemPermissao } from "../services/notificationService";
 import { motivoAuthAposFalhaPush, limparSessaoLocal } from "../services/sessao";
 import { segmentoMaisProximoDoToque, construirIndiceEspacial, TOLERANCIA_TOQUE_RUA_PX } from "../services/toqueRua";
@@ -562,8 +563,6 @@ const MapaInterativo = ({
 	const isSubindo = velocidadeCmH > 0;
 
 	// const [cotaSimulada, setCotaSimulada] = useState(cotaReal);
-	const [animando, setAnimando] = useState(false);
-	const animRef = useRef(null);
 
 	const cotaRealCalculada = cotaAtual?.nivel ?? cotaReal ?? null;
 	// Leitura oficial é a única fonte fora da simulação; sem leitura ainda,
@@ -1014,22 +1013,9 @@ const MapaInterativo = ({
 		setPainelRotaAberto(!painelRotaAberto);
 	};
 
-	useEffect(() => {
-		if (animando) {
-			animRef.current = setInterval(() => {
-				setCotaSimulada((prev) => {
-					if (prev >= 32.0) {
-						setAnimando(false);
-						return 32.0;
-					}
-					return Math.round((prev + 0.2) * 10) / 10;
-				});
-			}, 250);
-		} else {
-			clearInterval(animRef.current);
-		}
-		return () => clearInterval(animRef.current);
-	}, [animando]);
+	// A animação do simulador (play até 33,67 m) vive no
+	// MetricsBottomSheet; aqui havia uma cópia morta com teto de 32,0 m
+	// que nunca era acionada (removida na batelada de rotas, item 10).
 
 	const getStatusCor = (nivel) => {
 		// Limiares oficiais SGB (86879300): 15m Atenção, 17m Alerta, 19m Inundação
@@ -1203,26 +1189,26 @@ const MapaInterativo = ({
 				return;
 			}
 
-			// OSRM só como fallback declarado fora da malha calibrada ou
-			// sem caminho pelo grafo — uma chamada, avaliada contra os
-			// bloqueios conhecidos e nunca rotulada segura.
-			if (
-				resultado.status === "sem-rota-malha" &&
-				(resultado.origemBloqueada || resultado.destinoBloqueado)
-			) {
-				// Endpoint em trecho bloqueado sem âncora seca alcançável:
-				// nada de fallback externo atravessando água.
+			// OSRM só fora da malha de verdade (fora-da-malha): uma chamada,
+			// avaliada contra os bloqueios conhecidos e nunca rotulada
+			// segura. sem-rota-malha é destino/origem dentro da malha sem
+			// caminho seco conhecido (ilhado ou ilha seca desconectada):
+			// nada de rota externa desenhada por cima da área alagada
+			// (batelada de rotas 23/12, item 4).
+			if (resultado.status === "sem-rota-malha") {
 				setDadosRota(null);
 				if (setErroRota) {
 					setErroRota(
 						resultado.origemBloqueada
 							? "Origem em trecho bloqueado neste nível e sem ponto seco alcançável até o destino. Sem rota de carro sem atravessar água."
-							: "Destino em trecho bloqueado neste nível e sem ponto seco alcançável. Sem rota de carro sem atravessar água.",
+							: resultado.destinoBloqueado
+								? "Destino em trecho bloqueado neste nível e sem ponto seco alcançável. Sem rota de carro sem atravessar água."
+								: "Não há caminho seco conhecido entre origem e destino pela malha monitorada neste nível (trecho ilhado ou desconectado). Não desenhamos rota externa por cima de área alagada ou não verificada.",
 					);
 				}
 				return;
 			}
-			if (resultado.status === "fora-da-malha" || resultado.status === "sem-rota-malha") {
+			if (resultado.status === "fora-da-malha") {
 				const avisosBase = resultado.avisos || [];
 				try {
 					const url = `https://router.project-osrm.org/route/v1/driving/${origemUsada[1]},${origemUsada[0]};${destinoUsado[1]},${destinoUsado[0]}?overview=full&geometries=geojson`;
@@ -1338,53 +1324,6 @@ const MapaInterativo = ({
 		return () => clearTimeout(timer);
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [nivelAtivo, simulacaoAtiva, cotaSimulada, pontoOrigem, pontoDestino]);
-	const abrirGoogleMaps = () => {
-		if (!pontoOrigem || !pontoDestino) return;
-
-		// Navegação externa nunca mira ponto bloqueado: destino ilhado
-		// vai até a parada seca; origem ilhada parte da âncora seca.
-		const origemFinalGoogle = dadosRota?.pontoInicioRota || pontoOrigem;
-		const oLat = origemFinalGoogle[0].toFixed(5);
-		const oLon = origemFinalGoogle[1].toFixed(5);
-		let destinoFinalGoogle = pontoDestino;
-		if (dadosRota?.pontoParada) {
-			destinoFinalGoogle = dadosRota.pontoParada;
-		}
-
-		const dLat = destinoFinalGoogle[0].toFixed(5);
-		const dLon = destinoFinalGoogle[1].toFixed(5);
-
-		let paradasIntermediarias = [];
-		if (dadosRota?.coordsCarro?.length >= 6) {
-			const total = dadosRota.coordsCarro.length;
-			const p1 = dadosRota.coordsCarro[Math.floor(total * 0.35)];
-			const p2 = dadosRota.coordsCarro[Math.floor(total * 0.7)];
-			paradasIntermediarias = [
-				`${p1[0].toFixed(5)},${p1[1].toFixed(5)}`,
-				`${p2[0].toFixed(5)},${p2[1].toFixed(5)}`,
-			];
-		}
-
-		let pathGoogle = `${oLat},${oLon}/`;
-		for (const p of paradasIntermediarias) {
-			pathGoogle += `${p}/`;
-		}
-		pathGoogle += `${dLat},${dLon}`;
-
-		const url = `https://www.google.com/maps/dir/${pathGoogle}/@${oLat},${oLon},14z/data=!4m2!4m1!3e0`;
-		window.open(url, "_blank");
-	};
-
-	const abrirWaze = () => {
-		if (!pontoDestino) return;
-		let alvo = pontoDestino;
-		if (dadosRota?.pontoParada) {
-			alvo = dadosRota.pontoParada;
-		}
-		const url = `https://waze.com/ul?ll=${alvo[0]},${alvo[1]}&navigate=yes`;
-		window.open(url, "_blank");
-	};
-
 	// CÁLCULO PREDITIVO DO SENTINELA (RESIDÊNCIA)
 	const margemCasa = usuario?.residencia && Number.isFinite(Number(usuario.residencia.cota)) && usuario.residencia.cota !== null
 		? Number((usuario.residencia.cota - nivelAtivo).toFixed(1))
@@ -1881,10 +1820,23 @@ const MapaInterativo = ({
 									positions={dadosRota.coordsCarro}
 									pathOptions={{ color: "#04303f", weight: 9, opacity: 0.55 }}
 								/>
-								{/* Linha principal violeta */}
+								{/* Linha principal: verde-azulada só rota segura verificada;
+								    âmbar quando incerta/ilhada/externa/fora de cobertura/
+								    classe C; vermelha tracejada se cruza bloqueio conhecido. */}
 								<Polyline
 									positions={dadosRota.coordsCarro}
-									pathOptions={{ color: "#0b7a6b", weight: 5, opacity: 1.0 }}
+									pathOptions={
+										nivelApresentacaoRota(dadosRota) === "segura"
+											? { color: "#0b7a6b", weight: 5, opacity: 1.0 }
+											: nivelApresentacaoRota(dadosRota) === "bloqueio"
+												? { color: "#b42318", weight: 5, opacity: 0.95, dashArray: "8, 12" }
+												: {
+													color: "#a85b06",
+													weight: 5,
+													opacity: 1.0,
+													dashArray: dadosRota.status === "externa" ? "2, 8" : null,
+												}
+									}
 								/>
 							</>
 						)}

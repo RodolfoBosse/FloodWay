@@ -92,17 +92,27 @@ export function resolverCotaSegmento(seg, cidade = null) {
 	if (!seg || typeof seg !== "object") return { cota: null, fonte: null, incerteza: null, classe: null };
 	const direta = seg.cota_bloqueio_regua;
 	if (direta !== null && direta !== undefined && Number.isFinite(Number(direta))) {
+		// Ponte é estimativa de tabuleiro: classe D e incerteza de pelo
+		// menos ±3 m mesmo com cota direta, nunca a precisão da mancha.
+		// A cota em si é mantida como está (ponte com cota < 19 m sobre
+		// arroio pode não fechar na régua do Taquari; corrigir isso é
+		// revisão de dado, não número inventado aqui).
+		const incertezaBase = Number.isFinite(Number(seg.incerteza_cota_m))
+			? Number(seg.incerteza_cota_m)
+			: INCERTEZA_COTA_MANCHA_M;
 		return {
 			cota: Number(direta),
-			fonte: seg.fonte_cota || "mancha-oficial",
-			incerteza: Number.isFinite(Number(seg.incerteza_cota_m)) ? Number(seg.incerteza_cota_m) : INCERTEZA_COTA_MANCHA_M,
-			classe: seg.classe_confianca || null,
+			fonte: seg.fonte_cota || (seg.ponte ? "ponte-tabuleiro" : "mancha-oficial"),
+			incerteza: seg.ponte ? Math.max(3.0, incertezaBase) : incertezaBase,
+			classe: seg.classe_confianca || (seg.ponte ? "D" : null),
 			revisaoManual: Boolean(seg.revisao_manual),
 		};
 	}
 	const cota = converterElevacaoDemParaRegua(seg.cota ?? null);
-	if (cota === null) return { cota: null, fonte: null, incerteza: null, classe: null };
+	// Ponte sem cota continua sem cota (nada inventado), mas marcada
+	// classe D ±3 m para a interface não exibir confiança que não há.
 	if (seg.ponte) return { cota, fonte: "ponte-tabuleiro", incerteza: 3.0, classe: "D" };
+	if (cota === null) return { cota: null, fonte: null, incerteza: null, classe: null };
 	return {
 		cota,
 		fonte: cidade === "estrela" ? "dem-estrela" : "dem-sem-auditoria",
