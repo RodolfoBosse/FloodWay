@@ -25,12 +25,33 @@
  *   status "sem-leitura", nenhum nível 0 silencioso.
  * - Destino ilhado: rota até o ponto seco alcançável mais próximo do
  *   destino, sem atravessar água; o restante é distância em linha reta
- *   declarada como tal. Origem ilhada: diagnóstico próprio e rota a
- *   partir do ponto seco mais próximo da origem (fuga), nunca
- *   diagnosticada como destino ilhado.
+ *   declarada como tal. Sem teto de distância para a âncora: destino
+ *   inalcançável com origem seca é destino-ilhado mesmo a quilômetros
+ *   ou a poucos metros (componente seco desconectado na malha é
+ *   declarado como tal, não vira rota externa atravessando a cheia).
+ *   Origem ilhada: diagnóstico próprio e rota a partir do ponto seco
+ *   mais próximo da origem (fuga), nunca diagnosticada como destino
+ *   ilhado. "sem-rota-malha" só quando não há âncora seca alcançável.
+ * - Acesso fora da malha calibrada (> 75 m em linha reta até a rua)
+ *   nunca sai "segura", mesmo com status "ok": o trecho de acesso não
+ *   foi verificado contra enchente.
+ * - Dependência de trecho classe C / dem-sem-auditoria com cota < 36 m
+ *   é declarada no resultado (dependeClasseC/trechoSemAuditoria +
+ *   aviso) e trecho dem-sem-auditoria abaixo de 36 m paga penalidade
+ *   de custo, para o roteador preferir desvio auditado comparável.
+ * - Encaixe prefere rua a ponte (penalidade de distância na aresta de
+ *   ponte): ponto sob o tabuleiro gruda na rua de baixo; ponto sobre
+ *   a via da ponte, longe de qualquer rua, continua encaixando nela.
+ *   Ponte sem classe/fonte é marcada classe D / ponte-tabuleiro ±3 m;
+ *   a cota em si nunca é inventada nem corrigida aqui — ponte com
+ *   cota < 19 m (sobre arroio, onde a régua do Taquari pode não
+ *   representar o fechamento) é declarada no resultado quando a rota
+ *   depende dela, e a revisão dessas cotas é trabalho de dado.
  * - Fora da malha (acesso > 300 m até a rua calibrada mais próxima) o
  *   roteador não inventa: devolve "fora-da-malha" e quem chama decide
  *   o fallback declarado (OSRM), avaliado por avaliarRotaExterna.
+ * - Encaixe e avaliação externa usam grade espacial sobre as arestas
+ *   (construída com o grafo), não varredura linear das ~40 mil arestas.
  */
 
 // Incertezas adotadas (mesmas de cotas.js / popup de ponte).
@@ -44,6 +65,20 @@ const ACESSO_MAX_M = 300;
 const ACESSO_AVISO_M = 75;
 // Velocidade média urbana assumida só para o tempo estimado exibido.
 const VELOCIDADE_MEDIA_M_MIN = 500; // 30 km/h
+// Classe C / sem auditoria só é relevante para enchente abaixo do teto
+// da mancha oficial (36 m): trecho classe C a 80 m não é risco de cheia
+// nem deve poluir o rótulo de toda rota de morro.
+export const COTA_CLASSE_C_RELEVANTE_M = 36;
+// Penalidade de custo do trecho dem-sem-auditoria com cota < 36 m:
+// desvio auditado até ~15% mais longo vence; sem alternativa comparável
+// a rota usa o trecho e declara a dependência. Não altera bloqueio nem
+// estado (livre/incerta) — só a preferência entre caminhos secos.
+export const PENALIDADE_CLASSE_C_SEM_AUDITORIA = 1.15;
+// Penalidade (m) somada à distância de aresta de ponte no encaixe:
+// rua até 20 m mais longe que o tabuleiro ainda vence o encaixe.
+export const PENALIDADE_ENCAIXE_PONTE_M = 20;
+// Célula da grade espacial de arestas (encaixe/avaliação externa).
+const CELULA_INDICE_M = 100;
 
 const LAT0 = -29.47;
 const LON0 = -51.95;
@@ -76,19 +111,141 @@ export function estadoAresta(aresta, nivel) {
 	return "livre";
 }
 
+/** Trecho dem-sem-auditoria com cota na faixa de enchente (< 36 m). */
+export function ehTrechoSemAuditoria(aresta) {
+	return (
+		aresta.fonte === "dem-sem-auditoria" &&
+		aresta.cota !== null &&
+		aresta.cota !== undefined &&
+		aresta.cota < COTA_CLASSE_C_RELEVANTE_M
+	);
+}
+
+/**
+ * Trecho classe C com cota < 36 m. dem-sem-auditoria é classe C por
+ * construção (resolverCotaSegmento), mesmo se o campo classe faltar
+ * numa fixture; mancha classe C / dem-estrela / dem-sem-mancha também
+ * contam para a declaração, mas não pagam a penalidade de custo.
+ */
+export function ehTrechoClasseC(aresta) {
+	if (aresta.cota === null || aresta.cota === undefined) return false;
+	if (!(aresta.cota < COTA_CLASSE_C_RELEVANTE_M)) return false;
+	return aresta.classe === "C" || ehTrechoSemAuditoria(aresta);
+}
+
+/** Ponte com cota estimada abaixo da cota de inundação (19 m). */
+export function ehPonteCotaBaixa(aresta) {
+	return Boolean(aresta.ponte) && aresta.cota !== null && aresta.cota !== undefined && aresta.cota < 19;
+}
+
 /**
  * Fator de custo por metro: 1 em trecho livre, crescendo até 4× quando
  * a margem tende a 0 dentro da faixa de incerteza. Sem cota: 2×.
+ * Trecho dem-sem-auditoria com cota < 36 m multiplica o fator por
+ * PENALIDADE_CLASSE_C_SEM_AUDITORIA (preferência, não bloqueio).
  * Bloqueada não entra no grafo de busca (Infinity).
  */
 export function fatorCusto(aresta, nivel) {
 	const estado = estadoAresta(aresta, nivel);
 	if (estado === "bloqueada") return Infinity;
-	if (estado === "livre") return 1;
-	if (estado === "sem-cota") return 2;
+	const penalidade = ehTrechoSemAuditoria(aresta) ? PENALIDADE_CLASSE_C_SEM_AUDITORIA : 1;
+	if (estado === "livre") return penalidade;
+	if (estado === "sem-cota") return 2 * penalidade;
 	const margem = aresta.cota - nivel;
 	const fracao = 1 - margem / incertezaDe(aresta); // 0 na borda, 1 junto à água
-	return 1 + 3 * fracao * fracao;
+	return (1 + 3 * fracao * fracao) * penalidade;
+}
+
+/* ------------------------------------------------------------------ */
+/* Índice espacial e componentes topológicos                           */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Grade espacial sobre as arestas finais: cada aresta entra em todas as
+ * células que sua caixa envolvente cobre. Consulta por quadrado ao
+ * redor do ponto devolve só candidatas; aresta fora do quadrado está
+ * mais longe que o raio consultado, por construção.
+ */
+function construirIndiceEspacial(nos, arestas) {
+	const grade = new Map();
+	arestas.forEach((e, i) => {
+		const a = nos[e.de];
+		const b = nos[e.para];
+		const x0 = Math.floor(Math.min(a.x, b.x) / CELULA_INDICE_M);
+		const x1 = Math.floor(Math.max(a.x, b.x) / CELULA_INDICE_M);
+		const y0 = Math.floor(Math.min(a.y, b.y) / CELULA_INDICE_M);
+		const y1 = Math.floor(Math.max(a.y, b.y) / CELULA_INDICE_M);
+		for (let x = x0; x <= x1; x++) {
+			for (let y = y0; y <= y1; y++) {
+				const k = `${x}:${y}`;
+				if (!grade.has(k)) grade.set(k, []);
+				grade.get(k).push(i);
+			}
+		}
+	});
+	return { celulaM: CELULA_INDICE_M, grade };
+}
+
+/** Índices de aresta candidatas no quadrado [x±raio] × [y±raio]. */
+function candidatasNoQuadrado(indice, x, y, raio, vistos = new Set()) {
+	const novas = [];
+	const x0 = Math.floor((x - raio) / indice.celulaM);
+	const x1 = Math.floor((x + raio) / indice.celulaM);
+	const y0 = Math.floor((y - raio) / indice.celulaM);
+	const y1 = Math.floor((y + raio) / indice.celulaM);
+	for (let cx = x0; cx <= x1; cx++) {
+		for (let cy = y0; cy <= y1; cy++) {
+			for (const i of indice.grade.get(`${cx}:${cy}`) || []) {
+				if (!vistos.has(i)) {
+					vistos.add(i);
+					novas.push(i);
+				}
+			}
+		}
+	}
+	return novas;
+}
+
+/** Índice do grafo; constrói e guarda se o grafo veio de fora. */
+function obterIndiceEspacial(grafo) {
+	if (!grafo.indiceEspacial) {
+		grafo.indiceEspacial = construirIndiceEspacial(grafo.nos, grafo.arestas);
+	}
+	return grafo.indiceEspacial;
+}
+
+/**
+ * Componente topológico de cada nó, ignorando cota/bloqueio: separa
+ * "destino seco desconectado na malha" (falha de cobertura da malha,
+ * sem caminho nem em nível baixo) de "há caminho na malha, mas ele
+ * cruza trecho bloqueado neste nível" (barreira de água).
+ */
+function construirComponentesTopologicos(nos, adj) {
+	const componente = new Array(nos.length).fill(-1);
+	let atual = 0;
+	for (let inicio = 0; inicio < nos.length; inicio++) {
+		if (componente[inicio] !== -1) continue;
+		const pilha = [inicio];
+		componente[inicio] = atual;
+		while (pilha.length) {
+			const u = pilha.pop();
+			for (const { para } of adj[u] || []) {
+				if (componente[para] === -1) {
+					componente[para] = atual;
+					pilha.push(para);
+				}
+			}
+		}
+		atual++;
+	}
+	return componente;
+}
+
+function obterComponentesTopologicos(grafo) {
+	if (!grafo.componentesTopologicos) {
+		grafo.componentesTopologicos = construirComponentesTopologicos(grafo.nos, grafo.adj);
+	}
+	return grafo.componentesTopologicos;
 }
 
 /* ------------------------------------------------------------------ */
@@ -104,14 +261,23 @@ export function construirGrafo(segmentosBase) {
 			const a = projetar(seg.coords[i]);
 			const b = projetar(seg.coords[i + 1]);
 			if (distM(a, b) < 0.5) continue;
+			const ponte = Boolean(seg.ponte);
 			brutas.push({
 				a,
 				b,
 				cota: seg.cota ?? null,
-				incerteza: seg.incerteza ?? null,
-				classe: seg.classe || null,
-				fonte: seg.fonte || null,
-				ponte: Boolean(seg.ponte),
+				// Ponte é sempre classe D ±3 m (tabuleiro estimado pelas
+				// cabeceiras), mesmo se o segmento chegar sem classe/
+				// fonte/incerteza. A cota em si não é corrigida aqui:
+				// ponte com cota < 19 m sobre arroio pode bloquear cedo
+				// demais na régua do Taquari — revisão é de dado, e a
+				// dependência é declarada no resultado da rota.
+				incerteza: ponte
+					? Math.max(INCERTEZA_PONTE_M, Number(seg.incerteza) || 0)
+					: seg.incerteza ?? null,
+				classe: seg.classe || (ponte ? "D" : null),
+				fonte: seg.fonte || (ponte ? "ponte-tabuleiro" : null),
+				ponte,
 				nome: seg.nome || null,
 			});
 		}
@@ -210,6 +376,19 @@ export function construirGrafo(segmentosBase) {
 			.filter((c) => c !== null && c !== undefined);
 		return cotas.length ? Math.min(...cotas) : null;
 	};
+	// Conector herda a pior confiança dos lados que o justificam, para a
+	// declaração de classe C/sem auditoria não sumir no trecho artificial
+	// (a cota dele já é a mais restritiva dos dois lados). Classe D/fonte
+	// de ponte não propagam: conector não é tabuleiro.
+	const metaConector = (indices, extra) => {
+		const lados = [...indices].map((i) => brutas[i]).concat(extra === undefined ? [] : [extra]);
+		const semAuditoria = lados.some((e) => e.fonte === "dem-sem-auditoria");
+		const classeC = lados.some((e) => e.classe === "C");
+		return {
+			classe: classeC || semAuditoria ? "C" : null,
+			fonte: semAuditoria ? "dem-sem-auditoria" : null,
+		};
+	};
 
 	const conectores = [];
 	// Vértice a até 15 m do interior de outro segmento: T sem nó.
@@ -231,6 +410,7 @@ export function construirGrafo(segmentosBase) {
 				b: melhor.q,
 				cota: cotaMaisRestritiva(arestas, brutas[melhor.i].cota),
 				incerteza: incertezaMaisRestritiva(arestas, brutas[melhor.i]),
+				...metaConector(arestas, brutas[melhor.i]),
 				ponte: false,
 				nome: null,
 				conector: true,
@@ -258,6 +438,7 @@ export function construirGrafo(segmentosBase) {
 							b: outro.pt,
 							cota: cotaMaisRestritiva(new Set([...v.arestas, ...outro.arestas])),
 							incerteza: incertezaMaisRestritiva(new Set([...v.arestas, ...outro.arestas])),
+							...metaConector(new Set([...v.arestas, ...outro.arestas])),
 							ponte: false,
 							nome: null,
 							conector: true,
@@ -316,11 +497,25 @@ export function construirGrafo(segmentosBase) {
 		}
 	});
 	for (const c of conectores) {
-		adicionarAresta(c.a, c.b, { cota: c.cota, incerteza: c.incerteza ?? null, ponte: false, nome: null, conector: true });
+		adicionarAresta(c.a, c.b, {
+			cota: c.cota,
+			incerteza: c.incerteza ?? null,
+			classe: c.classe || null,
+			fonte: c.fonte || null,
+			ponte: false,
+			nome: null,
+			conector: true,
+		});
 	}
 	for (let i = 0; i < nos.length; i++) if (!adj[i]) adj[i] = [];
 
-	return { nos, adj, arestas };
+	return {
+		nos,
+		adj,
+		arestas,
+		indiceEspacial: construirIndiceEspacial(nos, arestas),
+		componentesTopologicos: construirComponentesTopologicos(nos, adj),
+	};
 }
 
 /* ------------------------------------------------------------------ */
@@ -412,11 +607,26 @@ function reconstruirNos(anterior, alvo) {
 	return nos.reverse();
 }
 
-/** Aresta do grafo mais próxima do ponto, com projeção e acesso. */
+/**
+ * Aresta do grafo para encaixar o ponto, com projeção e acesso.
+ *
+ * Busca pela grade espacial em quadrados crescentes (sem varrer as
+ * ~40 mil arestas). Rua vence ponte quando está até
+ * PENALIDADE_ENCAIXE_PONTE_M mais longe que o tabuleiro: ponto sob a
+ * ponte (endereço na rua de baixo) não gruda no tabuleiro, e ponto
+ * sobre a via da ponte — longe de qualquer rua — continua nela. A
+ * preferência não empurra o ponto para fora da malha: se a ponte está
+ * dentro do acesso máximo e a rua está fora, a ponte vence.
+ * distanciaAcesso é sempre a distância geométrica real à aresta
+ * escolhida (a penalidade só decide a escolha).
+ */
 export function encaixarNaMalha(grafo, ponto) {
+	if (!grafo.arestas.length) return null;
 	const p = projetar(ponto);
-	let melhor = null;
-	for (let i = 0; i < grafo.arestas.length; i++) {
+	const indice = obterIndiceEspacial(grafo);
+	let melhorRua = null;
+	let melhorPonte = null;
+	const avaliar = (i) => {
 		const e = grafo.arestas[i];
 		const a = grafo.nos[e.de];
 		const b = grafo.nos[e.para];
@@ -426,10 +636,64 @@ export function encaixarNaMalha(grafo, ponto) {
 		const t = L2 === 0 ? 0 : Math.max(0, Math.min(1, ((p.x - a.x) * vx + (p.y - a.y) * vy) / L2));
 		const q = { x: a.x + t * vx, y: a.y + t * vy };
 		const d = distM(p, q);
-		if (!melhor || d < melhor.distanciaAcesso) {
-			melhor = { aresta: i, t, projecao: q, distanciaAcesso: d };
+		const candidato = { aresta: i, t, projecao: q, distanciaAcesso: d, ponte: Boolean(e.ponte) };
+		// Empate geométrico (ponto no cruzamento): vence a aresta de cota
+		// mais alta — encaixar na rua bloqueada do cruzamento quando a
+		// outra rua está seca diagnosticaria origem ilhada à toa. A ordem
+		// de varredura da grade não pode decidir isso.
+		const ehMelhor = (cand, atual) => {
+			if (!atual) return true;
+			if (cand.distanciaAcesso < atual.distanciaAcesso - 0.05) return true;
+			if (cand.distanciaAcesso > atual.distanciaAcesso + 0.05) return false;
+			const cotaCand = grafo.arestas[cand.aresta].cota ?? -Infinity;
+			const cotaAtual = grafo.arestas[atual.aresta].cota ?? -Infinity;
+			if (cotaCand !== cotaAtual) return cotaCand > cotaAtual;
+			const conectorCand = grafo.arestas[cand.aresta].conector ? 1 : 0;
+			const conectorAtual = grafo.arestas[atual.aresta].conector ? 1 : 0;
+			if (conectorCand !== conectorAtual) return conectorCand < conectorAtual;
+			return cand.aresta < atual.aresta;
+		};
+		if (e.ponte) {
+			if (ehMelhor(candidato, melhorPonte)) melhorPonte = candidato;
+		} else if (ehMelhor(candidato, melhorRua)) {
+			melhorRua = candidato;
 		}
+	};
+	const ponteVence = () =>
+		melhorPonte &&
+		(!melhorRua ||
+			melhorRua.distanciaAcesso > melhorPonte.distanciaAcesso + PENALIDADE_ENCAIXE_PONTE_M ||
+			(melhorPonte.distanciaAcesso <= ACESSO_MAX_M && melhorRua.distanciaAcesso > ACESSO_MAX_M));
+	// Quadrado buscado de lado 2·raio: aresta não vista está a ≥ raio do
+	// ponto. Para quando nenhuma aresta não vista pode mudar a escolha
+	// nem ser uma escolhida mais perto que a atual.
+	const decidido = (raio) => {
+		if (ponteVence()) {
+			const limite = Math.max(
+				melhorPonte.distanciaAcesso + PENALIDADE_ENCAIXE_PONTE_M,
+				melhorPonte.distanciaAcesso <= ACESSO_MAX_M ? ACESSO_MAX_M : 0,
+			);
+			return raio > limite + 0.05;
+		}
+		if (melhorRua) return raio > melhorRua.distanciaAcesso + 0.05;
+		return false;
+	};
+	const vistos = new Set();
+	let raio = CELULA_INDICE_M;
+	for (;;) {
+		for (const i of candidatasNoQuadrado(indice, p.x, p.y, raio, vistos)) avaliar(i);
+		if (decidido(raio)) break;
+		if (raio >= 1600) {
+			// Ponto longe de tudo (fora da área monitorada): fecha com
+			// varredura do restante em vez de expandir a grade sem fim.
+			for (let i = 0; i < grafo.arestas.length; i++) {
+				if (!vistos.has(i)) avaliar(i);
+			}
+			break;
+		}
+		raio *= 2;
 	}
+	const melhor = ponteVence() ? melhorPonte : melhorRua || melhorPonte;
 	if (!melhor) return null;
 	melhor.coordProjecao = desprojetar(melhor.projecao);
 	return melhor;
@@ -456,18 +720,140 @@ const fontesDoEncaixe = (grafo, encaixe, nivel) => {
 	];
 };
 
-const noSeco = (grafo, no, nivel, margemMinimaExtra) =>
+const noSeco = (grafo, no, nivel) =>
+	grafo.adj[no].some(({ aresta }) => estadoAresta(grafo.arestas[aresta], nivel) === "livre");
+
+const noComMargemPositiva = (grafo, no, nivel) =>
 	grafo.adj[no].some(({ aresta }) => {
 		const e = grafo.arestas[aresta];
-		return e.cota !== null && e.cota - nivel > incertezaDe(e) + margemMinimaExtra;
+		return e.cota !== null && e.cota !== undefined && e.cota - nivel > 0;
 	});
 
-const nomeRuaDoNo = (grafo, no) => {
-	for (const { aresta } of grafo.adj[no]) {
-		const e = grafo.arestas[aresta];
-		if (e.nome) return { nomeRua: e.nome, cota: e.cota };
+/**
+ * Rua/cota exibidas para um nó-âncora: a aresta seca que justifica o
+ * ponto (cota > nível), nunca uma aresta bloqueada do mesmo nó — a
+ * âncora a 25 m já exibiu "Rua Borges de Medeiros (cota 24 m)" como
+ * ponto seco. Prefere aresta livre a incerta, nomeada a conector, e
+ * entre as equivalentes a de menor cota (a rua seca mais restritiva
+ * do nó, não a do morro ao lado).
+ */
+export function nomeRuaDoNo(grafo, no, nivel) {
+	const candidatas = (grafo.adj[no] || [])
+		.map(({ aresta }) => grafo.arestas[aresta])
+		.filter((e) => e.cota !== null && e.cota !== undefined && e.cota > nivel);
+	if (!candidatas.length) return { nomeRua: null, cota: null, fonte: null, classe: null };
+	candidatas.sort((a, b) => {
+		const livreA = estadoAresta(a, nivel) === "livre" ? 0 : 1;
+		const livreB = estadoAresta(b, nivel) === "livre" ? 0 : 1;
+		if (livreA !== livreB) return livreA - livreB;
+		const nomeA = a.nome ? 0 : 1;
+		const nomeB = b.nome ? 0 : 1;
+		if (nomeA !== nomeB) return nomeA - nomeB;
+		return a.cota - b.cota;
+	});
+	const e = candidatas[0];
+	return { nomeRua: e.nome || null, cota: e.cota, fonte: e.fonte || null, classe: e.classe || null };
+}
+
+/**
+ * Âncora seca alcançável mais próxima do ponto-alvo, sem teto de
+ * distância: varredura dos nós alcançados pela busca — O(nós), sem
+ * heap novo. "Mais próxima" pondera a linha reta até o alvo com a
+ * rota até a âncora (dAlvo + 0,25·distância): âncora 100 m mais perto
+ * do destino não vale quilômetros de desvio seco a mais em cheia.
+ * Prefere nó seco de verdade (aresta livre no nível); só cai para
+ * margem positiva dentro da incerteza se nenhum nó seco é alcançável,
+ * e aí o resultado sai marcado trecho incerto.
+ */
+function escolherAncora(grafo, busca, pontoAlvo, nivel) {
+	let melhorSeca = null;
+	let melhorMargem = null;
+	for (let no = 0; no < grafo.nos.length; no++) {
+		if (!Number.isFinite(busca.custo[no])) continue;
+		const seco = noSeco(grafo, no, nivel);
+		if (!seco && !noComMargemPositiva(grafo, no, nivel)) continue;
+		const dAlvo = distM(grafo.nos[no], pontoAlvo);
+		const candidata = {
+			no,
+			dAlvo,
+			seco,
+			distancia: busca.distancia[no],
+			score: dAlvo + 0.25 * busca.distancia[no],
+		};
+		const melhor = seco ? melhorSeca : melhorMargem;
+		if (!melhor || candidata.score < melhor.score) {
+			if (seco) melhorSeca = candidata;
+			else melhorMargem = candidata;
+		}
 	}
-	return { nomeRua: null, cota: null };
+	return melhorSeca || melhorMargem;
+}
+
+/** Campos de dependência sempre presentes no resultado (UI lê direto). */
+const camposDependenciaPadrao = () => ({
+	dependeClasseC: false,
+	trechoSemAuditoria: false,
+	metrosClasseC: 0,
+	metrosSemAuditoria: 0,
+	dependePonteCotaBaixa: false,
+});
+
+/**
+ * Dependência dos trechos efetivamente percorridos (arestas da rota +
+ * parciais de encaixe), não do caminho mais barato em abstrato.
+ * trechos: [{ aresta: índice, metros }].
+ */
+function analisarTrechosUsados(grafo, trechos) {
+	let metrosClasseC = 0;
+	let metrosSemAuditoria = 0;
+	let dependePonteCotaBaixa = false;
+	for (const { aresta: idx, metros } of trechos) {
+		if (!(metros > 0.5)) continue;
+		const e = grafo.arestas[idx];
+		if (ehTrechoClasseC(e)) metrosClasseC += metros;
+		if (ehTrechoSemAuditoria(e)) metrosSemAuditoria += metros;
+		if (ehPonteCotaBaixa(e)) dependePonteCotaBaixa = true;
+	}
+	return {
+		dependeClasseC: metrosClasseC > 0.5,
+		trechoSemAuditoria: metrosSemAuditoria > 0.5,
+		metrosClasseC: Math.round(metrosClasseC),
+		metrosSemAuditoria: Math.round(metrosSemAuditoria),
+		dependePonteCotaBaixa,
+	};
+}
+
+function avisosDependencia(analise) {
+	const avisos = [];
+	if (analise.trechoSemAuditoria) {
+		avisos.push(
+			"Rota depende de trecho sem auditoria (classe C, modelo de terreno com cota abaixo de 36 m): esse trecho não foi conferido contra a mancha oficial.",
+		);
+	} else if (analise.dependeClasseC) {
+		avisos.push("Rota depende de trecho classe C (confiança baixa, cota abaixo de 36 m).");
+	}
+	if (analise.dependePonteCotaBaixa) {
+		avisos.push(
+			"Rota usa ponte com cota estimada abaixo de 19 m (classe D, ±3 m): a cota da régua do Taquari pode não representar o fechamento dessa ponte — confira no local.",
+		);
+	}
+	return avisos;
+}
+
+/** Trechos internos da rota reconstruída (arestas do anterior). */
+const trechosDaBusca = (grafo, busca, nosRota) =>
+	nosRota.slice(1).map((no) => {
+		const idx = busca.anterior[no].aresta;
+		return { aresta: idx, metros: grafo.arestas[idx].comprimento };
+	});
+
+/** Parcial percorrida na aresta de encaixe até o nó da rota. */
+const trechoEncaixe = (grafo, encaixe, noDaRota) => {
+	const e = grafo.arestas[encaixe.aresta];
+	return {
+		aresta: encaixe.aresta,
+		metros: (noDaRota === e.de ? encaixe.t : 1 - encaixe.t) * e.comprimento,
+	};
 };
 
 function montarResultado(base, coordsCarro, distanciaMTotal, extras = {}) {
@@ -497,6 +883,10 @@ export function calcularRota(grafo, origem, destino, nivel) {
 	if (nivel === null || nivel === undefined || !Number.isFinite(Number(nivel))) {
 		return {
 			status: "sem-leitura",
+			segura: false,
+			trechoIncerto: false,
+			foraCobertura: false,
+			...camposDependenciaPadrao(),
 			erro: "Sem leitura do rio agora: não dá para afirmar uma rota segura. Aguarde a leitura oficial ou use o simulador.",
 		};
 	}
@@ -510,6 +900,7 @@ export function calcularRota(grafo, origem, destino, nivel) {
 				segura: false,
 				trechoIncerto: false,
 				foraCobertura: false,
+				...camposDependenciaPadrao(),
 				avisos: ["Origem e destino estão praticamente no mesmo lugar."],
 				pontoParada: null,
 				pontoAncoraSegura: null,
@@ -528,6 +919,7 @@ export function calcularRota(grafo, origem, destino, nivel) {
 			segura: false,
 			trechoIncerto: false,
 			foraCobertura: true,
+			...camposDependenciaPadrao(),
 			avisos: ["Origem ou destino fora da área monitorada (malha calibrada de Lajeado/Estrela)."],
 			acessoOrigemM: encaixeO ? Math.round(encaixeO.distanciaAcesso) : null,
 			acessoDestinoM: encaixeD ? Math.round(encaixeD.distanciaAcesso) : null,
@@ -544,28 +936,10 @@ export function calcularRota(grafo, origem, destino, nivel) {
 	const arestaD = grafo.arestas[encaixeD.aresta];
 	const origemBloqueada = estadoAresta(arestaO, nivelNum) === "bloqueada";
 	const destinoBloqueado = estadoAresta(arestaD, nivelNum) === "bloqueada";
-
-	// Caso direto na mesma aresta seca.
-	if (encaixeO.aresta === encaixeD.aresta && !origemBloqueada) {
-		const trecho = Math.abs(encaixeD.t - encaixeO.t) * arestaO.comprimento;
-		const incerto = estadoAresta(arestaO, nivelNum) !== "livre";
-		return montarResultado(
-			{
-				status: incerto ? "incerta" : "ok",
-				segura: !incerto,
-				trechoIncerto: incerto,
-				foraCobertura,
-				avisos: incerto
-					? [...avisos, "Rota com trecho incerto: margem dentro da incerteza da cota estimada."]
-					: avisos,
-				pontoParada: null,
-				pontoAncoraSegura: null,
-				distanciaRestanteMetros: 0,
-			},
-			[origem, encaixeO.coordProjecao, encaixeD.coordProjecao, destino],
-			encaixeO.distanciaAcesso + trecho + encaixeD.distanciaAcesso,
-		);
-	}
+	const acessos = {
+		acessoOrigemM: Math.round(encaixeO.distanciaAcesso),
+		acessoDestinoM: Math.round(encaixeD.distanciaAcesso),
+	};
 
 	const buscaO = dijkstra(grafo, fontesDoEncaixe(grafo, encaixeO, nivelNum), nivelNum);
 
@@ -579,20 +953,69 @@ export function calcularRota(grafo, origem, destino, nivel) {
 			.filter((c) => Number.isFinite(buscaO.custo[c.no]))
 			.map((c) => ({ ...c, total: buscaO.custo[c.no] + c.resto * fatorD }))
 			.sort((a, b) => a.total - b.total);
+		// Mesma aresta: o trecho direto compete em custo com o desvio
+		// pelo grafo (penalidade classe C/incerteza pode preferir o
+		// desvio auditado/seco); sem desvio melhor, vale o direto com a
+		// distância real do trecho, não a volta pelos extremos.
+		if (encaixeO.aresta === encaixeD.aresta && !origemBloqueada) {
+			const trecho = Math.abs(encaixeD.t - encaixeO.t) * arestaO.comprimento;
+			const custoDireto = trecho * fatorCusto(arestaO, nivelNum);
+			if (!candidatos.length || custoDireto <= candidatos[0].total) {
+				const incerto = estadoAresta(arestaO, nivelNum) !== "livre";
+				const analise = analisarTrechosUsados(grafo, [
+					{ aresta: encaixeO.aresta, metros: trecho },
+				]);
+				return montarResultado(
+					{
+						status: incerto ? "incerta" : "ok",
+						segura: !incerto && !foraCobertura,
+						trechoIncerto: incerto,
+						foraCobertura,
+						...acessos,
+						...analise,
+						avisos: [
+							...avisos,
+							...(incerto
+								? ["Rota com trecho incerto: margem dentro da incerteza da cota estimada."]
+								: []),
+							...avisosDependencia(analise),
+						],
+						pontoParada: null,
+						pontoAncoraSegura: null,
+						distanciaRestanteMetros: 0,
+					},
+					[origem, encaixeO.coordProjecao, encaixeD.coordProjecao, destino],
+					encaixeO.distanciaAcesso + trecho + encaixeD.distanciaAcesso,
+				);
+			}
+		}
 		if (candidatos.length) {
 			const alvo = candidatos[0];
 			const nosRota = reconstruirNos(buscaO.anterior, alvo.no);
 			const incerto =
 				buscaO.incerto[alvo.no] || estadoAresta(arestaD, nivelNum) !== "livre";
+			const analise = analisarTrechosUsados(grafo, [
+				trechoEncaixe(grafo, encaixeO, nosRota[0]),
+				...trechosDaBusca(grafo, buscaO, nosRota),
+				{ aresta: encaixeD.aresta, metros: alvo.resto },
+			]);
 			return montarResultado(
 				{
 					status: incerto ? "incerta" : "ok",
-					segura: !incerto,
+					// Acesso fora da malha não foi verificado: nunca "segura",
+					// mesmo mantendo status "ok" (a malha está seca).
+					segura: !incerto && !foraCobertura,
 					trechoIncerto: incerto,
 					foraCobertura,
-					avisos: incerto
-						? [...avisos, "Rota com trecho incerto: margem dentro da incerteza da cota do trecho (mancha oficial ±0,5 m; modelo de terreno ±1 m ou mais; ponte ±3 m)."]
-						: avisos,
+					...acessos,
+					...analise,
+					avisos: [
+						...avisos,
+						...(incerto
+							? ["Rota com trecho incerto: margem dentro da incerteza da cota do trecho (mancha oficial ±0,5 m; modelo de terreno ±1 m ou mais; ponte ±3 m)."]
+							: []),
+						...avisosDependencia(analise),
+					],
 					pontoParada: null,
 					pontoAncoraSegura: null,
 					distanciaRestanteMetros: 0,
@@ -613,53 +1036,71 @@ export function calcularRota(grafo, origem, destino, nivel) {
 	}
 
 	// Sem chegada normal: diagnóstico por lado.
-	if (!origemBloqueada && (destinoBloqueado || true)) {
-		// Destino ilhado (ou inalcançável a partir da origem): ponto seco
-		// alcançável mais próximo do destino, sem atravessar água.
-		let melhorAncora = null;
-		for (let no = 0; no < grafo.nos.length; no++) {
-			if (!Number.isFinite(buscaO.custo[no])) continue;
-			const dDestino = distM(grafo.nos[no], pDestino);
-			if (dDestino > 3000) continue;
-			const seco = noSeco(grafo, no, nivelNum, 0);
-			const margemPositiva = grafo.adj[no].some(({ aresta }) => {
-				const e = grafo.arestas[aresta];
-				return e.cota !== null && e.cota - nivelNum > 0;
-			});
-			if (!margemPositiva) continue;
-			const score = dDestino + 0.25 * buscaO.distancia[no] + (seco ? 0 : 500);
-			if (!melhorAncora || score < melhorAncora.score) {
-				melhorAncora = { no, score, dDestino, seco };
-			}
-		}
-		if (melhorAncora && (destinoBloqueado || melhorAncora.dDestino > 60)) {
-			const nosRota = reconstruirNos(buscaO.anterior, melhorAncora.no);
-			const ancoraCoord = [grafo.nos[melhorAncora.no].lat, grafo.nos[melhorAncora.no].lon];
-			const { nomeRua, cota } = nomeRuaDoNo(grafo, melhorAncora.no);
+	if (!origemBloqueada) {
+		// Destino inalcançável com origem seca é destino-ilhado, sem
+		// teto de 3 km nem regra dos 60 m: âncora é o ponto seco
+		// alcançável mais próximo do destino, a qualquer distância.
+		// Antes, âncora longe/perto demais caía em "sem-rota-malha" e a
+		// interface buscava rota externa desenhada atravessando a cheia.
+		const ancora = escolherAncora(grafo, buscaO, pDestino, nivelNum);
+		if (ancora) {
+			const nosRota = reconstruirNos(buscaO.anterior, ancora.no);
+			const ancoraCoord = [grafo.nos[ancora.no].lat, grafo.nos[ancora.no].lon];
+			const { nomeRua, cota, fonte, classe } = nomeRuaDoNo(grafo, ancora.no, nivelNum);
+			const componentes = obterComponentesTopologicos(grafo);
+			const destinoDesconectadoMalha =
+				componentes[arestaO.de] !== componentes[arestaD.de];
+			const motivoIlhado = destinoBloqueado
+				? "destino-bloqueado"
+				: destinoDesconectadoMalha
+					? "malha-desconectada"
+					: "barreira-bloqueada";
+			const avisoIlhado =
+				motivoIlhado === "malha-desconectada"
+					? "Destino sem caminho pela malha calibrada a partir da origem: o trecho do destino está desconectado na malha (pode ser falha de cobertura da malha, não necessariamente água). Rota até o ponto seco alcançável mais próximo do destino; o restante não foi verificado."
+					: motivoIlhado === "barreira-bloqueada"
+						? "Destino sem acesso seco neste nível a partir da origem: há caminho na malha, mas ele cruza trecho bloqueado. Rota até o ponto seco alcançável mais próximo; o restante não é transitável com segurança."
+						: "Destino sem acesso seco neste nível. Rota até o ponto seco alcançável mais próximo; o restante não é transitável com segurança.";
+			const analise = analisarTrechosUsados(grafo, [
+				trechoEncaixe(grafo, encaixeO, nosRota[0]),
+				...trechosDaBusca(grafo, buscaO, nosRota),
+			]);
 			return montarResultado(
 				{
 					status: "destino-ilhado",
 					segura: false,
-					trechoIncerto: buscaO.incerto[melhorAncora.no] || !melhorAncora.seco,
+					trechoIncerto: buscaO.incerto[ancora.no] || !ancora.seco,
 					foraCobertura,
+					...acessos,
+					...analise,
+					origemBloqueada,
+					destinoBloqueado,
+					destinoDesconectadoMalha,
+					motivoIlhado,
 					avisos: [
-						...avisos,
-						"Destino sem acesso seco neste nível. Rota até o ponto seco alcançável mais próximo; o restante não é transitável com segurança.",
-					],
+					...avisos,
+					avisoIlhado,
+					...(ancora.seco
+						? []
+						: ["A âncora está em trecho incerto: margem dentro da incerteza da cota estimada."]),
+					...avisosDependencia(analise),
+				],
 					pontoParada: ancoraCoord,
 					pontoAncoraSegura: {
 						coord: ancoraCoord,
 						nomeRua,
 						cota: cota === null ? null : Math.round(cota * 10) / 10,
+						fonte,
+						classe,
 					},
-					distanciaRestanteMetros: Math.round(melhorAncora.dDestino),
+					distanciaRestanteMetros: Math.round(ancora.dAlvo),
 				},
 				[
 					origem,
 					encaixeO.coordProjecao,
 					...nosRota.map((no) => [grafo.nos[no].lat, grafo.nos[no].lon]),
 				],
-				encaixeO.distanciaAcesso + buscaO.distancia[melhorAncora.no],
+				encaixeO.distanciaAcesso + buscaO.distancia[ancora.no],
 				{ coordsBloqueado: [ancoraCoord, destino] },
 			);
 		}
@@ -668,32 +1109,35 @@ export function calcularRota(grafo, origem, destino, nivel) {
 	if (origemBloqueada && !destinoBloqueado) {
 		// Origem ilhada: rota de fuga a partir do ponto seco mais próximo
 		// da origem que alcança o destino (busca a partir do destino,
-		// grafo não dirigido).
+		// grafo não dirigido), também sem teto de distância da âncora.
 		const buscaD = dijkstra(grafo, fontesDoEncaixe(grafo, encaixeD, nivelNum), nivelNum);
-		let melhorAncora = null;
-		for (let no = 0; no < grafo.nos.length; no++) {
-			if (!Number.isFinite(buscaD.custo[no])) continue;
-			const dOrigem = distM(grafo.nos[no], pOrigem);
-			if (dOrigem > 3000) continue;
-			if (!noSeco(grafo, no, nivelNum, 0)) continue;
-			const score = dOrigem + 0.25 * buscaD.distancia[no];
-			if (!melhorAncora || score < melhorAncora.score) {
-				melhorAncora = { no, score, dOrigem };
-			}
-		}
-		if (melhorAncora) {
-			const nosRota = reconstruirNos(buscaD.anterior, melhorAncora.no).reverse();
-			const ancoraCoord = [grafo.nos[melhorAncora.no].lat, grafo.nos[melhorAncora.no].lon];
-			const { nomeRua, cota } = nomeRuaDoNo(grafo, melhorAncora.no);
+		const ancora = escolherAncora(grafo, buscaD, pOrigem, nivelNum);
+		if (ancora) {
+			const nosBuscaD = reconstruirNos(buscaD.anterior, ancora.no);
+			const nosRota = [...nosBuscaD].reverse();
+			const ancoraCoord = [grafo.nos[ancora.no].lat, grafo.nos[ancora.no].lon];
+			const { nomeRua, cota, fonte, classe } = nomeRuaDoNo(grafo, ancora.no, nivelNum);
+			const analise = analisarTrechosUsados(grafo, [
+				...trechosDaBusca(grafo, buscaD, nosBuscaD),
+				trechoEncaixe(grafo, encaixeD, nosBuscaD[0]),
+			]);
 			return montarResultado(
 				{
 					status: "origem-ilhada",
 					segura: false,
-					trechoIncerto: buscaD.incerto[melhorAncora.no],
+					trechoIncerto: buscaD.incerto[ancora.no] || !ancora.seco,
 					foraCobertura,
+					...acessos,
+					...analise,
+					origemBloqueada,
+					destinoBloqueado,
 					avisos: [
 						...avisos,
 						"Origem em trecho bloqueado neste nível. Rota a partir do ponto seco mais próximo da origem; não atravesse o trecho alagado de carro.",
+						...(ancora.seco
+							? []
+							: ["A âncora está em trecho incerto: margem dentro da incerteza da cota estimada."]),
+						...avisosDependencia(analise),
 					],
 					pontoParada: null,
 					pontoInicioRota: ancoraCoord,
@@ -701,8 +1145,10 @@ export function calcularRota(grafo, origem, destino, nivel) {
 						coord: ancoraCoord,
 						nomeRua,
 						cota: cota === null ? null : Math.round(cota * 10) / 10,
+						fonte,
+						classe,
 					},
-					distanciaRestanteMetros: Math.round(melhorAncora.dOrigem),
+					distanciaRestanteMetros: Math.round(ancora.dAlvo),
 				},
 				[
 					ancoraCoord,
@@ -710,7 +1156,7 @@ export function calcularRota(grafo, origem, destino, nivel) {
 					encaixeD.coordProjecao,
 					destino,
 				],
-				buscaD.distancia[melhorAncora.no] + encaixeD.distanciaAcesso,
+				buscaD.distancia[ancora.no] + encaixeD.distanciaAcesso,
 				{ coordsBloqueado: [origem, ancoraCoord] },
 			);
 		}
@@ -722,6 +1168,10 @@ export function calcularRota(grafo, origem, destino, nivel) {
 			segura: false,
 			trechoIncerto: false,
 			foraCobertura,
+			...acessos,
+			...camposDependenciaPadrao(),
+			origemBloqueada,
+			destinoBloqueado,
 			avisos: [
 				...avisos,
 				"Origem e destino em trechos bloqueados neste nível. Sem rota de carro sem atravessar água.",
@@ -732,6 +1182,10 @@ export function calcularRota(grafo, origem, destino, nivel) {
 		};
 	}
 
+	// Só chega aqui quem realmente não tem âncora: origem seca sem
+	// nenhum nó seco/margem positiva alcançável (ex.: componente só com
+	// trecho sem cota) ou origem bloqueada sem âncora seca que alcance
+	// o destino. Destino inalcançável com âncora é destino-ilhado.
 	return {
 		status: "sem-rota-malha",
 		origemBloqueada,
@@ -739,9 +1193,12 @@ export function calcularRota(grafo, origem, destino, nivel) {
 		segura: false,
 		trechoIncerto: false,
 		foraCobertura: true,
+		...acessos,
+		...camposDependenciaPadrao(),
+		motivoSemRota: "sem-ancora-seca",
 		avisos: [
 			...avisos,
-			"Sem caminho pela malha calibrada entre esses pontos neste nível.",
+			"Sem caminho pela malha calibrada entre esses pontos neste nível e sem ponto seco alcançável para ancorar a rota.",
 		],
 		pontoParada: null,
 		pontoAncoraSegura: null,
@@ -778,31 +1235,27 @@ export function avaliarRotaExterna(grafo, coordsLatLon, nivel) {
 	let trechoIncerto = false;
 	let pesoTotal = 0;
 	let pesoCoberto = 0;
+	// Grade espacial: só arestas a até 45 m da amostra podem afetar o
+	// veredito (bloqueio/incerteza a ≤12 m, cobertura a ≤40 m), então a
+	// consulta no quadrado de raio 45 m é equivalente à varredura total.
+	const indice = obterIndiceEspacial(grafo);
 	for (const amostra of amostras) {
 		pesoTotal += amostra.peso;
 		let menorDist = Infinity;
-		let estadoPerto = null;
-		for (const e of grafo.arestas) {
+		for (const i of candidatasNoQuadrado(indice, amostra.x, amostra.y, 45)) {
+			const e = grafo.arestas[i];
 			const a = grafo.nos[e.de];
 			const b = grafo.nos[e.para];
-			if (
-				amostra.x < Math.min(a.x, b.x) - 45 ||
-				amostra.x > Math.max(a.x, b.x) + 45 ||
-				amostra.y < Math.min(a.y, b.y) - 45 ||
-				amostra.y > Math.max(a.y, b.y) + 45
-			) continue;
 			const vx = b.x - a.x;
 			const vy = b.y - a.y;
 			const L2 = vx * vx + vy * vy;
 			const t = L2 === 0 ? 0 : Math.max(0, Math.min(1, ((amostra.x - a.x) * vx + (amostra.y - a.y) * vy) / L2));
 			const d = Math.hypot(amostra.x - (a.x + t * vx), amostra.y - (a.y + t * vy));
-			if (d < menorDist) {
-				menorDist = d;
-				estadoPerto = estadoAresta(e, nivelNum);
-			}
-			if (d <= 12 && estadoAresta(e, nivelNum) === "bloqueada") cruzaBloqueio = true;
-			if (d <= 12 && estadoAresta(e, nivelNum) !== "livre" && estadoAresta(e, nivelNum) !== "bloqueada") {
-				trechoIncerto = true;
+			if (d < menorDist) menorDist = d;
+			if (d <= 12) {
+				const estado = estadoAresta(e, nivelNum);
+				if (estado === "bloqueada") cruzaBloqueio = true;
+				else if (estado !== "livre") trechoIncerto = true;
 			}
 		}
 		if (menorDist <= 40) pesoCoberto += amostra.peso;
@@ -819,12 +1272,24 @@ export function rotuloRota(resultado) {
 	if (!resultado) return "";
 	if (resultado.desatualizada) return "Nível mudou — recalculando a rota…";
 	switch (resultado.status) {
-		case "ok":
-			return "Sem bloqueio conhecido neste nível";
+		case "ok": {
+			// "Ok" na malha não é "segura" com acesso não verificado nem
+			// dispensa declarar trecho classe C/sem auditoria.
+			const sufixos = [];
+			if (resultado.foraCobertura) sufixos.push("acesso fora da área verificada");
+			if (resultado.trechoSemAuditoria) sufixos.push("trecho sem auditoria (classe C)");
+			else if (resultado.dependeClasseC) sufixos.push("trecho classe C");
+			if (!sufixos.length) return "Sem bloqueio conhecido neste nível";
+			return `Sem bloqueio conhecido na malha — ${sufixos.join(" e ")}`;
+		}
 		case "incerta":
-			return "Rota com trecho incerto";
+			return resultado.foraCobertura
+				? "Rota com trecho incerto e acesso fora da área verificada"
+				: "Rota com trecho incerto";
 		case "destino-ilhado":
-			return "Destino ilhado: rota até o ponto seco mais próximo";
+			return resultado.motivoIlhado === "malha-desconectada"
+				? "Destino sem caminho na malha: rota até o ponto seco mais próximo"
+				: "Destino ilhado: rota até o ponto seco mais próximo";
 		case "origem-ilhada":
 			return "Origem ilhada: rota a partir do ponto seco mais próximo";
 		case "ambos-ilhados":

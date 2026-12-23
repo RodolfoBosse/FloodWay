@@ -8,6 +8,13 @@ import { dispararAlertaLocal, solicitarPermissaoNotificacao, registrarWebPushSer
 import { motivoAuthAposFalhaPush } from "../../services/sessao";
 import { LIMIARES_COTA, REGUA_NIVEL, pctReguaNivel, converterElevacaoDemParaRegua, resolverCotaSegmento, parseDataLeitura, statusCota, textoFaixaCota, textoFonteHorario } from "../../services/cotas";
 import { rotuloRota } from "../../services/roteador";
+import {
+	nivelApresentacaoRota,
+	rotuloApresentacaoRota,
+	notasApresentacaoRota,
+	navegacaoExterna,
+	urlGoogleMaps,
+} from "../rotaApresentacao";
 
 /* ------------------------------------------------------------------ */
 /* Área expandida do painel: dados da estação Porto de Estrela        */
@@ -686,46 +693,15 @@ const MetricsBottomSheet = ({
 
 	const abrirGoogleMaps = () => {
 		if (!pontoOrigem || !pontoDestino) return;
+		if (!navegacaoExterna(dadosRota).permitida) return;
+		// Navegação externa nunca mira ponto bloqueado: destino ilhado
+		// vai até a parada seca; origem ilhada parte da âncora seca.
+		// Até 8 waypoints da rota própria prendem o recálculo do Google
+		// ao caminho desenhado (ele ainda pode desviar: o botão avisa).
 		const origemFinal = dadosRota?.pontoInicioRota || pontoOrigem;
-		const oLat = origemFinal[0].toFixed(5);
-		const oLon = origemFinal[1].toFixed(5);
-
-		// SE O DESTINO ESTIVER ILHADO:
-		// Navega até o Ponto Seguro de Parada / Desembarque para não levar o carro para a água!
-		let destinoFinal = pontoDestino;
-		if (dadosRota?.pontoParada) {
-			destinoFinal = dadosRota.pontoParada;
-		}
-
-		const dLat = destinoFinal[0].toFixed(5);
-		const dLon = destinoFinal[1].toFixed(5);
-
-		let paradas = [];
-		if (dadosRota?.coordsCarro?.length >= 6) {
-			const total = dadosRota.coordsCarro.length;
-			const p1 = dadosRota.coordsCarro[Math.floor(total * 0.35)];
-			const p2 = dadosRota.coordsCarro[Math.floor(total * 0.70)];
-			paradas = [
-				`${p1[0].toFixed(5)},${p1[1].toFixed(5)}`,
-				`${p2[0].toFixed(5)},${p2[1].toFixed(5)}`,
-			];
-		}
-
-		let pathGoogle = `${oLat},${oLon}/`;
-		for (const p of paradas) {
-			pathGoogle += `${p}/`;
-		}
-		pathGoogle += `${dLat},${dLon}`;
-
-		const url = `https://www.google.com/maps/dir/${pathGoogle}/@${oLat},${oLon},14z/data=!4m2!4m1!3e0`;
-		window.open(url, "_blank");
-	};
-
-	const abrirWaze = () => {
-		if (!pontoDestino) return;
-		const alvo = dadosRota?.pontoParada || pontoDestino;
-		const url = `https://waze.com/ul?ll=${alvo[0]},${alvo[1]}&navigate=yes`;
-		window.open(url, "_blank");
+		const destinoFinal = dadosRota?.pontoParada || pontoDestino;
+		const url = urlGoogleMaps(origemFinal, destinoFinal, dadosRota?.coordsCarro);
+		if (url) window.open(url, "_blank");
 	};
 
 	// Início do arrasto com o dedo ou mouse
@@ -1855,15 +1831,19 @@ const MetricsBottomSheet = ({
 											</button>
 										</div>
 										<div
-											className={`p-2.5 rounded-xl text-center text-xs border ${
-												dadosRota.segura 
-													? "bg-[#f6f1e3] border-[#ddd3ba] text-[#177245]" 
-													: "bg-[#f6f1e3] border-[#ddd3ba] text-[#a85b06]"
+											className={`p-2.5 rounded-xl text-center text-xs border bg-[#f6f1e3] border-[#ddd3ba] ${
+												// Verde só rota segura verificada na malha, sem acesso
+												// fora de cobertura nem trecho classe C (itens 2 e 6).
+												nivelApresentacaoRota(dadosRota) === "segura"
+													? "text-[#177245]"
+													: nivelApresentacaoRota(dadosRota) === "bloqueio"
+														? "text-[#b42318]"
+														: "text-[#a85b06]"
 											}`}>
 										<div className="space-y-1">
 											<div className="font-bold flex items-center justify-center gap-1">
 												
-												<span>{rotuloRota(dadosRota)}</span>
+												<span>{rotuloApresentacaoRota(dadosRota, rotuloRota(dadosRota))}</span>
 											</div>
 											{dadosRota.pontoAncoraSegura && dadosRota.distanciaRestanteMetros > 0 && (
 												<p className="text-[11px] leading-tight">
@@ -1875,23 +1855,29 @@ const MetricsBottomSheet = ({
 											{(dadosRota.avisos || []).map((aviso, idx) => (
 												<p key={idx} className="text-[11px] leading-tight">{aviso}</p>
 											))}
+											{notasApresentacaoRota(dadosRota).map((nota, idx) => (
+												<p key={`nota-${idx}`} className="text-[11px] leading-tight">{nota}</p>
+											))}
 										</div>
 									</div>
 
-										{/* BOTÕES NAVEGAÇÃO EXTERNA (GOOGLE MAPS) & SALVAR FAVORITA */}
-										<div className="flex gap-2 pt-1">
-											<button
-												type="button"
-												onClick={abrirGoogleMaps}
-												className="w-full bg-white hover:bg-[#f6f1e3] border border-[#ddd3ba] text-[#17251f] font-semibold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
-												<Navigation size={13} className="text-[#5d6b60]" />
-												<span>
-													{dadosRota.segura 
-														? "Navegar no Google Maps" 
-														: "Abrir no Google Maps (ele recalcula o caminho)"}
-												</span>
-											</button>
-										</div>
+										{/* NAVEGAÇÃO EXTERNA: o Google sempre recalcula; botão
+										    avisa sempre e some quando a rota cruza bloqueio. */}
+										{navegacaoExterna(dadosRota).permitida ? (
+											<div className="flex gap-2 pt-1">
+												<button
+													type="button"
+													onClick={abrirGoogleMaps}
+													className="w-full bg-white hover:bg-[#f6f1e3] border border-[#ddd3ba] text-[#17251f] font-semibold py-2.5 rounded-xl text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition">
+													<Navigation size={13} className="text-[#5d6b60]" />
+													<span>{navegacaoExterna(dadosRota).rotulo}</span>
+												</button>
+											</div>
+										) : navegacaoExterna(dadosRota).motivo ? (
+											<p className="text-[11px] leading-tight text-[#a85b06] text-center pt-1">
+												{navegacaoExterna(dadosRota).motivo}
+											</p>
+										) : null}
 
 										{/* BOTÃO SALVAR ROTA FREQUENTE */}
 										<button
